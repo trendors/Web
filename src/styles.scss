@@ -126,7 +126,6 @@
   --overlay: rgba(17, 24, 39, 0.45);   // modal/sheet backdrops
   --hover-tint: rgba(17, 24, 39, 0.04);
   --press-tint: rgba(17, 24, 39, 0.08);
-  --logo-filter: none;
   color-scheme: light;
 
   // Shape & size
@@ -222,7 +221,6 @@
   --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.6);
 
   // The logo is a black disc; invert it to a white disc on dark pages.
-  --logo-filter: invert(1);
 
   --viz-1: #3987e5;
   --viz-paid: #9ec5f4;
@@ -239,10 +237,6 @@
   }
 }
 
-img[src$='logo6.png'],
-img[src$='Trendors_logo.png'] {
-  filter: var(--logo-filter);
-}
 
 // ---------------------------------------------------------------------------
 // Reset

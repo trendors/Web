@@ -74,3 +74,26 @@ export type PasswordResetResponse = ApiResponse<null>;
 export type ChangePasswordResponse = ApiResponse<null>;
 
 export type ForgotPasswordResponse = ApiResponse<{ resetToken: string }>;
+
+export type MetaPlatform = 'instagram' | 'facebook';
+
+/** A connected Instagram or Facebook account, as GET /user/meta/connections returns it. */
+export interface MetaConnection {
+  platform: MetaPlatform;
+  username: string | null;
+  image: string | null;
+  followers: number | null;
+  /** Meta stopped accepting the stored access: the user must connect again. */
+  needs_reconnect: boolean;
+  /** 'bio': added with a bio code and checked by Trendors, not signed in. */
+  via?: 'bio' | 'login';
+}
+
+/** One account offered when a login shares several (POST /user/meta/choose picks one). */
+export interface MetaConnectOption {
+  id: string;
+  name: string;
+  username: string | null;
+  image: string | null;
+  followers: number | null;
+}

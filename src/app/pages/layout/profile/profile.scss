@@ -23,14 +23,51 @@
   color: var(--muted);
 }
 
+.bank-details {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+
+  div { display: flex; justify-content: space-between; gap: var(--space-3); }
+  dt { color: var(--muted); font-size: var(--fs-secondary); }
+  dd { margin: 0; font-weight: 600; text-align: right; }
+}
+
 .balance-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 
-  .ui-btn {
-    margin-top: var(--space-4);
-  }
+  .ui-hint { margin-top: var(--space-2); }
+}
+
+.balance-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.withdraw-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.withdraw-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  .ui-input { flex: 1; }
+}
+
+.withdraw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .balance-label {
@@ -132,4 +169,11 @@
   .ui-alert {
     margin-bottom: var(--space-3);
   }
+}
+
+.bank-ok {
+  color: var(--success);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }

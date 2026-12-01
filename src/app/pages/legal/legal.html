@@ -1,0 +1,380 @@
+<main class="legal">
+  <div class="legal__top">
+    <a class="legal__brand" routerLink="/">
+      <img src="trendors-mark.png" alt="" />
+      <span>trend<b>ors</b></span>
+    </a>
+    <nav class="legal__switch" aria-label="Legal pages">
+      <a routerLink="/terms" [class.active]="doc === 'terms'">Terms of Service</a>
+      <a routerLink="/privacy" [class.active]="doc === 'privacy'">Privacy Policy</a>
+      <a routerLink="/acceptable-use" [class.active]="doc === 'acceptable-use'">Acceptable Use</a>
+    </nav>
+  </div>
+
+  @if (doc === 'terms') {
+    <h1>Terms of Service</h1>
+    <p class="legal__updated">Last updated: {{ updated }}</p>
+
+    <div class="legal__summary">
+      <p>
+        In short: Trendors connects brands with creators for paid campaigns. Brands pay upfront and the money is held
+        until the agreed work is done. Creators must post real content from accounts they own. Brands pay Trendors a
+        service fee on top of what creators earn.
+      </p>
+    </div>
+
+    <h2>1. Who we are</h2>
+    <p>
+      Trendors ("Trendors", "we", "us") is operated by Trendors Limited, a private company limited by shares registered
+      with the Corporate Affairs Commission of Nigeria (RC 10036633), based in Port Harcourt, Rivers State, Nigeria. You can reach us at
+      <a [href]="'mailto:' + email">{{ email }}</a>.
+    </p>
+    <p>
+      These Terms apply when you use the Trendors website and apps (the "Service"). By creating an account or using the
+      Service, you agree to these Terms and to our <a routerLink="/privacy">Privacy Policy</a>. If you do not agree,
+      do not use the Service.
+    </p>
+
+    <h2>2. Who can use Trendors</h2>
+    <ul>
+      <li>You must be at least 18 years old and able to enter a binding contract.</li>
+      <li>If you use Trendors for a business, you confirm you are allowed to act for that business, and these Terms bind it.</li>
+      <li>You must give accurate information and keep it up to date.</li>
+      <li>You are responsible for your password and for everything done with your account. Tell us at once if you think someone else has used it.</li>
+      <li>One person may not hold several creator accounts to get around our rules.</li>
+    </ul>
+
+    <h2>3. How Trendors works</h2>
+    <h3>Brands</h3>
+    <p>
+      Brands create campaigns, set a budget and describe the work they want. A brand pays for a campaign in advance
+      through our payment provider, Paystack. That money is held for the campaign and released to creators only for
+      work that is approved under the campaign's rules shown in the app.
+    </p>
+    <h3>Creators</h3>
+    <p>
+      Creators connect their social media accounts, apply for or accept campaigns, and post the agreed content. Where a
+      campaign needs it, the creator submits a draft for the brand to approve before posting. After posting, the
+      creator submits the link to the post so it can be checked.
+    </p>
+    <h3>Open campaigns</h3>
+    <p>
+      Some campaigns pay creators for each verified click on a link they share. We count only clicks we believe are
+      genuine. Clicks we find to be automated, repeated, bought or otherwise fake are not paid.
+    </p>
+
+    <h2>4. Connecting social media accounts</h2>
+    <p>
+      You may connect accounts such as TikTok, Instagram, Facebook and X, either by signing in with that platform or by
+      confirming a code in your profile bio. You may only connect accounts that you own or control. Connecting an
+      account lets Trendors read the information described in our <a routerLink="/privacy">Privacy Policy</a>, such as
+      your username, follower count and the performance of campaign posts. Trendors never posts, comments or sends
+      messages on your behalf. You can disconnect an account at any time from your Socials page.
+    </p>
+    <p>
+      Your use of each platform is also governed by that platform's own terms. Trendors is not affiliated with or
+      endorsed by TikTok, Meta or X.
+    </p>
+
+    <h2>5. Posting rules</h2>
+    <p>Everyone must follow our <a routerLink="/acceptable-use">Acceptable Use Policy</a>. When you take part in a campaign, you agree that:</p>
+    <ul>
+      <li>the content you post is your own, or you have the rights to use it, and it matches what was agreed and approved;</li>
+      <li>you clearly disclose paid partnerships where the law or the platform requires it (for example with #ad or the platform's paid-partnership label);</li>
+      <li>you will not buy followers, views, likes or clicks, use bots, or take part in engagement schemes;</li>
+      <li>you will not delete, hide or edit a campaign post in a way that breaks the campaign's rules before the agreed period ends;</li>
+      <li>your content will not be unlawful, misleading, hateful, sexually explicit, or harmful, and will not infringe anyone's rights.</li>
+    </ul>
+    <p>
+      Brands agree that the products, claims and instructions in their campaigns are lawful and truthful, and that they
+      have the rights to any material they give creators to use.
+    </p>
+
+    <h2>6. Checking posts</h2>
+    <p>
+      We check submitted posts, automatically where the platform allows it and by a person otherwise. We may reject a post
+      that is not on the creator's connected account, was posted before the draft was approved, is missing required
+      wording, or is already used for another campaign. We may also recheck posts later and record their views, likes,
+      comments and shares to report results to the brand.
+    </p>
+
+    <h2>7. Payments and fees</h2>
+    <ul>
+      <li>
+        Brands pay Trendors a service fee on top of the creators' pay. The fee is currently <strong>10%</strong> of the
+        creator pay in a campaign. It is shown before the brand pays, and the rate shown then is the one that applies to
+        that payment. We may change the rate for future payments, and the current rate is always shown in the app.
+      </li>
+      <li>Creators receive the full pay agreed for their work; the service fee is not taken out of it.</li>
+      <li>When money held for a campaign goes back to the brand because the work was not done, the matching part of the service fee goes back too.</li>
+      <li>Creators are paid to the bank account they add in the app, through Paystack. You must give correct bank details; we are not responsible for payments sent to details you entered wrongly.</li>
+      <li>Payments are released once the work is approved under the campaign's rules. Payment times can depend on Paystack and the banks.</li>
+      <li>Paystack's own terms apply to payments it processes. Paystack may charge its own fees.</li>
+      <li>You are responsible for any taxes that apply to money you earn or spend through Trendors.</li>
+      <li>We may hold, reverse or withhold a payment while we look into suspected fraud, fake engagement, or a breach of these Terms.</li>
+    </ul>
+
+    <h2>8. Disputes between brands and creators</h2>
+    <p>
+      If a brand and a creator disagree about whether work was done as agreed, either can contact us. We will look at the
+      campaign, the content and any messages in the app, and decide whether the held money is released to the creator or
+      returned to the brand. We aim to be fair, but our decision on the held money is final within Trendors. It does not
+      stop either side from taking legal action against the other.
+    </p>
+
+    <h2>9. Content and licence</h2>
+    <p>
+      You keep ownership of the content you post. You allow Trendors to show your public profile, connected account
+      details and campaign posts inside the Service, and to share the results of campaign posts with the brand that paid
+      for them. What a brand may do with a creator's content beyond the campaign is up to the agreement shown in the
+      campaign, and the creator must agree to it.
+    </p>
+
+    <h2>10. Suspending or closing accounts</h2>
+    <p>
+      You can stop using Trendors and ask us to close your account at any time by writing to
+      <a [href]="'mailto:' + email">{{ email }}</a>. We may suspend or close an account, remove content, or cancel a
+      campaign if we reasonably believe someone has broken these Terms, the law, or a platform's rules, or to protect
+      other users. Money already earned for approved work will be paid unless it was earned by fraud.
+    </p>
+
+    <h2>11. Limits of our responsibility</h2>
+    <p>
+      We provide the Service as it is and as available. We do our best to keep it running and accurate, but we cannot
+      promise that it will always be available or free of errors, or that any campaign will bring a particular result.
+      Follower counts and post figures come from the social platforms and may be delayed or wrong.
+    </p>
+    <p>
+      As far as the law allows, Trendors is not liable for indirect or consequential losses, such as lost profits, and
+      our total liability to you for any claim is limited to the fees Trendors earned from your account in the 12 months
+      before the claim. Nothing in these Terms limits any liability that cannot be limited under Nigerian law.
+    </p>
+
+    <h2>12. Changes to these Terms</h2>
+    <p>
+      We may update these Terms. When we make a significant change we will tell you in the app or by email before it
+      takes effect. If you keep using Trendors after that, you accept the new Terms.
+    </p>
+
+    <h2>13. Law and disputes with us</h2>
+    <p>
+      These Terms are governed by the laws of the Federal Republic of Nigeria. If you have a complaint, please write to
+      us first so we can try to resolve it. If we cannot, the courts of Rivers State, Nigeria, will have jurisdiction.
+    </p>
+
+    <h2>14. Contact</h2>
+    <p>Trendors Limited (RC 10036633), Port Harcourt, Rivers State, Nigeria. Email: <a [href]="'mailto:' + email">{{ email }}</a></p>
+  } @else if (doc === 'privacy') {
+    <h1>Privacy Policy</h1>
+    <p class="legal__updated">Last updated: {{ updated }}</p>
+
+    <div class="legal__summary">
+      <p>
+        In short: we collect what we need to run campaigns between brands and creators, check posts and pay people. We
+        only read from your connected social accounts and never post on them. We do not sell your personal data. You can
+        disconnect accounts at any time and ask us to delete your data.
+      </p>
+    </div>
+
+    <h2>1. Who we are</h2>
+    <p>
+      Trendors is operated by Trendors Limited, a private company limited by shares registered with the Corporate Affairs
+      Commission of Nigeria (RC 10036633), based in Port Harcourt, Rivers State, Nigeria. We are the data controller for the personal data described here. Contact
+      us about privacy at <a [href]="'mailto:' + email">{{ email }}</a>.
+    </p>
+    <p>
+      We handle personal data in line with the Nigeria Data Protection Act 2023 and the rules of the Nigeria Data
+      Protection Commission. This policy should be read with our <a routerLink="/terms">Terms of Service</a>.
+    </p>
+
+    <h2>2. What we collect</h2>
+    <h3>Information you give us</h3>
+    <ul>
+      <li><strong>Account details:</strong> name, username, email address, phone number and password (stored only in a scrambled, hashed form).</li>
+      <li><strong>Profile details:</strong> whether you are a brand or a creator, your location, niches, profile picture, and for brands, business details.</li>
+      <li><strong>Campaign activity:</strong> campaigns, offers, applications, drafts, messages and negotiations in the app, and the links to posts you submit.</li>
+      <li><strong>Payout details:</strong> the bank account you add to get paid. It is passed to Paystack, which sets up the payout; we keep the reference Paystack gives us.</li>
+    </ul>
+    <h3>Information from connected social accounts</h3>
+    <p>
+      When you connect a social account, by signing in with the platform or by confirming a code in your bio, we receive
+      only what is needed to show your account to brands and to check campaign posts:
+    </p>
+    <ul>
+      <li>your username, display name, profile picture, account id and whether the account is verified;</li>
+      <li>your follower count, which we update about once a day and keep a history of;</li>
+      <li>for posts you submit for a campaign: whether the post is on your account, when it was posted, its caption, and its views, likes, comments and shares;</li>
+      <li>the sign-in tokens the platform gives us, stored encrypted, so we can keep reading the above without asking you to sign in each time.</li>
+    </ul>
+    <p>
+      We never post, comment, send messages, or read your private messages, and we never see your social media password.
+    </p>
+    <h3>TikTok</h3>
+    <p>If you sign in with TikTok, we ask TikTok for these permissions and use them only as described:</p>
+    <ul>
+      <li><strong>user.info.basic</strong>: your TikTok account id, display name and profile picture, to show your account on Trendors;</li>
+      <li><strong>user.info.profile</strong>: your username and verified status, to confirm which account you connected;</li>
+      <li><strong>user.info.stats</strong>: your follower count, shown to brands and updated about once a day;</li>
+      <li><strong>video.list</strong>: to look up only the videos you submit for a campaign, to confirm they are on your account and to read their views, likes, comments and shares.</li>
+    </ul>
+    <p>
+      When you disconnect TikTok on Trendors, we ask TikTok to cancel our access and delete the stored tokens. You can
+      also remove Trendors' access in TikTok's own settings.
+    </p>
+    <h3>Information collected automatically</h3>
+    <ul>
+      <li><strong>Link clicks:</strong> when someone clicks a link shared for an open campaign, we record the time, IP address and browser details, to count genuine clicks and detect fake ones.</li>
+      <li><strong>Device and usage:</strong> basic logs of how the Service is used, and a notification token if you allow push notifications.</li>
+      <li><strong>Cookies and local storage:</strong> used to keep you signed in and remember your settings. We do not use advertising cookies.</li>
+    </ul>
+
+    <h2>3. How we use it</h2>
+    <ul>
+      <li>to create and run your account and the campaigns you take part in (to perform our contract with you);</li>
+      <li>to show creators' profiles and follower counts to brands, and report campaign results to the brand that paid for them;</li>
+      <li>to check that posts are real and on the creator's own account, and to detect fake followers, views or clicks;</li>
+      <li>to hold, release and refund campaign payments and pay creators;</li>
+      <li>to send you service messages, such as sign-in emails, campaign updates and payment notices;</li>
+      <li>to keep the Service secure, fix problems and improve it (our legitimate interests);</li>
+      <li>to meet legal duties, such as keeping financial records and responding to lawful requests.</li>
+    </ul>
+    <p>Where we rely on your consent, such as for connecting a social account or push notifications, you can withdraw it at any time.</p>
+
+    <h2>4. Who we share it with</h2>
+    <p>We do not sell your personal data. We share it only:</p>
+    <ul>
+      <li><strong>with other users</strong> as the Service needs: brands see creators' public profiles, connected account details, follower counts and campaign results; creators see the campaigns and brand details they work with;</li>
+      <li><strong>with Paystack</strong>, to take payments from brands and pay creators;</li>
+      <li><strong>with service providers</strong> who host our servers, send emails and notifications, and store files for us, under contracts that require them to protect it;</li>
+      <li><strong>with social platforms</strong> (TikTok, Meta, X) only as far as needed to read the information described above;</li>
+      <li><strong>with authorities</strong> when the law requires it, or to protect people from fraud or harm.</li>
+    </ul>
+    <p>
+      Some of these providers may process data outside Nigeria. When they do, we use providers that protect it to a
+      standard the Nigeria Data Protection Act accepts.
+    </p>
+
+    <h2>5. How long we keep it</h2>
+    <ul>
+      <li>Account and profile data: while your account is open, and deleted or anonymised after you close it.</li>
+      <li>Social sign-in tokens: until you disconnect the account, or when the platform stops accepting them.</li>
+      <li>Campaign records, payments and invoices: as long as Nigerian tax and financial laws require, even after you close your account.</li>
+      <li>Link-click records: as long as needed to settle payments and check for fraud.</li>
+    </ul>
+
+    <h2>6. Your rights</h2>
+    <p>Under the Nigeria Data Protection Act 2023 you can:</p>
+    <ul>
+      <li>ask for a copy of the personal data we hold about you;</li>
+      <li>ask us to correct data that is wrong;</li>
+      <li>ask us to delete your data, apart from records we must keep by law;</li>
+      <li>object to or ask us to limit some uses of your data;</li>
+      <li>withdraw consent, for example by disconnecting a social account;</li>
+      <li>ask for your data in a format you can take elsewhere.</li>
+    </ul>
+    <p>
+      To use any of these rights, email <a [href]="'mailto:' + email">{{ email }}</a> from the address on your account.
+      We will reply within 30 days. If you are not happy with our answer, you can complain to the Nigeria Data Protection
+      Commission (<a href="https://ndpc.gov.ng" target="_blank" rel="noopener">ndpc.gov.ng</a>).
+    </p>
+
+    <h2>7. Security</h2>
+    <p>
+      We protect your data with encrypted connections, hashed passwords, encrypted storage of social sign-in tokens and
+      limits on who in our team can see it. No system is perfectly secure; if a breach affects your data, we will tell
+      you and the Commission as the law requires.
+    </p>
+
+    <h2>8. Children</h2>
+    <p>Trendors is not for anyone under 18. We do not knowingly collect data from children, and will delete it if we find we have.</p>
+
+    <h2>9. Changes to this policy</h2>
+    <p>We may update this policy. When we make a significant change, we will tell you in the app or by email.</p>
+
+    <h2>10. Contact</h2>
+    <p>Trendors Limited (RC 10036633), Port Harcourt, Rivers State, Nigeria. Email: <a [href]="'mailto:' + email">{{ email }}</a></p>
+  } @else {
+    <h1>Acceptable Use Policy</h1>
+    <p class="legal__updated">Last updated: {{ updated }}</p>
+
+    <div class="legal__summary">
+      <p>
+        In short: use Trendors only for honest, lawful marketing. Real people, real accounts, real posts, and products
+        that are legal to sell and advertise in Nigeria. Breaking these rules can cost you your account and any money
+        earned by breaking them.
+      </p>
+    </div>
+
+    <p>
+      This policy is part of our <a routerLink="/terms">Terms of Service</a> and applies to everyone who uses Trendors:
+      brands, creators and anyone acting for them.
+    </p>
+
+    <h2>1. Accounts and identity</h2>
+    <ul>
+      <li>Give your real name, or your business's real registered name, and a working email address and phone number.</li>
+      <li>One person, one creator account. Do not create accounts for other people or under false names.</li>
+      <li>Only connect social media accounts that you own or control, and only add a bank account in your own name or your business's name.</li>
+      <li>Do not share your login, sell your account, or let someone else use it.</li>
+    </ul>
+
+    <h2>2. Products and campaigns that are not allowed</h2>
+    <p>Brands may not run campaigns for, and creators may not promote through Trendors:</p>
+    <ul>
+      <li>anything illegal in Nigeria, or anything that needs a licence or approval the brand does not hold (for example from NAFDAC, the SEC, the CBN or a gaming regulator);</li>
+      <li>gambling, betting, lotteries or games of chance, unless the brand is licensed and the campaign follows its regulator's advertising rules;</li>
+      <li>investment schemes, "doubling" or guaranteed-return offers, Ponzi or pyramid schemes, unlicensed loans, and unregistered cryptocurrency or token offerings;</li>
+      <li>weapons, ammunition and explosives; illegal drugs and drug paraphernalia; prescription medicines; tobacco and vaping products;</li>
+      <li>adult or sexually explicit content and services, escort services and dating services for paid sex;</li>
+      <li>counterfeit, stolen or copied goods, and anything that infringes someone's trademark or copyright;</li>
+      <li>fake documents, academic cheating services, hacking tools, and the sale of personal data or social media accounts;</li>
+      <li>miracle cures, unproven health or weight-loss claims, and "get rich quick" claims;</li>
+      <li>hate, violence, harassment, or political campaigns and election material;</li>
+      <li>products or messages aimed at children that are not suitable for them.</li>
+    </ul>
+    <p>We check campaigns and may refuse or stop any campaign that we believe breaks these rules, even after it has been paid for. Unused money is returned to the brand.</p>
+
+    <h2>3. Honest engagement</h2>
+    <ul>
+      <li>No bought, borrowed or fake followers, likes, views, comments or clicks; no bots, click farms or engagement groups.</li>
+      <li>Do not click your own campaign links, or ask or pay others to click them, to earn from open campaigns.</li>
+      <li>Do not change your follower count, niches or audience details to qualify for a campaign you would not otherwise qualify for.</li>
+      <li>Do not submit another person's post, an old post, or a post that differs from the approved draft.</li>
+      <li>Keep campaign posts up for the period the campaign requires.</li>
+      <li>Disclose paid partnerships clearly, for example with #ad or the platform's paid-partnership label.</li>
+    </ul>
+
+    <h2>4. Payments</h2>
+    <ul>
+      <li>Pay for campaigns only with cards and bank accounts you are allowed to use.</li>
+      <li>Do not use Trendors to move money that is not for genuine marketing work, to launder money, or to pay or receive money for anything outside the platform's purpose.</li>
+      <li>Do not arrange to pay or be paid outside Trendors for a campaign found on Trendors to avoid fees or our checks.</li>
+      <li>Do not file false disputes or chargebacks.</li>
+    </ul>
+
+    <h2>5. Behaviour</h2>
+    <ul>
+      <li>Treat other users with respect. No harassment, threats, discrimination or spam in messages and negotiations.</li>
+      <li>Do not try to break into, overload, scrape or reverse-engineer Trendors, or get around our limits and checks.</li>
+      <li>Follow the rules of each social media platform you post on.</li>
+    </ul>
+
+    <h2>6. What happens if these rules are broken</h2>
+    <p>Depending on how serious it is, we may:</p>
+    <ul>
+      <li>reject a post or stop a campaign;</li>
+      <li>hold, withhold or reverse payments linked to the breach, and return held money to the brand;</li>
+      <li>freeze a wallet while we investigate;</li>
+      <li>suspend or close the account, and refuse new accounts from the same person or business;</li>
+      <li>report fraud or other crimes to Paystack, the banks and the authorities.</li>
+    </ul>
+
+    <h2>7. Reporting a problem</h2>
+    <p>
+      To report a campaign, a post or a user that breaks this policy, email
+      <a [href]="'mailto:' + email">{{ email }}</a> with the link or the user's name. We review every report.
+    </p>
+  }
+
+  <p class="legal__foot">© Trendors Limited · <a routerLink="/terms">Terms of Service</a> · <a routerLink="/privacy">Privacy Policy</a> · <a routerLink="/acceptable-use">Acceptable Use Policy</a></p>
+</main>

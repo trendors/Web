@@ -29,10 +29,45 @@ export const routes: Routes = [
         path: 'shares',
         loadComponent: () => import('./pages/layout/shares/shares').then((m) => m.SharesDashboard),
       },
+      { path: 'niches', redirectTo: 'profile?tab=niches', pathMatch: 'full' },
+      // Old address of the package wizard: it now lives under "Create campaign".
+      { path: 'plan/new', redirectTo: '/home/create-campaign/package', pathMatch: 'full' },
       {
+        path: 'plan/:id/edit',
+        loadComponent: () => import('./pages/layout/package-campaign/plan-wizard').then((m) => m.PlanWizard),
+      },
+      {
+        path: 'plan/:id',
+        loadComponent: () => import('./pages/layout/package-campaign/plan-manage').then((m) => m.PlanManage),
+      },
+      {
+        path: 'share-campaign/:id',
+        loadComponent: () => import('./pages/layout/share-campaign/share-manage').then((m) => m.ShareManage),
+      },
+      {
+        path: 'opportunities',
+        loadComponent: () => import('./pages/layout/package-campaign/opportunities').then((m) => m.Opportunities),
+      },
+      {
+        path: 'collaboration/:id',
+        loadComponent: () => import('./pages/layout/package-campaign/collaboration-detail').then((m) => m.CollaborationDetail),
+      },
+      {
+        // One entry for starting a campaign; the tabs choose its kind.
         path: 'create-campaign',
         loadComponent: () =>
-          import('./pages/layout/create-campaign/create-campaign').then((m) => m.CreateCampaign),
+          import('./pages/layout/create-campaign/create-campaign-shell').then((m) => m.CreateCampaignShell),
+        children: [
+          { path: '', redirectTo: 'package', pathMatch: 'full' },
+          {
+            path: 'package',
+            loadComponent: () => import('./pages/layout/package-campaign/plan-wizard').then((m) => m.PlanWizard),
+          },
+          {
+            path: 'share',
+            loadComponent: () => import('./pages/layout/create-campaign/create-campaign').then((m) => m.CreateCampaign),
+          },
+        ],
       },
       {
         path: 'notifications',
@@ -48,11 +83,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/layout/view-campaign/view-campaign').then((m) => m.ViewCampaign),
       },
-      {
-        path: 'invites-and-applications',
-        loadComponent: () =>
-          import('./pages/layout/applications-invites/applications-invites').then((m) => m.ApplicationsInvites),
-      },
+      // Invites and applications now live under My work → Requests; old links and notifications land there.
+      { path: 'invites-and-applications', redirectTo: '/home/opportunities?tab=requests', pathMatch: 'full' },
 
       {
         path: 'invite-negotiate/:id',
@@ -93,8 +125,10 @@ export const routes: Routes = [
   },
 
   {
+    // One front door: the onboarding asks brand or creator first. `signup=1` lets an extra account be made on this browser.
     path: 'register',
-    loadComponent: () => import('./pages/auth/register/register').then((m) => m.Register),
+    redirectTo: '/?signup=1',
+    pathMatch: 'full',
   },
   {
     path: 'login',
@@ -121,6 +155,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/activate/activate').then((m) => m.ActivateComponent),
   },
+  // Public legal pages (linked from TikTok, Meta and app store listings).
+  { path: 'terms', data: { doc: 'terms' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
+  { path: 'privacy', data: { doc: 'privacy' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
+  { path: 'acceptable-use', data: { doc: 'acceptable-use' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   {
     path: 'post/:id',
     loadComponent: () =>

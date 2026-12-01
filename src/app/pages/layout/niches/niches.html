@@ -1,0 +1,109 @@
+<div class="pc">
+  @if (embedded) {
+    <p class="hint">Tell brands what you make content about and where your audience is. Campaigns are matched to you on your niches; brands can also prefer creators whose audience is in certain countries. Anything you add counts for matching 7 days after you save it.</p>
+  } @else {
+    <header class="pc__head">
+      <div>
+        <h1>My niches</h1>
+        <p>Tell brands what you make content about and where your audience is. Campaigns are matched to you on your niches; brands can also prefer creators whose audience is in certain countries. Anything you add counts for matching 7 days after you save it.</p>
+      </div>
+      <a class="btn" routerLink="/home/opportunities">Find campaigns</a>
+    </header>
+  }
+
+  @if (loading()) {
+    <section class="card"><p class="empty">Loading…</p></section>
+  } @else if (error()) {
+    <section class="card"><p class="empty" role="alert">{{ error() }}</p></section>
+  } @else {
+    @if (selected().length === 0) {
+      <p class="note note--warn" role="status">You have no niches yet, so you will not be matched to campaigns that target a niche.</p>
+    }
+
+    @if (nichesPendingFrom(); as from) {
+      <p class="note note--warn pending-change" role="status">The niches you added count for matching from {{ day(from) }}. Until then, campaigns match you on the niches you had before. Removing a niche counts at once.</p>
+    }
+
+    <section class="card">
+      <h2>Your niches <small>({{ selected().length }} of {{ maxNiches }})</small></h2>
+      @if (selected().length) {
+        <div class="chips">
+          @for (n of selected(); track n; let i = $index) {
+            <span class="chip on">{{ n }} <button type="button" class="x" (click)="remove(i)" [attr.aria-label]="'Remove ' + n">×</button></span>
+          }
+        </div>
+      } @else {
+        <p class="hint">Pick from the list below or add your own.</p>
+      }
+
+      @if (suggestions().length) {
+        <div>
+          <p class="hint">Suggestions</p>
+          <div class="chips">
+            @for (n of suggestions(); track n) {
+              <button type="button" class="chip" (click)="add(n)">+ {{ n }}</button>
+            }
+          </div>
+        </div>
+      }
+
+      <label class="f">Add your own
+        <input [(ngModel)]="draft" name="niche" [attr.maxlength]="maxLength" (keydown)="onKey($event)" (blur)="add(draft)" placeholder="e.g. Street wear, then press Enter" />
+      </label>
+    </section>
+
+    <div class="row row--end">
+      <button class="btn btn--primary" type="button" (click)="save()" [disabled]="saving() || (!dirty() && !draft.trim())">{{ saving() ? 'Saving…' : 'Save niches' }}</button>
+    </div>
+
+    @if (audience().length === 0) {
+      <p class="note note--warn" role="status">Some brands prefer creators whose audience is in certain countries. Add where your followers are to rank higher for their campaigns.</p>
+    }
+    @if (audiencePendingFrom(); as from) {
+      <p class="note note--warn pending-change" role="status">The audience countries you added count for matching from {{ day(from) }}.</p>
+    }
+
+    <section class="card">
+      <h2>Where you are based</h2>
+      <p class="hint">Shown to brands (for example, to ship a product or plan a shoot). It is not used for matching: what counts is where your audience is.</p>
+      <div class="chips">
+        @for (c of countries; track c) {
+          <button type="button" class="chip" [class.on]="base()?.toLowerCase() === c.toLowerCase()" [attr.aria-pressed]="base()?.toLowerCase() === c.toLowerCase()" (click)="setBase(c)">{{ c }}</button>
+        }
+        @if (base() && !countries.includes(base()!)) {
+          <span class="chip on">{{ base() }} <button type="button" class="x" (click)="base.set(null)" [attr.aria-label]="'Remove ' + base()">×</button></span>
+        }
+      </div>
+      <label class="f">Somewhere else
+        <input [(ngModel)]="baseDraft" name="base" maxlength="60" (keydown.enter)="$event.preventDefault(); setBase(baseDraft)" placeholder="Type a country, then press Enter" />
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Where your audience is <small>({{ audience().length }} of {{ maxAudience }})</small></h2>
+      @if (audience().length) {
+        <div class="chips">
+          @for (c of audience(); track c; let i = $index) {
+            <span class="chip on">{{ c }} <button type="button" class="x" (click)="removeAudience(i)" [attr.aria-label]="'Remove ' + c">×</button></span>
+          }
+        </div>
+      } @else {
+        <p class="hint">The countries most of your followers are in.</p>
+      }
+      @if (audienceSuggestions().length) {
+        <div class="chips">
+          @for (c of audienceSuggestions(); track c) {
+            <button type="button" class="chip" (click)="addAudience(c)">+ {{ c }}</button>
+          }
+        </div>
+      }
+      <label class="f">Add another country
+        <input [(ngModel)]="audienceDraft" name="audience" maxlength="60" (keydown)="onAudienceKey($event)" (blur)="addAudience(audienceDraft)" placeholder="Type a country, then press Enter" />
+      </label>
+    </section>
+
+    <div class="row row--end">
+      <button class="btn btn--primary" type="button" (click)="saveLocation()" [disabled]="savingLocation() || (!locationDirty() && !baseDraft.trim() && !audienceDraft.trim())">{{ savingLocation() ? 'Saving…' : 'Save location' }}</button>
+    </div>
+  }
+</div>

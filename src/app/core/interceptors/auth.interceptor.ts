@@ -4,6 +4,7 @@ import { Store } from '@ngrx/store';
 import { catchError, throwError } from 'rxjs';
 import { logoutUser } from '../../store/auth/logout/logout.action';
 import { isPlatformBrowser } from '@angular/common';
+import { ToastService } from '../../components/toast/toast.service';
 
 function readToken(): string | null {
   try {
@@ -15,6 +16,7 @@ function readToken(): string | null {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const store = inject(Store);
+  const toast = inject(ToastService);
   const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   // Callers can opt out of auth handling with the 'x-skip-auth' helper header.
@@ -34,6 +36,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       // Re-reading the token dedupes bursts of 401s: the first logout clears
       // it, so later failures from the same burst don't dispatch again.
       if (error.status === 401 && token && readToken() === token) {
+        store.dispatch(logoutUser());
+      }
+      // A suspended account is refused on every request: end the session once and say why,
+      // instead of leaving the person on screens that all fail.
+      if (error.status === 403 && error.error?.code === 'ACCOUNT_SUSPENDED' && token && readToken() === token) {
+        toast.show('Your account is suspended. Contact support if you think this is a mistake.', 'error', 8000);
         store.dispatch(logoutUser());
       }
       return throwError(() => error);

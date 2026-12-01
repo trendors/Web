@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { catchError, Observable, throwError } from 'rxjs';
-import { ApiResponse, UpdateUserDto, User } from '../../models/users/user.model';
+import { ApiResponse, MetaConnection, MetaPlatform, UpdateUserDto, User } from '../../models/users/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -27,6 +27,45 @@ export class UserService {
   updateUser(userId: number, updateData: UpdateUserDto): Observable<ApiResponse<User>> {
     return this.http
       .patch<ApiResponse<User>>(`${this.apiUrl}/${userId}`, updateData)
+      .pipe(catchError(this.handleError));
+  }
+
+  addProfile(role: 'brand' | 'influencer', brandName?: string): Observable<{ error: boolean; message: string; data?: { brandProfile?: unknown; influncerProfile?: unknown } }> {
+    return this.http
+      .post<{ error: boolean; message: string; data?: { brandProfile?: unknown; influncerProfile?: unknown } }>(`${this.apiUrl}/me/profiles`, { role, brand_name: brandName || undefined })
+      .pipe(catchError(this.handleError));
+  }
+
+  disconnectTwitter(): Observable<{ error: boolean; message: string }> {
+    return this.http
+      .delete<{ error: boolean; message: string }>(`${this.apiUrl}/twitter`)
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Instagram and Facebook connections of the signed-in user. */
+  metaConnections(): Observable<ApiResponse<MetaConnection[]>> {
+    return this.http
+      .get<ApiResponse<MetaConnection[]>>(`${this.apiUrl}/meta/connections`)
+      .pipe(catchError(this.handleError));
+  }
+
+  /** The Facebook login URL to open in a popup, tied to the signed-in user. */
+  metaConnectUrl(platform: MetaPlatform): Observable<{ url: string }> {
+    return this.http
+      .get<{ url: string }>(`${this.apiUrl}/meta/connect-url`, { params: { platform } })
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Connect the account the user picked when their login offered several. */
+  chooseMetaAccount(choice: string, accountId: string): Observable<{ error: boolean; message: string }> {
+    return this.http
+      .post<{ error: boolean; message: string }>(`${this.apiUrl}/meta/choose`, { choice, account_id: accountId })
+      .pipe(catchError(this.handleError));
+  }
+
+  disconnectMeta(platform: MetaPlatform): Observable<{ error: boolean; message: string }> {
+    return this.http
+      .delete<{ error: boolean; message: string }>(`${this.apiUrl}/meta/${platform}`)
       .pipe(catchError(this.handleError));
   }
 

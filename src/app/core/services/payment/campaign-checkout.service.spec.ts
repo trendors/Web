@@ -104,8 +104,13 @@ describe('CampaignCheckoutService', () => {
     await expect(pending).resolves.toBe('pending'); // no server confirmation arrived
   });
 
-  it('fails clearly when the Paystack script is missing', async () => {
+  it('fails clearly when the Paystack script cannot be loaded', async () => {
     delete (globalThis as any).PaystackPop;
-    await expect(service.pay(7)).rejects.toThrow('payment window could not load');
+    vi.useFakeTimers();
+    const outcome = service.pay(7);
+    const settled = expect(outcome).rejects.toThrow('payment window could not load');
+    await vi.advanceTimersByTimeAsync(16000);
+    await settled;
+    vi.useRealTimers();
   });
 });

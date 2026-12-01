@@ -299,9 +299,6 @@ export class CampaignSummary implements OnInit, OnDestroy {
 
   /** Invited rows jump straight to the negotiation widget for this influencer. */
   viewNegotiation(row:any): void {
-
-    console.log('Viewing negotiation for row:', row);
-
     const assignmentId = row?.id;
     if (assignmentId == null) return;
     const campaignId = Number(this.route.snapshot.paramMap.get('id'));

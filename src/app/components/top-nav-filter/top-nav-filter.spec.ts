@@ -54,6 +54,8 @@ describe('TopNavFilter', () => {
     const hrefs = await setup(brandUser);
     expect(hrefs).toContain('/home');
     expect(hrefs).toContain('/home/create-campaign');
+    // One way to start a campaign: the kinds are tabs on that page, not separate menu items.
+    expect(hrefs).not.toContain('/home/plan/new');
     expect(hrefs).toContain('/home/view-campaign');
     expect(hrefs).toContain('/home/notifications');
     expect(hrefs).toContain('/home/profile');
@@ -66,7 +68,9 @@ describe('TopNavFilter', () => {
     expect(hrefs).toContain('/home');
     expect(hrefs).toContain('/home/shares');
     expect(hrefs).toContain('/home/transactions');
-    expect(hrefs).toContain('/home/invites-and-applications');
+    expect(hrefs).toContain('/home/opportunities?tab=discover');
+    expect(hrefs).toContain('/home/opportunities?tab=mine');
+    expect(hrefs).not.toContain('/home/invites-and-applications');
     expect(hrefs).not.toContain('/home/create-campaign');
     expect(hrefs).not.toContain('/home/view-campaign');
   });

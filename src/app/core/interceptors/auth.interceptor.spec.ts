@@ -63,4 +63,11 @@ describe('authInterceptor', () => {
     req.flush({}, { status: 401, statusText: 'x' });
     expect(dispatch).not.toHaveBeenCalled();
   });
+
+  it('signs a suspended account out once, with a message', () => {
+    http.get('/s').subscribe({ error: () => {} });
+    backend.expectOne('/s').flush({ code: 'ACCOUNT_SUSPENDED', message: 'suspended' }, { status: 403, statusText: 'x' });
+    expect(dispatch).toHaveBeenCalledWith(logoutUser());
+  });
 });
+

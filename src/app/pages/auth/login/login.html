@@ -2,7 +2,7 @@
   <div class="auth-card">
     <aside class="auth-hero">
       <a class="auth-brand" routerLink="/">
-        <img src="logo6.png" alt="" />
+        <img src="trendors-mark.png" alt="" />
         <span>trend<b>ors</b></span>
       </a>
 
@@ -13,17 +13,11 @@
           Run campaigns, track performance, and pay creators — all from one place.
         </p>
       </div>
-
-      <div class="auth-stats">
-        <div><strong>12K+</strong><span>Active creators</span></div>
-        <div><strong>₦4.2B</strong><span>Paid out</span></div>
-        <div><strong>98%</strong><span>Campaign success</span></div>
-      </div>
     </aside>
 
     <section class="auth-panel">
       <a class="auth-brand" routerLink="/">
-        <img src="logo6.png" alt="" />
+        <img src="trendors-mark.png" alt="" />
         <span>trend<b>ors</b></span>
       </a>
 
@@ -35,6 +29,18 @@
       <form class="ui-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
         @if (error$ | async; as error) {
           <div class="ui-alert" role="alert">{{ error }}</div>
+          @if ((errorCode$ | async) === 'EMAIL_NOT_VERIFIED') {
+            <div class="auth-verify">
+              @if (resendState() === 'sent') {
+                <p role="status">We have sent a new link. Open it from your inbox (check spam too), then sign in.</p>
+              } @else {
+                <button type="button" class="ui-btn secondary sm" [disabled]="resendState() === 'sending'" (click)="resend()">
+                  {{ resendState() === 'sending' ? 'Sending…' : 'Resend verification email' }}
+                </button>
+                @if (resendState() === 'error') { <span class="ui-error">Could not send it just now. Please try again in a minute.</span> }
+              }
+            </div>
+          }
         }
 
         <div class="ui-field">
@@ -99,6 +105,9 @@
 
       <p class="auth-footer">
         Don't have an account? <a class="auth-link" routerLink="/register">Sign up free</a>
+      </p>
+      <p class="auth-footer auth-legal">
+        <a class="auth-link" routerLink="/terms">Terms</a> · <a class="auth-link" routerLink="/privacy">Privacy</a>
       </p>
     </section>
   </div>

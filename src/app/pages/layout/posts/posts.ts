@@ -30,18 +30,24 @@ import {
 } from '../../../core/models/posts/post.model';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { ShareSheet } from '../../../components/share-sheet/share-sheet';
-import { Router } from '@angular/router';
+import { ShareCampaignSheet } from '../../../components/share-campaign-sheet/share-campaign-sheet';
+import { Router, RouterLink } from '@angular/router';
+import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { platformsText, requirementsOf, termsLine } from '../package-campaign/package-format';
+import type { DiscoverRow, MyCollab } from '../../../core/models/package/package.model';
 import { NewPostsNotifier } from "../../../components/new-posts-notifier/new-posts-notifier";
 import { Fab } from "../../../components/fab/fab";
+import { GetStarted } from '../../../components/get-started/get-started';
 import { SocketService } from '../../../socket.service';
 import { CampaignInfluencerService } from '../../../core/api';
 import { ToastService } from '../../../components/toast/toast.service';
 import { extractApiList } from '../../../core/utils/api-response';
 import { TimeAgoPipe } from '../../../time-ago-pipe';
+import { ActiveProfileService } from '../../../core/services/activeprofile.service';
 
 @Component({
   selector: 'app-home',
-  imports: [ReactiveFormsModule, FormsModule, AsyncPipe, SlicePipe, NewPostsNotifier, Fab, TimeAgoPipe],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, AsyncPipe, SlicePipe, NewPostsNotifier, Fab, TimeAgoPipe, GetStarted],
   templateUrl: './posts.html',
   styleUrl: './posts.scss',
 })
@@ -53,6 +59,8 @@ export class Posts implements OnInit, OnDestroy {
   private socketService = inject(SocketService);
   private campaignInfluencerApi = inject(CampaignInfluencerService);
   private toast = inject(ToastService);
+  private packageApi = inject(PackageCampaignService);
+  private activeProfile = inject(ActiveProfileService).activeProfile;
   private destroy$ = new Subject<void>();
 
   readonly PAGE_SIZE = 20;
@@ -66,7 +74,8 @@ export class Posts implements OnInit, OnDestroy {
   postsError$ = this.store.select(selectPostsError);
   user$ = this.store.select(selectCurrentUser);
 
-  activePostTab: 'open' | 'application' = 'open';
+  /** Campaigns open first; Share & earn (the 'open' posts) is the second tab. */
+  activePostTab: 'open' | 'application' = 'application';
   newPostsAvailable = signal(false);
   pendingPosts = signal<any[]>([]);
   searchControl = new FormControl('', { nonNullable: true });
@@ -80,6 +89,10 @@ export class Posts implements OnInit, OnDestroy {
   applyingPostIds = new Set<number>();
   /** Campaigns this user already has an assignment on (loaded from the server). */
   appliedCampaignIds = signal(new Set<number>());
+  /** The signed-in creator's standing on each package campaign, by campaign id. */
+  private packageStanding = signal(new Map<number, string>());
+  /** Package campaigns the creator could join, with their terms and how the creator fits. */
+  private packageOffers = signal(new Map<number, DiscoverRow>());
 
   newCommentTexts: { [postId: number]: string } = {};
   expandedComments: { [postId: number]: boolean } = {};
@@ -98,7 +111,7 @@ export class Posts implements OnInit, OnDestroy {
       this.currentUserId = user?.id;
       this.currentTrendorsId = user?.trendors_id;
       this.currentUserName = this.userNameOf(user);
-      if (changed && user?.id) this.loadAppliedCampaigns(user.id);
+      if (changed && user?.id) { this.loadAppliedCampaigns(user.id); void this.loadPackageStanding(); }
     });
 
     this.searchControl.valueChanges
@@ -243,6 +256,11 @@ export class Posts implements OnInit, OnDestroy {
   }
 
   openShareMenu(post: Post): void {
+    // A campaign that pays per verified share has its own flow: start, post, send the link.
+    if (post.campaign?.is_share) {
+      this.bottomSheet.open(ShareCampaignSheet, { data: { post }, panelClass: 'custom-share-sheet' });
+      return;
+    }
     this.bottomSheet.open(ShareSheet, {
       data: { post },
       panelClass: 'custom-share-sheet',
@@ -331,6 +349,58 @@ export class Posts implements OnInit, OnDestroy {
   }
 
   /** Seed "Applied" state from the user's existing assignments. */
+  /** Where the creator stands on package campaigns, so the feed says "Applied" instead of offering to apply again. */
+  private async loadPackageStanding(): Promise<void> {
+    // Fit and "Applied" are a creator's view; a brand browsing the feed just sees the terms.
+    if (this.activeProfile() !== 'creative') {
+      this.packageStanding.set(new Map());
+      this.packageOffers.set(new Map());
+      return;
+    }
+    const safely = <T>(fn: () => Promise<T>) => Promise.resolve().then(fn).catch(() => null);
+    const [mine, found] = await Promise.all([safely(() => this.packageApi.mine()), safely(() => this.packageApi.discover(true))]);
+    // Not a creator, or a call failed: the feed simply shows "View terms".
+    if (mine) this.packageStanding.set(new Map(mine.map((r: MyCollab) => [r.campaignId, r.state])));
+    if (found) this.packageOffers.set(new Map([...found.eligible, ...(found.ineligible ?? [])].map((r) => [r.campaignId, r])));
+  }
+
+  /** The terms and the creator's fit for a package campaign in the feed, so they know before they click. */
+  packageOffer(post: Post): DiscoverRow | null {
+    return this.packageOffers().get(this.campaignIdOf(post)) ?? null;
+  }
+
+  readonly termsLine = termsLine;
+  readonly requirementsOf = requirementsOf;
+  readonly platformsText = platformsText;
+
+  /** "You fit · 72%", "Close match" or "Not open to you yet", from the same checks Find campaigns uses. */
+  fitOf(row: DiscoverRow): { label: string; tone: 'good' | 'warn' | 'bad' } {
+    if (row.evaluation.eligible) return { label: `You fit · ${row.evaluation.score}%`, tone: 'good' };
+    return row.blockedBy ? { label: 'Not open to you yet', tone: 'bad' } : { label: 'Close match', tone: 'warn' };
+  }
+
+  /** What to show instead of "View terms" for a package campaign the creator is already part of, or null. */
+  packageStatus(post: Post): { label: string; tab: 'mine' | 'done' | null; muted: boolean } | null {
+    const state = this.packageStanding().get(this.campaignIdOf(post));
+    switch (state) {
+      case 'applied': return { label: 'Applied', tab: 'mine', muted: false };
+      case 'invited': case 'selected': return { label: 'Offer waiting', tab: 'mine', muted: false };
+      case 'active': return { label: 'In progress', tab: 'mine', muted: false };
+      case 'completed': return { label: 'Completed', tab: 'done', muted: false };
+      // One application per campaign, so after these there is nothing to apply to again.
+      case 'withdrawn': return { label: 'You withdrew', tab: 'done', muted: true };
+      case 'declined': return { label: 'You declined', tab: 'done', muted: true };
+      case 'not_selected': return { label: 'Not selected', tab: 'done', muted: true };
+      case 'expired': case 'cancelled': return { label: 'Closed', tab: 'done', muted: true };
+    }
+    // Not part of it: say so when the campaign is no longer taking creators, rather than offering its terms.
+    const c = post.campaign as { lifecycle?: string; status?: string } | undefined;
+    if (c?.lifecycle && c.lifecycle !== 'active') return { label: 'Campaign ended', tab: null, muted: true };
+    if (c?.status === 'paused') return { label: 'Paused', tab: null, muted: true };
+    if (c?.status === 'closed') return { label: 'Campaign ended', tab: null, muted: true };
+    return null;
+  }
+
   private loadAppliedCampaigns(userId: number): void {
     this.campaignInfluencerApi
       .campaignInfluencerControllerFindByUser(userId, false)
@@ -374,6 +444,12 @@ export class Posts implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Failed to apply to campaign', err);
           this.applyingPostIds.delete(post.id);
+          // Package campaigns are applied to under Find campaigns, where the terms and your fit are shown.
+          if (/package campaign/i.test(String(err?.error?.message ?? ''))) {
+            this.toast.show('This is a package campaign. Opening it where you can see the terms and apply.', 'info');
+            void this.router.navigate(['/home/opportunities'], { queryParams: { tab: 'discover' } });
+            return;
+          }
           this.toast.show(err?.error?.message ?? 'Could not send your application.', 'error');
         },
       });

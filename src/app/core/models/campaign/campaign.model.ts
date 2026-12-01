@@ -15,6 +15,8 @@ export interface Campaign {
   status?: CampaignLifecycle;
   /** Open campaigns are paid up front; unpaid ones are saved but not live. */
   payment_status?: CampaignPaymentState;
+  /** Package campaigns: draft, submitted, under_review, awaiting_payment, active, closing, completed, cancelled. */
+  lifecycle?: string;
   budget?: number | string | null;
   paid_at?: string | null;
   creator_id: number;
@@ -25,6 +27,10 @@ export interface Campaign {
   auto_generate_captions: boolean;
   hash_tags: string | null;
   package: string | null;
+  /** True when the campaign runs through the package workflow (managed on /home/plan/:id). */
+  is_package?: boolean;
+  /** True when the campaign pays creators per verified share (managed on /home/share-campaign/:id). */
+  is_share?: boolean;
   generate_post: boolean;
   files: string[];
   invitations: any[];

@@ -19,9 +19,38 @@
     <div class="ui-card balance-card">
       <span class="balance-label">Available balance</span>
       <span class="balance tabular">₦{{ ((wallet$ | async)?.balance ?? 0) | number: '1.0-2' }}</span>
-      <button class="ui-btn block" type="button" (click)="showTopup = true">
-        <i class="ti ti-plus" aria-hidden="true"></i> Top up
-      </button>
+      <div class="balance-actions">
+        <button class="ui-btn" type="button" (click)="showTopup = true">
+          <i class="ti ti-plus" aria-hidden="true"></i> Top up
+        </button>
+        <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || balance() <= 0 || showWithdraw()">
+          <i class="ti ti-arrow-up-right" aria-hidden="true"></i> Withdraw
+        </button>
+      </div>
+      @if (!loadingBank() && !savedBank()) {
+        <p class="ui-hint">Add a withdrawal account below to withdraw your balance.</p>
+      }
+
+      @if (showWithdraw() && savedBank()) {
+        <form class="withdraw-form" [formGroup]="withdrawForm" (ngSubmit)="withdraw()" novalidate>
+          <label class="ui-label" for="withdraw-amount">Amount to withdraw</label>
+          <div class="withdraw-row">
+            <input id="withdraw-amount" class="ui-input tabular" type="number" inputmode="decimal" min="1" [max]="balance()"
+                   placeholder="0" formControlName="amount" />
+            <button class="ui-btn ghost sm" type="button" (click)="withdrawAll()">All</button>
+          </div>
+          <p class="ui-hint">Sent to {{ savedBank()!.bankName }} {{ maskAccount(savedBank()!.accountNumber) }} ({{ savedBank()!.accountName }}).</p>
+          @if (withdrawError()) {
+            <p class="ui-alert" role="alert">{{ withdrawError() }}</p>
+          }
+          <div class="withdraw-actions">
+            <button class="ui-btn ghost" type="button" (click)="showWithdraw.set(false)" [disabled]="withdrawing()">Cancel</button>
+            <button class="ui-btn" type="submit" [disabled]="withdrawing()">
+              @if (withdrawing()) { <span class="ui-spinner" aria-hidden="true"></span> Sending… } @else { Withdraw }
+            </button>
+          </div>
+        </form>
+      }
     </div>
 
     @if (showTopup && user?.email) {
@@ -34,11 +63,19 @@
 
     <div class="ui-card">
       <h2 class="card-title">Withdrawal account</h2>
-      <p class="card-sub">Payouts are sent to this bank account.</p>
 
       @if (loadingBank()) {
         <div class="ui-empty"><span class="ui-spinner" aria-hidden="true"></span>Loading bank details…</div>
+      } @else if (savedBank() && !editingBank()) {
+        <p class="card-sub">Payouts are sent to this bank account.</p>
+        <dl class="bank-details">
+          <div><dt>Bank</dt><dd>{{ savedBank()!.bankName }}</dd></div>
+          <div><dt>Account number</dt><dd class="tabular">{{ maskAccount(savedBank()!.accountNumber) }}</dd></div>
+          <div><dt>Account name</dt><dd>{{ savedBank()!.accountName }}</dd></div>
+        </dl>
+        <button class="ui-btn secondary block" type="button" (click)="editingBank.set(true)">Change account</button>
       } @else {
+        <p class="card-sub">{{ savedBank() ? 'Enter the account payouts should go to instead.' : 'Add the bank account your payouts are sent to.' }}</p>
         <form class="ui-form" [formGroup]="bankForm" (ngSubmit)="onSaveBankAccount()" novalidate>
           <div class="ui-field bank-field">
             <label class="ui-label" for="bank">Bank</label>
@@ -103,22 +140,38 @@
               class="ui-input"
               formControlName="accountName"
               type="text"
-              autocomplete="name"
-              autocapitalize="words"
-              placeholder="As it appears on your bank account"
+              readonly
+              [placeholder]="bankCheck().state === 'checking' ? 'Checking with your bank…' : 'Filled in by your bank'"
             />
-            @if (bankForm.get('accountName')?.touched && bankForm.get('accountName')?.invalid) {
-              <span class="ui-error">Account name is required</span>
+            @switch (bankCheck().state) {
+              @case ('checking') {
+                <span class="ui-hint"><span class="ui-spinner" aria-hidden="true"></span> Checking the account with your bank…</span>
+              }
+              @case ('ok') {
+                <span class="ui-hint bank-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Confirmed by your bank and matches your name.</span>
+              }
+              @case ('mismatch') {
+                <span class="ui-error" role="alert">{{ bankCheck().message }}</span>
+              }
+              @case ('error') {
+                <span class="ui-error" role="alert">{{ bankCheck().message }}</span>
+              }
+              @default {
+                <span class="ui-hint">Choose your bank and enter your account number. Payouts can only go to an account in your own name.</span>
+              }
             }
           </div>
 
-          <button class="ui-btn block" type="submit" [disabled]="updatingAccount()">
+          <button class="ui-btn block" type="submit" [disabled]="updatingAccount() || bankCheck().state !== 'ok'">
             @if (updatingAccount()) {
               <span class="ui-spinner" aria-hidden="true"></span> Saving…
             } @else {
               Save withdrawal account
             }
           </button>
+          @if (savedBank()) {
+            <button class="ui-btn ghost block" type="button" (click)="cancelBankEdit()">Cancel</button>
+          }
         </form>
       }
     </div>
@@ -200,6 +253,10 @@
     </div>
   }
 
+  @if (activeTab === 'profile') {
+    <app-add-profile></app-add-profile>
+  }
+
   <!-- Security -->
   @if (activeTab === 'security') {
     <div class="ui-card">
@@ -260,5 +317,10 @@
   <!-- Socials -->
   @if (activeTab === 'socials') {
     <app-social-verify></app-social-verify>
+  }
+
+  <!-- Niches -->
+  @if (activeTab === 'niches' && isCreator) {
+    <app-niches [embedded]="true"></app-niches>
   }
 </section>
