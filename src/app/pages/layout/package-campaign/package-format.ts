@@ -90,15 +90,23 @@ export function nairaShort(n: number | string | null | undefined): string {
 }
 
 /** "1 post on Instagram", "1 post and 2 stories on Instagram", "2 posts on X and TikTok". */
-export function postsText(posts: { content_type: string; platform: string; quantity: number }[] | null | undefined): string {
+export function postsText(posts: { content_type: string; platform: string; quantity: number }[] | null | undefined, anyOf?: string[] | null): string {
   const list = posts ?? [];
   if (!list.length) return '';
+  // One post that can go on any of several platforms: "1 post on X, Instagram or Facebook".
+  if (anyOf && anyOf.length > 1) return `1 ${list[0].content_type} on ${anyOfText(anyOf)}`;
   const byType = new Map<string, number>();
   for (const p of list) byType.set(p.content_type, (byType.get(p.content_type) ?? 0) + (Number(p.quantity) || 0));
   const things = [...byType].map(([type, n]) => `${n} ${n === 1 ? type : type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + 's'}`);
   const where = [...new Set(list.map((p) => platformName(p.platform)))];
   const join = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
   return `${join(things)} on ${join(where)}`;
+}
+
+/** "X, Instagram or Facebook". */
+export function anyOfText(platforms: string[]): string {
+  const names = [...new Set(platforms.map((p) => platformName(p)))];
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 }
 
 /** "3 days", "6 hours". */
@@ -108,9 +116,9 @@ export function hoursText(h: number | null | undefined): string {
 }
 
 /** The offer on one line, for a card: "₦6,000 for 1 post on Instagram · up to ₦6,000 more in rewards". */
-export function termsLine(t: { baseFee: number; posts: { content_type: string; platform: string; quantity: number }[]; rewardTotal: number } | null | undefined): string {
+export function termsLine(t: { baseFee: number; posts: { content_type: string; platform: string; quantity: number }[]; anyOf?: string[]; rewardTotal: number } | null | undefined): string {
   if (!t) return '';
-  const parts = [`${naira(t.baseFee)} for ${postsText(t.posts) || 'the work'}`];
+  const parts = [`${naira(t.baseFee)} for ${postsText(t.posts, t.anyOf) || 'the work'}`];
   if (t.rewardTotal > 0) parts.push(`up to ${naira(t.rewardTotal)} more in rewards`);
   return parts.join(' · ');
 }
@@ -123,7 +131,7 @@ const orList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, 
  * or unknown (null) for the viewer, from the same checks Find campaigns shows.
  */
 export function requirementsOf(row: {
-  requirements?: { niches: string[]; creatorCountries: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] };
+  requirements?: { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] };
   evaluation?: { checks: { key: string; passed: boolean }[] };
 }): { key: string; text: string; met: boolean | null }[] {
   const r = row.requirements;
@@ -140,7 +148,15 @@ export function requirementsOf(row: {
     out.push({ key: 'platform', text: `An account${where}`, met: met('platform') });
   }
   if (r.niches.length) out.push({ key: 'niche', text: orList(r.niches), met: met('niche') });
-  if (r.creatorCountries.length) out.push({ key: 'creator_location', text: `Based in ${orList(r.creatorCountries)}`, met: met('creator_location') });
-  if (r.audienceCountries.length) out.push({ key: 'audience_location', text: `Audience in ${orList(r.audienceCountries)}`, met: met('audience_location') });
+  // A preference: shown as met when it is, never as a failure.
+  if (r.audienceCountries.length) out.push({ key: 'audience_location', text: `Audience in ${orList(r.audienceCountries)} preferred`, met: met('audience_location') ? true : null });
   return out;
+}
+
+/**
+ * How to mark one check: ✓ met, ✗ a filter missed, ○ a preference missed (it only lowers the fit
+ * score, so it is not shown as a failure).
+ */
+export function checkMark(c: { passed: boolean; preference?: boolean }): { sym: string; cls: 'ok' | 'no' | 'pref' } {
+  return c.passed ? { sym: '✓', cls: 'ok' } : c.preference ? { sym: '○', cls: 'pref' } : { sym: '✗', cls: 'no' };
 }

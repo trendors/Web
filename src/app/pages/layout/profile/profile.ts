@@ -13,7 +13,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { catchError, debounceTime, distinctUntilChanged, finalize, map, Observable, of, shareReplay, startWith, switchMap, take, tap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, map, Observable, of, shareReplay, startWith, Subject, switchMap, take, tap } from 'rxjs';
 // import { User, UpdateUserDto } from '../../../core/models/users/user.model';
 import {
   selectAuthError,
@@ -76,7 +76,7 @@ export class Profile implements OnInit {
     { id: 'profile', label: 'Profile' },
     { id: 'security', label: 'Security' },
     { id: 'socials', label: 'Socials' },
-    { id: 'niches', label: 'Niches' },
+    { id: 'niches', label: 'Niches & location' },
   ] as const;
   /** Niches are what brands match creators on, so only a creator's profile has that tab. */
   get isCreator() { return this.activeProfile() === 'creative'; }
@@ -112,8 +112,13 @@ export class Profile implements OnInit {
 
   bankForm = this.fb.group({
     accountNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
-    accountName: ['', Validators.required]
+    // Filled from the bank, never typed: payouts only go to an account in the user's own name.
+    accountName: [{ value: '', disabled: true }],
   });
+
+  /** The bank's answer for the account being entered. */
+  bankCheck = signal<{ state: 'idle' | 'checking' | 'ok' | 'mismatch' | 'error'; accountName?: string; message?: string }>({ state: 'idle' });
+  private bankCheckRequests = new Subject<{ accountNumber: string; bankCode: string } | null>();
 
   selectedBankCode?: string
 
@@ -128,6 +133,7 @@ export class Profile implements OnInit {
 
 
   ngOnInit(): void {
+    this.watchBankAccount();
     // Deep links such as /home/profile?tab=niches open that tab.
     const wanted = this.route.snapshot.queryParamMap.get('tab');
     if (wanted && this.tabs.some((t) => t.id === wanted)) this.activeTab = wanted as typeof this.activeTab;
@@ -174,7 +180,7 @@ export class Profile implements OnInit {
           if (res && res.success) {
             this.savedBank.set({ bankName: res.bankName, accountNumber: res.accountNumber, accountName: res.accountName });
             this.bankSearchCtrl.setValue(res.bankName, { emitEvent: false });
-            this.bankForm.patchValue({ accountNumber: res.accountNumber, accountName: res.accountName });
+            this.bankForm.patchValue({ accountNumber: res.accountNumber, accountName: res.accountName }, { emitEvent: false });
             this.selectedBankCode = res.bankCode;
           } else {
             this.loadedRecipient = null; // try again on the next update
@@ -195,7 +201,8 @@ export class Profile implements OnInit {
 
   cancelBankEdit(): void {
     const saved = this.savedBank();
-    if (saved) this.bankForm.patchValue({ accountNumber: saved.accountNumber, accountName: saved.accountName });
+    if (saved) this.bankForm.patchValue({ accountNumber: saved.accountNumber, accountName: saved.accountName }, { emitEvent: false });
+    this.bankCheckRequests.next(null);
     this.editingBank.set(false);
   }
 
@@ -214,6 +221,38 @@ export class Profile implements OnInit {
     this.selectedBankCode = bank.code;
     this.bankSearchCtrl.setValue(bank.name, { emitEvent: false });
     this.showDropdown = false;
+    this.requestBankCheck();
+  }
+
+  /** Look the account name up with the bank whenever the bank or a full account number is entered. */
+  private watchBankAccount(): void {
+    this.bankCheckRequests
+      .pipe(
+        switchMap((req) => {
+          if (!req) return of({ state: 'idle' as const });
+          this.bankCheck.set({ state: 'checking' });
+          return this.walletService.checkBankAccount(req.accountNumber, req.bankCode).pipe(
+            map((r) => r.matches
+              ? { state: 'ok' as const, accountName: r.accountName }
+              : { state: 'mismatch' as const, accountName: r.accountName, message: r.message }),
+            catchError((err) => of({ state: 'error' as const, message: err?.error?.message || 'We could not check this account. Please try again.' })),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.bankCheck.set(result);
+        this.bankForm.controls.accountName.setValue(result.state === 'ok' || result.state === 'mismatch' ? result.accountName ?? '' : '', { emitEvent: false });
+      });
+    this.bankForm.controls.accountNumber.valueChanges
+      .pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.requestBankCheck());
+  }
+
+  private requestBankCheck(): void {
+    const accountNumber = String(this.bankForm.controls.accountNumber.value ?? '').trim();
+    const ready = /^\d{10}$/.test(accountNumber) && !!this.selectedBankCode;
+    this.bankCheckRequests.next(ready ? { accountNumber, bankCode: this.selectedBankCode! } : null);
   }
 
   wallet$ = this.buildWallet$();
@@ -361,6 +400,11 @@ export class Profile implements OnInit {
       this.toast.show('Choose your bank and enter a valid 10-digit account number.', 'error');
       return;
     }
+    const check = this.bankCheck();
+    if (check.state !== 'ok') {
+      this.toast.show(check.state === 'checking' ? 'Still checking the account with your bank…' : check.message || 'Check the account with your bank first.', 'error');
+      return;
+    }
     if (!this.user?.trendors_id) {
       this.toast.show('Please log in again to update your bank account.', 'error');
       return;
@@ -370,7 +414,6 @@ export class Profile implements OnInit {
       trendors_id: this.user.trendors_id,
       accountNumber: this.bankForm.value.accountNumber,
       bankCode: this.selectedBankCode,
-      accountName: this.bankForm.value.accountName,
     };
     this.walletService
       .addBankAccount(payload)
@@ -382,8 +425,9 @@ export class Profile implements OnInit {
             this.savedBank.set({
               bankName: this.bankSearchCtrl.value ?? '',
               accountNumber: String(this.bankForm.value.accountNumber ?? ''),
-              accountName: String(this.bankForm.value.accountName ?? ''),
+              accountName: check.accountName ?? '',
             });
+            this.bankCheckRequests.next(null);
             this.editingBank.set(false);
             this.toast.show('Bank account updated.', 'success');
           } else {
@@ -393,7 +437,7 @@ export class Profile implements OnInit {
         },
         error: (err) => {
           console.error('Bank account update failed:', err);
-          this.toast.show('Could not update your bank account.', 'error');
+          this.toast.show(err?.error?.message || 'Could not update your bank account.', 'error');
         },
       });
   }

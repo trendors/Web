@@ -43,6 +43,7 @@ import { CampaignInfluencerService } from '../../../core/api';
 import { ToastService } from '../../../components/toast/toast.service';
 import { extractApiList } from '../../../core/utils/api-response';
 import { TimeAgoPipe } from '../../../time-ago-pipe';
+import { ActiveProfileService } from '../../../core/services/activeprofile.service';
 
 @Component({
   selector: 'app-home',
@@ -59,6 +60,7 @@ export class Posts implements OnInit, OnDestroy {
   private campaignInfluencerApi = inject(CampaignInfluencerService);
   private toast = inject(ToastService);
   private packageApi = inject(PackageCampaignService);
+  private activeProfile = inject(ActiveProfileService).activeProfile;
   private destroy$ = new Subject<void>();
 
   readonly PAGE_SIZE = 20;
@@ -349,6 +351,12 @@ export class Posts implements OnInit, OnDestroy {
   /** Seed "Applied" state from the user's existing assignments. */
   /** Where the creator stands on package campaigns, so the feed says "Applied" instead of offering to apply again. */
   private async loadPackageStanding(): Promise<void> {
+    // Fit and "Applied" are a creator's view; a brand browsing the feed just sees the terms.
+    if (this.activeProfile() !== 'creative') {
+      this.packageStanding.set(new Map());
+      this.packageOffers.set(new Map());
+      return;
+    }
     const safely = <T>(fn: () => Promise<T>) => Promise.resolve().then(fn).catch(() => null);
     const [mine, found] = await Promise.all([safely(() => this.packageApi.mine()), safely(() => this.packageApi.discover(true))]);
     // Not a creator, or a call failed: the feed simply shows "View terms".
@@ -365,10 +373,10 @@ export class Posts implements OnInit, OnDestroy {
   readonly requirementsOf = requirementsOf;
   readonly platformsText = platformsText;
 
-  /** "You fit · 72%", "Doesn't fully match" or "Not open to you", from the same checks Find campaigns uses. */
+  /** "You fit · 72%", "Close match" or "Not open to you yet", from the same checks Find campaigns uses. */
   fitOf(row: DiscoverRow): { label: string; tone: 'good' | 'warn' | 'bad' } {
     if (row.evaluation.eligible) return { label: `You fit · ${row.evaluation.score}%`, tone: 'good' };
-    return row.blockedBy ? { label: 'Not open to you', tone: 'bad' } : { label: "Doesn't fully match", tone: 'warn' };
+    return row.blockedBy ? { label: 'Not open to you yet', tone: 'bad' } : { label: 'Close match', tone: 'warn' };
   }
 
   /** What to show instead of "View terms" for a package campaign the creator is already part of, or null. */

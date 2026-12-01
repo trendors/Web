@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { RealtimeEvent, SocketService } from '../../../socket.service';
 
 declare const PaystackPop: any;
+import { loadPaystack } from '../../utils/paystack-loader';
 
 export type CheckoutResponse =
   | { status: 'paid'; alreadyPaid: boolean; budget: number }
@@ -62,7 +63,9 @@ export class CampaignCheckoutService {
   }
 
   /** Paystack popup for the transaction the server initialized. */
-  openCard(checkout: Extract<CheckoutResponse, { status: 'payment_required' }>): Promise<'submitted' | 'closed'> {
+  async openCard(checkout: Extract<CheckoutResponse, { status: 'payment_required' }>): Promise<'submitted' | 'closed'> {
+    // Only wait when the popup is not loaded yet; a failed load is reported just below.
+    if (typeof PaystackPop === 'undefined') await loadPaystack().catch(() => undefined);
     return new Promise((resolve, reject) => {
       if (typeof PaystackPop === 'undefined' || typeof PaystackPop.setup !== 'function') {
         reject(new Error('The payment window could not load. Check your connection and try again.'));

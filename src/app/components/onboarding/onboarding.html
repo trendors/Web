@@ -31,10 +31,10 @@
     <ng-container *ngIf="!activationSent">
       <!-- Welcome -->
       <div class="step step--welcome" *ngIf="currentStep === 'welcome'">
-      <img class="mark" src="logo6.png" alt="Trendors" />
+      <img class="mark" src="trendors-mark.png" alt="Trendors" />
       <h1>Welcome to Trendors</h1>
       <p class="sub">
-        Create campaigns, back the ones you believe in, and earn as they grow.
+        Brands run campaigns, creators get paid to post about them.
         Let's get your account set up — it takes less than a minute.
       </p>
       </div>
@@ -59,7 +59,7 @@
           </span>
           <span class="goal__text">
             <span class="goal__label">I'm a creator</span>
-            <span class="goal__blurb">Back campaigns, earn shares, get paid</span>
+            <span class="goal__blurb">Find paid campaigns, post, get paid</span>
           </span>
           <span class="goal__check" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -82,7 +82,7 @@
           </span>
           <span class="goal__text">
             <span class="goal__label">I'm a brand</span>
-            <span class="goal__blurb">Launch and manage your own campaigns</span>
+            <span class="goal__blurb">Launch campaigns and pay creators for results</span>
           </span>
           <span class="goal__check" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -196,7 +196,7 @@
       </div>
 
       <p class="ui-alert" role="alert" *ngIf="saveError">{{ saveError }}</p>
-      <div class="actions">
+      <div class="actions" [class.actions--welcome]="currentStep === 'welcome'">
       
       <button
         type="button"

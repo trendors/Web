@@ -11,7 +11,7 @@ import { compact, hoursText, naira, postsText } from '../package-format';
   template: `
     @let t = terms();
     <dl class="terms">
-      <div><dt>You get</dt><dd><strong>{{ naira(t.baseFee) }}</strong> for {{ postsText(t.posts) || 'the work' }}</dd></div>
+      <div><dt>You get</dt><dd><strong>{{ naira(t.baseFee) }}</strong> for {{ postsText(t.posts, t.anyOf) || 'the work' }}</dd></div>
       @if (t.rewards.length) {
         <div><dt>Rewards</dt><dd>
           @for (r of t.rewards; track $index) { <span class="terms__reward">+{{ naira(r.amount) }} {{ r.metric === 'trending' ? 'if your post trends' : 'at ' + compact(r.threshold) + ' ' + r.metric }}</span> }

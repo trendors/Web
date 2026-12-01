@@ -216,6 +216,19 @@ h1 {
   }
 }
 
+// Welcome: the two buttons are stacked at every size so the long "Log in" label never spills past the card.
+.actions--welcome {
+  @include bp.up(tablet) {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .ui-btn {
+      width: 100%;
+      white-space: normal;
+    }
+  }
+}
+
 .actions--stack {
   flex-direction: column;
   align-items: stretch;

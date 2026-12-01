@@ -21,6 +21,7 @@ import { Post } from '../../../core/models/posts/post.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { ShareCampaignSheet } from '../../../components/share-campaign-sheet/share-campaign-sheet';
 import { ShareSheet } from '../../../components/share-sheet/share-sheet';
+import { ActiveProfileService } from '../../../core/services/activeprofile.service';
 
 describe('Posts', () => {
   let component: Posts;
@@ -65,6 +66,7 @@ describe('Posts', () => {
       ],
     }).compileComponents();
 
+    TestBed.inject(ActiveProfileService).setActiveProfile('creative');
     store = TestBed.inject(MockStore);
     dispatched = [];
     store.scannedActions$.subscribe((a) => dispatched.push(a));
@@ -113,6 +115,14 @@ describe('Posts', () => {
     expect(link?.getAttribute('href')).toContain('tab=discover');
     expect(link?.getAttribute('href')).toContain('campaign=48'); // opens that campaign, even if it doesn't fully match
     expect((fixture.nativeElement as HTMLElement).querySelector('button.apply-btn')).toBeNull();
+  });
+
+  it('does not show a brand creator fit or "Applied" on campaigns in the feed', async () => {
+    TestBed.inject(ActiveProfileService).setActiveProfile('brand');
+    packageApi.discover.mockClear();
+    await (component as any).loadPackageStanding();
+    expect(packageApi.discover).not.toHaveBeenCalled();
+    expect((component as any).packageOffers().size).toBe(0);
   });
 
   describe('a package campaign the creator is already part of', () => {
@@ -188,10 +198,10 @@ describe('Posts', () => {
 
     it("says when the creator doesn't fully match, or can't apply", async () => {
       const soft = await render({ eligible: [], ineligible: [row({ evaluation: { eligible: false, score: 0, checks: [], failed: ['niche'] } })], ineligibleCount: 1 });
-      expect(soft.strip!.querySelector('.offer-strip__fit')!.textContent!.trim()).toBe("Doesn't fully match");
+      expect(soft.strip!.querySelector('.offer-strip__fit')!.textContent!.trim()).toBe('Close match');
       expect(soft.button!.textContent!.trim()).toBe('View terms');
       const hard = await render({ eligible: [], ineligible: [row({ evaluation: { eligible: false, score: 0, checks: [], failed: ['platform'] }, blockedBy: 'No connected account on x.' })], ineligibleCount: 1 });
-      expect(hard.strip!.querySelector('.offer-strip__fit')!.textContent!.trim()).toBe('Not open to you');
+      expect(hard.strip!.querySelector('.offer-strip__fit')!.textContent!.trim()).toBe('Not open to you yet');
     });
 
     it('lists what the campaign needs, marking what the creator meets and misses', async () => {

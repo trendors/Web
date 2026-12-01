@@ -4,9 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
-import { Discover, DiscoverRow, MyCollab, MyWork, OfferTerms } from '../../../core/models/package/package.model';
+import { Check, Discover, DiscoverRow, MyCollab, MyWork, OfferTerms } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
-import { errText, label, naira, platformName, platformsText, timeLeft, tone } from './package-format';
+import { errText, label, naira, platformName, platformsText, timeLeft, tone, anyOfText, checkMark } from './package-format';
 import { ApplicationsInvites } from '../applications-invites/applications-invites';
 import { CampaignTermsPanel } from './campaign-terms/campaign-terms';
 import { PendingInvitesService } from '../../../core/services/invitation/pending-invites.service';
@@ -14,6 +14,8 @@ import { PendingInvitesService } from '../../../core/services/invitation/pending
 /** Find campaigns is its own view; My work is split by stage. */
 type Tab = 'discover' | 'requests' | 'progress' | 'done';
 const TABS: readonly Tab[] = ['discover', 'requests', 'progress', 'done'];
+/** Campaigns shown at a time in Find campaigns. */
+const PAGE = 10;
 
 /**
  * A creator's side of campaigns. Find campaigns ranks opportunities by fit (with the
@@ -37,6 +39,7 @@ export class Opportunities implements OnInit {
   readonly tone = tone;
   readonly naira = naira;
   readonly platformsText = platformsText;
+  readonly checkMark = checkMark;
 
   readonly tab = signal<Tab>('discover');
   readonly loading = signal(true);
@@ -44,7 +47,24 @@ export class Opportunities implements OnInit {
   readonly error = signal('');
   readonly found = signal<Discover | null>(null);
   readonly mine = signal<MyCollab[]>([]);
-  readonly showIneligible = signal(false);
+  /** How many campaigns Find campaigns shows; "Show more" adds a page. */
+  readonly shown = signal(PAGE);
+  /**
+   * Every open campaign, closest match first: full matches by fit, then near misses (fewest unmet
+   * preferences, then fit), then ones the creator cannot apply to yet (e.g. no connected account).
+   */
+  readonly ranked = computed<DiscoverRow[]>(() => {
+    const d = this.found();
+    if (!d) return [];
+    const missed = (r: DiscoverRow) => r.evaluation.checks.filter((c) => !c.passed && !c.preference).length;
+    const near = (d.ineligible ?? []).filter((r) => !r.blockedBy).sort((a, b) => missed(a) - missed(b) || b.evaluation.score - a.evaluation.score || b.campaignId - a.campaignId);
+    const blocked = (d.ineligible ?? []).filter((r) => !!r.blockedBy).sort((a, b) => b.evaluation.score - a.evaluation.score || b.campaignId - a.campaignId);
+    return [...d.eligible, ...near, ...blocked];
+  });
+  readonly shownCampaigns = computed(() => this.ranked().slice(0, this.shown()));
+  readonly moreCampaigns = computed(() => Math.max(0, this.ranked().length - this.shown()));
+  readonly nextBatch = computed(() => Math.min(PAGE, this.moreCampaigns()));
+  showMore() { this.shown.update((n) => n + PAGE); }
   /** The campaign a link asked for. */
   readonly focusId = signal<number | null>(null);
   readonly work$ = signal<MyWork | null>(null);
@@ -118,14 +138,26 @@ export class Opportunities implements OnInit {
     return this.blockedByPlatform(r) ? r.evaluation.checks.filter((c) => c.key !== 'followers') : r.evaluation.checks;
   }
 
+  /**
+   * A button for a check the creator can fix by filling in their profile, or null. Only for missing
+   * details: a real mismatch (other niches, another country) gets no button, so nobody is nudged to
+   * claim a niche or place just to qualify. A missing account is handled by "Connect an account".
+   */
+  fixFor(c: Check): { label: string; tab: 'niches' } | null {
+    if (c.passed || !c.unset) return null;
+    if (c.key === 'niche') return { label: 'Add your niches', tab: 'niches' };
+    if (c.key === 'audience_location') return { label: 'Add audience locations', tab: 'niches' };
+    return null;
+  }
+
   blockedByPlatform(r: DiscoverRow) { return r.evaluation.checks.some((c) => c.key === 'platform' && !c.passed); }
 
-  /** Show the linked campaign: unfold the "doesn't fully match" list if it is there, then scroll to it. */
+  /** Show the linked campaign: show enough of the list to include it, then scroll to it. */
   private revealFocus() {
     const id = this.focusId();
-    const d = this.found();
-    if (!id || !d) return;
-    if (d.ineligible?.some((r) => r.campaignId === id)) this.showIneligible.set(true);
+    if (!id || !this.found()) return;
+    const at = this.ranked().findIndex((r) => r.campaignId === id);
+    if (at >= this.shown()) this.shown.set(Math.ceil((at + 1) / PAGE) * PAGE);
     setTimeout(() => document.getElementById(`campaign-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
   accept(c: MyCollab) {
@@ -161,10 +193,12 @@ export class Opportunities implements OnInit {
     this.expanded.set(next);
   }
 
+  readonly anyOfText = anyOfText;
+
   /** What decides an offer, on one line: pay, rewards, what to post and where. */
   offerLine(o: OfferTerms): string {
     const posts = (o.lines ?? []).reduce((t, l) => t + (Number(l.quantity) || 0), 0);
-    const where = [...new Set((o.lines ?? []).map((l) => platformName(l.platform)))].join(' and ');
+    const where = o.platforms && o.platforms.length > 1 ? anyOfText(o.platforms) : [...new Set((o.lines ?? []).map((l) => platformName(l.platform)))].join(' and ');
     const parts = [`${naira(o.base_fee_total)} base`];
     if (Number(o.reward_allocation) > 0) parts.push(`up to ${naira(o.reward_allocation)} in rewards`);
     if (posts) parts.push(`${posts} post${posts === 1 ? '' : 's'}${where ? ' on ' + where : ''}`);

@@ -170,3 +170,10 @@
     margin-bottom: var(--space-3);
   }
 }
+
+.bank-ok {
+  color: var(--success);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

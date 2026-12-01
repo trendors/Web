@@ -53,6 +53,8 @@ export class PackageCampaignService {
   review(id: number) { return this.get<PlanSummary>(`/campaign-plan/${id}/review`); }
   submit(id: number) { return this.post<PlanSummary>(`/campaign-plan/${id}/submit`); }
   cancel(id: number, reason?: string) { return this.post<PlanSummary>(`/campaign-plan/${id}/cancel`, { reason }); }
+  /** What happens to bonus money creators do not earn; can be changed while the campaign runs. */
+  setUnclaimedBonus(id: number, mode: 'return' | 'reopen') { return this.patch<PlanSummary>(`/campaign-plan/${id}/unclaimed-bonus`, { mode }); }
   history(id: number) { return this.get<Transition[]>(`/campaign-plan/${id}/history`); }
   close(id: number) { return this.post<unknown>(`/campaign-plan/${id}/close`); }
   report(id: number) { return this.get<Record<string, any> | null>(`/campaign-plan/${id}/report`); }

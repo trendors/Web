@@ -56,7 +56,6 @@ export class PostService {
   }
 
   likePost(dto: LikePostDto): Observable<LikeResponse> {
-    console.log('is this called');
     return this.http.post<LikeResponse>(`${this.apiUrl}/like`, dto);
   }
 

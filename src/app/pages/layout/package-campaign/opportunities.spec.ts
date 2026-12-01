@@ -94,7 +94,7 @@ describe('Opportunities: Find campaigns and My work', () => {
     });
   });
 
-  describe("campaigns that don't fully match", () => {
+  describe("Find campaigns: one list, closest match first", () => {
     const chk = (key: string, passed: boolean, detail: string) => ({ key, passed, detail });
     const row = (id: number, over: Record<string, unknown> = {}) => ({
       campaignId: id, name: `Campaign ${id}`, product: 'Juice', platforms: ['instagram'], baseFeeBudget: 6000, endsAt: null,
@@ -103,15 +103,14 @@ describe('Opportunities: Find campaigns and My work', () => {
     });
     const discover = (rows: any[]) => ({ eligible: [], ineligible: rows, ineligibleCount: rows.length });
 
-    it('opens the campaign a link asks for, unfolded, with every check and why', async () => {
-      const { f, c } = setup('discover', { discover: discover([row(31)]), campaign: 31 });
+    it('opens the campaign a link asks for, with every check and why', async () => {
+      const { f } = setup('discover', { discover: discover([row(31)]), campaign: 31 });
       await settle(); f.detectChanges();
-      expect(c.showIneligible()).toBe(true);
       const card = (f.nativeElement as HTMLElement).querySelector('#campaign-31') as HTMLElement;
       expect(card.classList).toContain('focused');
       expect(card.textContent).toContain('✓ Connected on instagram');
       expect(card.textContent).toContain('✗ None of your niches match Food');
-      expect(card.textContent).toContain("Doesn't fully match");
+      expect(card.textContent).toContain('Close match');
     });
 
     it('lets the creator apply anyway when only preferences are missed', async () => {
@@ -139,10 +138,57 @@ describe('Opportunities: Find campaigns and My work', () => {
       expect(card.querySelector('a')!.textContent).toContain('Connect an account');
     });
 
-    it('keeps the list folded when no campaign is asked for', async () => {
-      const { c } = setup('discover', { discover: discover([row(31)]) });
-      await settle();
-      expect(c.showIneligible()).toBe(false);
+    const fit = (id: number, score: number) => row(id, { evaluation: { eligible: true, score, failed: [], checks: [chk('platform', true, 'Connected on instagram')] } });
+    const missing = (id: number, n: number, score = 50) => row(id, { evaluation: { eligible: false, score, failed: [], checks: Array.from({ length: n }, (_, k) => chk(`k${k}`, false, `miss ${k}`)) } });
+    const ids = (f: any) => Array.from((f.nativeElement as HTMLElement).querySelectorAll('.list > .card[id]')).map((e) => Number(e.id.replace('campaign-', '')));
+
+    it('offers a fix beside a check that failed only because the profile is empty, and none for a real mismatch', async () => {
+      const r = row(40, { evaluation: { eligible: false, score: 0, failed: [], checks: [
+        chk('platform', true, 'Connected on instagram'),
+        { ...chk('niche', false, 'Your niches are not set (this campaign wants Food)'), unset: true },
+        { ...chk('audience_location', false, 'Your audience locations are not set'), unset: true },
+        chk('followers', false, '200 followers, needs 1000+'),
+      ] } });
+      const { f } = setup('discover', { discover: discover([r]) });
+      await settle(); f.detectChanges();
+      const card = (f.nativeElement as HTMLElement).querySelector('#campaign-40') as HTMLElement;
+      const fixes = Array.from(card.querySelectorAll('.check__fix')).map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+      expect(fixes).toEqual([['Add your niches →', '/home/profile?tab=niches'], ['Add audience locations →', '/home/profile?tab=niches']]);
+      const followers = Array.from(card.querySelectorAll('.check')).find((e) => /followers/.test(e.textContent!))!;
+      expect(followers.querySelector('.check__fix')).toBeNull();
+    });
+
+    it('shows close matches straight away, no hidden section: full matches, then fewest misses, then blocked', async () => {
+      const blocked = row(5, { blockedBy: 'No connected account on x. Connect it under Profile → Socials to apply.' });
+      const { f } = setup('discover', { discover: { eligible: [fit(1, 90), fit(2, 60)], ineligible: [missing(3, 2), blocked, missing(4, 1)], ineligibleCount: 3 } });
+      await settle(); f.detectChanges();
+      expect(ids(f)).toEqual([1, 2, 4, 3, 5]);
+      expect(text(f)).not.toContain("don't fully match you");
+    });
+
+    it('shows the top 10, and 10 more at a time', async () => {
+      const rows = Array.from({ length: 23 }, (_, k) => missing(100 + k, 1, 100 - k));
+      const { f, c } = setup('discover', { discover: discover(rows) });
+      await settle(); f.detectChanges();
+      expect(ids(f).length).toBe(10);
+      expect(ids(f)[0]).toBe(100);
+      const more = () => Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => /^Show \d+ more/.test(b.textContent!.trim())) as HTMLButtonElement | undefined;
+      expect(more()!.textContent!.trim()).toBe('Show 10 more campaigns');
+      more()!.click(); f.detectChanges();
+      expect(ids(f).length).toBe(20);
+      expect(more()!.textContent!.trim()).toBe('Show 3 more campaigns');
+      more()!.click(); f.detectChanges();
+      expect(ids(f).length).toBe(23);
+      expect(more()).toBeUndefined();
+      expect(c.moreCampaigns()).toBe(0);
+    });
+
+    it('a link to a campaign far down the list shows enough of the list to include it', async () => {
+      const rows = Array.from({ length: 23 }, (_, k) => missing(100 + k, 1, 100 - k));
+      const { f } = setup('discover', { discover: discover(rows), campaign: 121 });
+      await settle(); f.detectChanges();
+      expect(ids(f).length).toBe(23);
+      expect((f.nativeElement as HTMLElement).querySelector('#campaign-121')!.classList).toContain('focused');
     });
   });
 

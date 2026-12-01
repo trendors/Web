@@ -29,6 +29,7 @@ import { UtilityService } from '../../core/api';
 import { ToastService } from '../toast/toast.service';
 
 declare var PaystackPop: any;
+import { loadPaystack } from '../../core/utils/paystack-loader';
 
 @Component({
   selector: 'app-topup-modal',
@@ -219,7 +220,7 @@ export class TopupModalComponent implements OnInit {
       .subscribe({
 
         next: (res) => {
-          this.launchPaystack(res?.data ?? res, amount);
+          void this.launchPaystack(res?.data ?? res, amount);
         },
 
         error: (err) => {
@@ -242,12 +243,14 @@ export class TopupModalComponent implements OnInit {
       });
   }
 
-  private launchPaystack(
+  private async launchPaystack(
     paymentData: { reference: string },
     amount: number,
-  ): void {
+  ): Promise<void> {
 
     try {
+      // Only wait when the popup is not loaded yet; a failed load is reported just below.
+      if (typeof PaystackPop === 'undefined') await loadPaystack().catch(() => undefined);
       if (typeof PaystackPop === 'undefined' || typeof PaystackPop.setup !== 'function') {
         throw new Error('Payment popup could not load. Check your connection and try again.');
       }

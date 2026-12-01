@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { ContentItem, Dispute, MetricInput, OfferTerms, RewardsView, WorkflowEvent } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
-import { errText, label, naira, timeLeft, tone } from './package-format';
+import { anyOfText, errText, label, naira, platformName, timeLeft, tone } from './package-format';
 
 interface ItemForm { url: string; screenshot: string; note: string; reason: string }
 const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shares: 0, trending: false, evidence_url: '', note: '' });
@@ -132,7 +132,7 @@ export class CollaborationDetail implements OnInit {
     const f = this.fv(i.id);
     return this.act(`p${i.id}`, () => this.api.publish(i.id, f.url.trim(), f.screenshot.trim() || undefined, f.note.trim() || undefined), 'Proof sent. Trendors will verify that the post is live.');
   }
-  approve(i: ContentItem) { return this.act(`a${i.id}`, () => this.api.approve(i.id), 'Content approved. The base fee is earned and is paid once the post is verified live.'); }
+  approve(i: ContentItem) { return this.act(`a${i.id}`, () => this.api.approve(i.id), 'Content approved. The base fee is paid once the post is verified and still live at the end of the results window.'); }
   revise(i: ContentItem) {
     const note = this.fv(i.id).note.trim();
     if (!note) { this.toast.show('Say what should change.', 'error'); return; }
@@ -197,6 +197,14 @@ export class CollaborationDetail implements OnInit {
   windowLeft(i: ContentItem) { return timeLeft(i.window_ends_at); }
   /** The platform reads this post's numbers for us (X), with the latest reading if there is one. */
   reading(i: ContentItem) { return (this.rewards()?.readings ?? []).find((r) => r.itemId === i.id) ?? null; }
-  itemName(i: ContentItem) { return `${i.content_type} on ${i.platform}${i.unit > 1 ? ' #' + i.unit : ''}`; }
+  readonly anyOfText = anyOfText;
+
+  itemName(i: ContentItem) {
+    // Package campaigns: until it is published, the post may go on any allowed platform.
+    const anyOf = this.terms()?.platforms;
+    const unpublished = ['awaiting_submission', 'in_review', 'changes_requested', 'awaiting_publication'].includes(String(i.state));
+    const where = anyOf && anyOf.length > 1 && unpublished ? anyOfText(anyOf) : platformName(i.platform);
+    return `${i.content_type} on ${where}${i.unit > 1 ? ' #' + i.unit : ''}`;
+  }
   itemOf(id: number | null) { const i = this.items().find((x) => x.id === id); return i ? this.itemName(i) : 'a reward'; }
 }

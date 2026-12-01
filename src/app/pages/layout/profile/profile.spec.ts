@@ -16,7 +16,7 @@ describe('Profile: the wallet tab', () => {
   let fixture: ComponentFixture<Profile>;
   let component: Profile;
   let store: MockStore;
-  let wallet: { getAccountDetails: ReturnType<typeof vi.fn>; addBankAccount: ReturnType<typeof vi.fn>; fetchBanks: ReturnType<typeof vi.fn>; withdraw: ReturnType<typeof vi.fn> };
+  let wallet: { getAccountDetails: ReturnType<typeof vi.fn>; addBankAccount: ReturnType<typeof vi.fn>; checkBankAccount: ReturnType<typeof vi.fn>; fetchBanks: ReturnType<typeof vi.fn>; withdraw: ReturnType<typeof vi.fn> };
 
   async function open(u: ReturnType<typeof user>, details: unknown = saved) {
     wallet.getAccountDetails.mockImplementation(() => (details instanceof Error ? throwError(() => details) : of(details)));
@@ -41,7 +41,7 @@ describe('Profile: the wallet tab', () => {
   const button = (label: RegExp) => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => label.test(b.textContent ?? '')) as HTMLButtonElement | undefined;
 
   beforeEach(() => {
-    wallet = { getAccountDetails: vi.fn(), addBankAccount: vi.fn(), fetchBanks: vi.fn(() => of([])), withdraw: vi.fn() };
+    wallet = { getAccountDetails: vi.fn(), addBankAccount: vi.fn(), checkBankAccount: vi.fn(), fetchBanks: vi.fn(() => of([])), withdraw: vi.fn() };
   });
 
   it('should create', async () => {
@@ -81,27 +81,57 @@ describe('Profile: the wallet tab', () => {
       expect(component.bankForm.value.accountNumber).toBe('0123456952'); // the edit was dropped
     });
 
-    it('shows the new account straight after it is saved', async () => {
+    it('fills the name from the bank and saves only the number and bank', async () => {
       await open(user({ paystackRecipientCode: 'RCP_1' }));
+      wallet.checkBankAccount.mockReturnValue(of({ accountName: 'OBI ADA', matches: true, ownerName: 'Ada Obi' }));
       wallet.addBankAccount.mockReturnValue(of({ success: true }));
       button(/Change account/)!.click();
-      component.bankForm.patchValue({ accountNumber: '1112223333', accountName: 'Ada Obi' });
       component.bankSearchCtrl.setValue('GTBank', { emitEvent: false });
+      component.bankForm.patchValue({ accountNumber: '1112223333' });
+      fixture.detectChanges();
+      expect(wallet.checkBankAccount).toHaveBeenCalledWith('1112223333', '033');
+      expect(component.bankForm.controls.accountName.value).toBe('OBI ADA');
+      expect(text()).toContain('Confirmed by your bank');
       component.onSaveBankAccount();
       fixture.detectChanges();
-      expect(wallet.addBankAccount).toHaveBeenCalledWith(expect.objectContaining({ accountNumber: '1112223333', bankCode: '033', accountName: 'Ada Obi' }));
+      const sent = wallet.addBankAccount.mock.calls[0][0];
+      expect(sent).toEqual(expect.objectContaining({ accountNumber: '1112223333', bankCode: '033' }));
+      expect(sent.accountName).toBeUndefined();
       expect(text()).toContain('GTBank');
       expect(text()).toContain('••••••3333');
-      expect(text()).toContain('Ada Obi');
+      expect(text()).toContain('OBI ADA');
       expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
+    });
+
+    it('refuses an account in someone else\'s name, with the bank\'s reason', async () => {
+      await open(user({ paystackRecipientCode: 'RCP_1' }));
+      wallet.checkBankAccount.mockReturnValue(of({ accountName: 'BELLO MUSA', matches: false, ownerName: 'Ada Obi', message: 'This account belongs to BELLO MUSA, which does not match your name on Trendors (Ada Obi).' }));
+      button(/Change account/)!.click();
+      component.bankForm.patchValue({ accountNumber: '4445556666' });
+      fixture.detectChanges();
+      expect(text()).toContain('belongs to BELLO MUSA');
+      const save = button(/Save withdrawal account/)!;
+      expect(save.disabled).toBe(true);
+      component.onSaveBankAccount();
+      expect(wallet.addBankAccount).not.toHaveBeenCalled();
+    });
+
+    it('does not ask the bank about the saved account when the page opens', async () => {
+      await open(user({ paystackRecipientCode: 'RCP_1' }));
+      button(/Change account/)!.click();
+      fixture.detectChanges();
+      expect(wallet.checkBankAccount).not.toHaveBeenCalled();
     });
 
     it('stays on the form with the old details when saving fails', async () => {
       await open(user({ paystackRecipientCode: 'RCP_1' }));
+      wallet.checkBankAccount.mockReturnValue(of({ accountName: 'OBI ADA', matches: true, ownerName: 'Ada Obi' }));
       wallet.addBankAccount.mockReturnValue(of({ success: false }));
       button(/Change account/)!.click();
+      component.bankForm.patchValue({ accountNumber: '1112223333' });
       component.onSaveBankAccount();
       fixture.detectChanges();
+      expect(wallet.addBankAccount).toHaveBeenCalled();
       expect(component.editingBank()).toBe(true);
       expect(component.savedBank()?.accountName).toBe('Sunday Sayil');
     });

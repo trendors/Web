@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { CampaignPulse, CreatorMatch, CreatorSearch, Matches, MyWork, PlanSummary, RosterRow, Transition } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
-import { compact, errText, label, naira, platformName, timeLeft, tone } from './package-format';
+import { compact, errText, label, naira, platformName, timeLeft, tone, checkMark } from './package-format';
 import { CreatorSummaryPanel } from './creator-summary/creator-summary';
 import { CampaignPulsePanel } from './campaign-pulse/campaign-pulse';
 
@@ -30,6 +30,7 @@ export class PlanManage implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly label = label;
+  readonly checkMark = checkMark;
   readonly tone = tone;
   readonly naira = naira;
 
@@ -145,6 +146,11 @@ export class PlanManage implements OnInit {
 
   select(r: RosterRow) { return this.run(`sel${r.id}`, () => this.api.select(r.id, this.alloc(r.id)), `${r.name} has been sent an offer.`); }
   notSelected(r: RosterRow) { return this.run(`ns${r.id}`, () => this.api.notSelected(r.id), 'Marked as not selected.'); }
+  setUnclaimed(mode: 'return' | 'reopen') {
+    if ((this.s()?.unclaimedBonus ?? 'return') === mode) return;
+    return this.run('unclaimed', () => this.api.setUnclaimedBonus(this.id, mode),
+      mode === 'reopen' ? 'Unearned bonuses will open places for more creators.' : 'Unearned bonuses will go back to your wallet.');
+  }
   cancelOffer(r: RosterRow) { return this.run(`co${r.id}`, () => this.api.cancelOffer(r.id), 'Offer withdrawn.'); }
 
   async openFind() {

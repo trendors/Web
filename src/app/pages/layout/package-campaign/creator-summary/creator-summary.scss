@@ -26,7 +26,7 @@
 .cs__tag { padding: 2px 10px; border-radius: 99px; font-size: var(--fs-caption); font-weight: 600; background: var(--surface); color: var(--success); }
 .cs__tag--out { color: var(--warning); }
 .cs__checks { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-secondary);
-  .ok { color: var(--success); } .no { color: var(--danger); } }
+  .ok { color: var(--success); } .no { color: var(--danger); } .pref { color: var(--muted); } }
 .cs__accounts { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-2);
   li { display: grid; grid-template-columns: 90px 1fr auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: 10px; font-size: var(--fs-secondary); } }
 .cs__platform { font-weight: 600; }
@@ -40,3 +40,9 @@
 .cs__bio { margin: 0; font-size: var(--fs-secondary); white-space: pre-wrap; }
 .cs__foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .cs__btn { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; &:disabled { opacity: 0.6; cursor: not-allowed; } }
+
+/* A recent edit to what the creator matches on. */
+.cs__recent { margin: 8px 0 0; font-size: var(--fs-secondary); color: var(--warning); }
+
+/* How fresh a follower count is. */
+.cs__fresh { font-size: var(--fs-secondary); color: var(--muted); margin-left: 6px; }

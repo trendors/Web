@@ -102,6 +102,7 @@
                 <div class="item">
                   <div class="top"><strong>{{ r.name }}</strong><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
                   @if (r.pitch) { <p class="note">{{ r.pitch }}</p> }
+                  @for (n of r.recentChanges ?? []; track n) { <p class="note note--warn recent-change">⚠ {{ n }}</p> }
                   @if (r.outsideFilters && r.missed?.length) {
                     <div class="outside"><span class="pill pill--amber">Outside your filters</span>
                       @for (m of r.missed; track m) { <div class="check no">✗ {{ m }}</div> }</div>
@@ -141,9 +142,21 @@
         }
 
         <section class="card">
-          <h2>Working with you ({{ working().length }}{{ c.creators ? ' of ' + c.creators : '' }})</h2>
+          <h2>Working with you ({{ working().length }}{{ c.creators ? ' of ' + c.creators : '' }}{{ c.extraPlaces ? ' + ' + c.extraPlaces + ' extra' : '' }})</h2>
+          @if (c.extraPlaces) {
+            <p class="note note--ok">Unearned bonuses have opened {{ c.extraPlaces }} more place{{ c.extraPlaces === 1 ? '' : 's' }}. Select more creators from Find creators.</p>
+          }
           @if (c.packageTerms?.bonusDelayHours) {
-            <p class="note">Each creator is paid the base fee on delivery. The extra is decided {{ windowText() }} after their post is verified; whatever is not earned returns to your wallet when the campaign settles.</p>
+            <p class="note">Each creator's base fee and any bonus they earned are paid {{ windowText() }} after their post is verified, once it is confirmed still live.</p>
+            @if (c.lifecycle === 'active' || c.lifecycle === 'closing') {
+              <div class="unclaimed unclaimed--inline" role="group" aria-label="Unearned bonus money">
+                <span>Bonus money a creator doesn't earn:</span>
+                <div class="seg">
+                  <button type="button" [class.on]="(c.unclaimedBonus ?? 'return') === 'return'" [attr.aria-pressed]="(c.unclaimedBonus ?? 'return') === 'return'" [disabled]="busy() !== null" (click)="setUnclaimed('return')">Return to my wallet</button>
+                  <button type="button" [class.on]="c.unclaimedBonus === 'reopen'" [attr.aria-pressed]="c.unclaimedBonus === 'reopen'" [disabled]="busy() !== null" (click)="setUnclaimed('reopen')">Bring in more creators</button>
+                </div>
+              </div>
+            }
           }
           <div class="list">
             @for (r of working(); track r.id) {
@@ -225,7 +238,8 @@
                 <span class="follower" [title]="platformName(a.platform) + (a.handle ? ' @' + a.handle : '')"><b>{{ platformName(a.platform) }}</b> {{ compact(a.followers) }}@if (a.verified) { <span class="verified" title="Verified">✓</span> }</span>
               } @empty { <span class="hint">No social account connected</span> }
             </div>
-            @for (ch of x.checks; track ch.key) { <div class="check" [class.ok]="ch.passed" [class.no]="!ch.passed">{{ ch.passed ? '✓' : '✗' }} {{ ch.detail }}</div> }
+            @for (ch of x.checks; track ch.key) { <div class="check" [ngClass]="checkMark(ch).cls">{{ checkMark(ch).sym }} {{ ch.detail }}@if (ch.preference) { <span class="hint"> (preference)</span> }</div> }
+            @for (n of x.recentChanges ?? []; track n) { <p class="note note--warn recent-change">⚠ {{ n }}</p> }
             <div class="btns">
               <button class="btn btn--sm" type="button" (click)="viewing.set(x.userId)">View profile</button>
               @if (already(x.userId)) { <span class="hint">Already on this campaign</span> }

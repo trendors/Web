@@ -1,8 +1,11 @@
 /** Shapes returned by the package-campaign API (campaign-plan, collaboration, content). */
 
 export const CAMPAIGN_PLATFORMS = ['twitter', 'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube'] as const;
-/** Platforms a package campaign can ask creators to post on. */
-export const PACKAGE_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'twitter'] as const;
+/**
+ * Platforms a package campaign can ask creators to post on. Which ones can be picked comes from the
+ * connectable_platforms setting; the rest (YouTube for now) show as "coming soon".
+ */
+export const PACKAGE_PLATFORMS = ['twitter', 'instagram', 'facebook', 'tiktok', 'youtube'] as const;
 export const DELIVERABLE_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as const;
 export const CONTENT_TYPES = ['reel', 'story', 'post', 'video'] as const;
 export const MILESTONE_METRICS = ['views', 'engagement', 'trending'] as const;
@@ -11,6 +14,8 @@ export const BONUS_METRICS = ['views', 'engagement', 'verified_posts'] as const;
 export type Lifecycle =
   | 'draft' | 'submitted' | 'under_review' | 'awaiting_payment'
   | 'active' | 'closing' | 'completed' | 'cancelled' | 'disputed';
+
+export type UnclaimedBonus = 'return' | 'reopen';
 
 export interface PackageInfo {
   id: number;
@@ -47,12 +52,14 @@ export interface PlanForm {
   usage_rights: string;
   platforms: string[];
   niches: string[];
-  creator_countries: string[];
+  creator_countries?: string[];
   audience_countries: string[];
   follower_min: number | null;
   follower_max: number | null;
   package_key: string;
   creators_count: number | null;
+  /** Bonus money a creator did not earn: back to the brand's wallet, or kept so more creators can join. */
+  unclaimed_bonus: UnclaimedBonus;
   platform_priority: string[];
   base_fee_budget: number;
   reward_pool_budget: number;
@@ -70,6 +77,9 @@ export interface PlanSummary {
   lifecycle: Lifecycle;
   package: { key: string; name: string; managed: boolean } | null;
   creators: number | null;
+  unclaimedBonus?: UnclaimedBonus;
+  /** Extra full places that unearned bonuses (kept for more creators) have opened so far. */
+  extraPlaces?: number;
   platformPriority: string[];
   packageTerms: { baseFee: number; maxFee: number; milestoneMetric: string | null; milestoneThreshold: number | null; tiers?: { metric: string; threshold: number; share: number }[]; bonusDelayHours: number | null; platformsSelected: number } | null;
   product: string | null;
@@ -100,6 +110,8 @@ export interface Transition { id: number; from_state: string; to_state: string; 
 
 export interface OfferTerms {
   lines: Deliverable[];
+  /** Package campaigns: the one post may go on any of these platforms (e.g. "x", "instagram"). */
+  platforms?: string[];
   base_fee_total: number;
   reward_allocation: number;
   measurement_days: number | null;
@@ -119,13 +131,17 @@ export interface OfferTerms {
 
 export type CollabState = 'applied' | 'invited' | 'selected' | 'active' | 'completed' | 'declined' | 'not_selected' | 'expired' | 'withdrawn' | 'cancelled';
 
-export interface RosterRow { id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null }
+export interface RosterRow { id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface MyCollab { id: number; state: CollabState; source: string; campaignId: number; campaign: string; /** The brand's name. */ brand?: string | null; offer: OfferTerms | null; offerExpiresAt: string | null; acceptedAt: string | null; /** When they applied or were invited. */ createdAt?: string | null }
 
-export interface Check { key: string; passed: boolean; detail: string }
+/** `unset`: failed only because the creator has not filled that part of the profile in, so doing so may fix it. */
+/** `preference`: raises the fit score when met, never rules a creator out (audience location). */
+export interface Check { key: string; passed: boolean; detail: string; unset?: boolean; preference?: boolean }
 export interface Evaluation { eligible: boolean; checks: Check[]; failed: string[]; score: number }
 /** What a creator would be offered, short enough for a card. */
 export interface TermsSummary {
+  /** The one post may go on any of these platforms (package campaigns). */
+  anyOf?: string[];
   baseFee: number;
   posts: { content_type: string; platform: string; quantity: number }[];
   rewards: { metric: string; threshold: number; amount: number }[];
@@ -135,12 +151,13 @@ export interface TermsSummary {
   dueDate: string | null;
 }
 /** What a campaign asks of creators; the package's follower floor is already included. */
-export interface CampaignRequirements { niches: string[]; creatorCountries: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
+export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
 export interface DiscoverRow { terms?: TermsSummary; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
 export interface Discover { eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number }
 /** A connected social account: where, which handle, and how many follow it. */
-export interface CreatorAccount { platform: string; handle: string | null; followers: number; verified: boolean }
-export interface CreatorMatch { userId: number; name: string; displayName?: string; score: number; checks: Check[]; accounts?: CreatorAccount[] }
+/** `updatedAt`: when the follower count was last read from the platform. */
+export interface CreatorAccount { platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null; /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio' }
+export interface CreatorMatch { userId: number; name: string; displayName?: string; score: number; checks: Check[]; accounts?: CreatorAccount[]; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface Matches { considered: number; total: number; matches: CreatorMatch[]; excludedBy?: Record<string, number>; suggestion?: string }
 /** A creator found by name or handle; `eligible` is false when they miss one of the campaign's filters. */
 export interface CreatorSearchHit extends CreatorMatch { eligible: boolean; /** Set when the package's follower range rules them out: they cannot be invited. */ packageProblem?: string | null }
@@ -154,6 +171,7 @@ export interface CreatorSummary {
   onThisCampaign: { collaborationId: number; state: string } | null;
   /** Set when the package's follower range rules them out: they cannot be invited. */
   packageProblem?: string | null;
+  /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[];
 }
 
 export type ContentState = 'awaiting_submission' | 'in_review' | 'revision_requested' | 'awaiting_publication' | 'rejected' | 'published' | 'verified' | 'cancelled';

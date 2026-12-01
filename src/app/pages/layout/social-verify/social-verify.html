@@ -1,5 +1,6 @@
 <div class="card social-card">
   <div class="section-label">Connected Accounts for {{ displayName(user$ | async) }}</div>
+  <p class="safety-note">Signing in is safe: Trendors sees your profile, follower count and campaign posts, and can never post for you, read your messages or see your password. Trendors will never message you asking for a code or password.</p>
   <div class="platform-list">
 
     <div class="platform-item">
@@ -12,23 +13,27 @@
         </div>
         <div class="platform-meta">
           <div class="platform-name-row">
-            @if((user$ | async)?.twitter_handle) {
+            @if((user$ | async)?.twitter_handle || xViaBio()) {
             <span class="status-chip connected-chip">Connected</span>
-
+            @if (xViaBio()) { <span class="status-chip bio-chip">Added with bio code</span> }
             } @else {
             <span class="status-chip pending-chip">Not Connected</span>
 
             }
 
           </div>
-          @if ((user$ | async)?.twitter_handle; as handle) {
-          <span class="platform-handle">@{{ handle }}</span>
+          @if ((user$ | async)?.twitter_handle || followersOf('twitter')?.handle; as handle) {
+          <span class="platform-handle">@{{ handle }}
+            @if (followersOf('twitter'); as f) { @if (f.followers !== null) { · {{ f.followers | number }} followers } }
+          </span>
+          <ng-container [ngTemplateOutlet]="freshness" [ngTemplateOutletContext]="{ $implicit: 'twitter' }" />
           }
         </div>
       </div>
       <div class="platform-right">
-        @if(!(user$ | async)?.twitter_handle) {
+        @if(!(user$ | async)?.twitter_handle && !xViaBio()) {
         <button class="btn-connect" (click)="openTwitter()" type="button">Connect</button>
+        <button class="btn-bio bio-link" type="button" (click)="useBioCode('twitter')" title="Add X without signing in"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Bio code</span></button>
         } @else {
         @if (user$ | async; as me) {
         <button class="btn-connect" (click)="disconnectTwitter(me.id)" [disabled]="disconnecting()" type="button">
@@ -41,29 +46,124 @@
 
     <div class="item-divider"></div>
 
+    @for (p of metaPlatforms; track p.id) {
     <div class="platform-item">
       <div class="platform-left">
-        <div class="platform-icon instagram-icon">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+        <div class="platform-icon" [class.instagram-icon]="p.id === 'instagram'" [class.facebook-icon]="p.id === 'facebook'">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            @if (p.id === 'instagram') {
             <path
               d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
+            } @else {
+            <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.931-1.956 1.886v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+            }
           </svg>
         </div>
         <div class="platform-meta">
           <div class="platform-name-row">
-            <span class="status-chip pending-chip">Coming soon</span>
+            @if (metaConnection(p.id); as c) {
+            @if (c.needs_reconnect) {
+            <span class="status-chip pending-chip">Reconnect needed</span>
+            } @else {
+            <span class="status-chip connected-chip">Connected</span>
+            @if (c.via === 'bio') { <span class="status-chip bio-chip">Added with bio code</span> }
+            }
+            } @else {
+            <span class="status-chip pending-chip">Not Connected</span>
+            }
           </div>
+          @if (metaConnection(p.id); as c) {
+          <span class="platform-handle">
+            {{ p.id === 'instagram' ? '@' : '' }}{{ c.username }}
+            @if (c.followers !== null) { · {{ c.followers | number }} followers }
+          </span>
+          <ng-container [ngTemplateOutlet]="freshness" [ngTemplateOutletContext]="{ $implicit: p.id }" />
+          } @else {
+          <span class="platform-handle">{{ p.label }}</span>
+          }
         </div>
       </div>
       <div class="platform-right">
-
-
-        <button class="btn-connect" type="button" disabled>Connect</button>
+        @if (metaConnection(p.id); as c) {
+        @if (c.needs_reconnect) {
+        <button class="btn-connect" (click)="startMeta(p.id)" [disabled]="!!metaBusy()" type="button">Reconnect</button>
+        }
+        <button class="btn-connect" (click)="disconnectMeta(p.id)" [disabled]="!!metaBusy()" type="button">
+          {{ metaBusy() === p.id ? 'Working…' : 'Disconnect' }}
+        </button>
+        } @else {
+        <button class="btn-connect" (click)="startMeta(p.id)" [disabled]="!!metaBusy() || metaConnections() === null" type="button">
+          {{ metaBusy() === p.id ? 'Connecting…' : 'Connect' }}
+        </button>
+        <button class="btn-bio bio-link" type="button" (click)="useBioCode(p.id)" [title]="'Add ' + p.label + ' without signing in'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Bio code</span></button>
+        }
       </div>
     </div>
 
-    <div class="item-divider"></div>
+    @if (metaGuide(); as g) {
+    @if (g.platform === p.id) {
+    <div class="meta-guide" [class.meta-guide-fix]="g.mode === 'fix'">
+      @if (g.mode === 'checklist') {
+      <div class="meta-guide-title">Before you connect {{ p.label }}, check these {{ checklist[p.id].length }} things</div>
+      <ol class="meta-checklist">
+        @for (item of checklist[p.id]; track item.label) {
+        <li>
+          <details>
+            <summary><span class="meta-check-label">{{ item.label }}</span> <span class="meta-how">How?</span></summary>
+            <ol class="meta-steps">
+              @for (step of item.how; track step) { <li>{{ step }}</li> }
+            </ol>
+          </details>
+        </li>
+        }
+      </ol>
 
+      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trust[p.id] }" />
+
+      <div class="meta-guide-actions">
+        <button class="btn-connect btn-primary" type="button" (click)="continueMeta()">I'm ready, continue with {{ p.label }}</button>
+        <button class="btn-bio" type="button" (click)="useBioCode(p.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Use a bio code instead</span></button>
+        <button class="meta-link" type="button" (click)="closeMetaGuide()">Cancel</button>
+      </div>
+      <p class="bio-wait">⏳ Bio codes are checked by our team, so it takes longer: usually within a day. Signing in connects your account instantly.</p>
+      } @else {
+      <div class="meta-guide-title" role="alert">{{ g.fix.title }}</div>
+      <p class="meta-why">{{ g.fix.why }}</p>
+      <ol class="meta-steps">
+        @for (step of g.fix.steps; track step) { <li>{{ step }}</li> }
+      </ol>
+      @if (g.fix.check) { <p class="meta-check">✓ <strong>Check:</strong> {{ g.fix.check }}</p> }
+      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trust[p.id] }" />
+      <div class="meta-guide-actions">
+        <button class="btn-connect btn-primary" type="button" (click)="continueMeta()">Try again</button>
+        <button class="btn-bio" type="button" (click)="useBioCode(p.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Use a bio code instead</span></button>
+      </div>
+      }
+    </div>
+    }
+    }
+
+    @if (metaChoice(); as pick) {
+    @if (pick.platform === p.id) {
+    <div class="meta-choice" role="group" [attr.aria-label]="'Choose a ' + p.label + ' account'">
+      <div class="meta-choice-title">Your sign-in shared several {{ p.id === 'instagram' ? 'Instagram accounts' : 'Pages' }}. Which one should Trendors use?</div>
+      @for (o of pick.options; track o.id) {
+      <button class="meta-choice-option" type="button" (click)="chooseMeta(o)" [disabled]="!!metaBusy()">
+        @if (o.image) { <img [src]="o.image" alt="" width="28" height="28" /> }
+        <span class="meta-choice-name">{{ p.id === 'instagram' ? '@' : '' }}{{ o.username || o.name }}</span>
+        @if (o.followers !== null) { <span class="meta-choice-followers">{{ o.followers | number }} followers</span> }
+      </button>
+      }
+      <button class="meta-choice-cancel" type="button" (click)="cancelMetaChoice()">Cancel</button>
+    </div>
+    }
+    }
+
+    <div class="item-divider"></div>
+    }
+
+
+    <!-- TikTok: sign in with TikTok (posts checked automatically), or a bio code checked by Trendors. -->
     <div class="platform-item">
       <div class="platform-left">
         <div class="platform-icon tiktok-icon">
@@ -74,15 +174,149 @@
         </div>
         <div class="platform-meta">
           <div class="platform-name-row">
-            <span class="status-chip pending-chip">Coming soon</span>
+            @if (tiktok(); as t) {
+            @if (t.needsReconnect) {
+            <span class="status-chip pending-chip">Reconnect needed</span>
+            } @else {
+            <span class="status-chip connected-chip">Connected</span>
+            @if (t.via === 'bio') { <span class="status-chip bio-chip">Added with bio code</span> }
+            }
+            } @else {
+            <span class="status-chip pending-chip">Not Connected</span>
+            }
           </div>
+          @if (tiktok(); as t) {
+          <span class="platform-handle">@{{ t.handle }}
+            @if (t.followers !== null) { · {{ t.followers | number }} followers }
+          </span>
+          <ng-container [ngTemplateOutlet]="freshness" [ngTemplateOutletContext]="{ $implicit: 'tiktok' }" />
+          } @else {
+          <span class="platform-handle">TikTok</span>
+          }
         </div>
       </div>
       <div class="platform-right">
-        <button class="btn-connect" type="button" disabled>Connect</button>
+        @if (tiktok(); as t) {
+        @if (tiktokReady() && (t.needsReconnect || t.via === 'bio')) {
+        <button class="btn-connect" type="button" (click)="connectTiktok()" [disabled]="tiktokBusy()" [title]="t.via === 'bio' ? 'Sign in so your videos are checked automatically' : ''">
+          {{ tiktokBusy() ? 'Connecting…' : t.via === 'bio' ? 'Sign in instead' : 'Reconnect' }}
+        </button>
+        }
+        <button class="btn-connect" type="button" (click)="disconnectTiktok()" [disabled]="removing() !== null || tiktokBusy()">
+          {{ removing() === 'tiktok' ? 'Working…' : 'Disconnect' }}
+        </button>
+        } @else {
+        @if (tiktokReady()) {
+        <button class="btn-connect" type="button" (click)="connectTiktok()" [disabled]="tiktokBusy()">{{ tiktokBusy() ? 'Connecting…' : 'Connect' }}</button>
+        }
+        <button class="btn-bio bio-link" type="button" (click)="useBioCode('tiktok')" title="Add TikTok without signing in"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Bio code</span></button>
+        }
       </div>
     </div>
+    @if (!tiktok() && tiktokReady()) {
+    <p class="platform-note">Signing in with TikTok lets Trendors see your profile, follower count and the views on your videos. It can never post, read your messages or see your password.</p>
+    }
 
 
   </div>
+
+  <!-- Adding an account without signing in: a code in the bio proves it is theirs. -->
+  <div class="bio-check" id="bio-check">
+    <div class="bio-check__head">
+      <strong>Rather not sign in?</strong>
+      <span class="bio-check__sub">Add an account with a bio code instead. You put a short code in your bio for a day; only the account's owner can do that, so it proves the account is yours. Nothing is sent to anyone.</span>
+    </div>
+    <p class="bio-wait">⏳ Bio codes are checked by our team, so it takes longer: usually within a day. Signing in connects your account instantly.</p>
+
+    @for (c of openClaims(); track c.id) {
+      <div class="bio-claim" [class.bio-claim--bad]="c.status === 'rejected' || c.status === 'expired'">
+        <div class="bio-claim__top"><b>{{ claimLabel(c.platform) }}</b> · {{ c.platform === 'facebook' ? '' : '@' }}{{ c.handle }}
+          @switch (c.status) {
+            @case ('pending') { <span class="status-chip pending-chip">Add the code</span> }
+            @case ('submitted') { <span class="status-chip pending-chip">Being checked</span> }
+            @case ('rejected') { <span class="status-chip pending-chip">Not approved</span> }
+            @case ('expired') { <span class="status-chip pending-chip">Code expired</span> }
+          }
+        </div>
+        @if (c.status === 'pending') {
+          <ol class="bio-steps">
+            <li>Copy this code: <code class="bio-code">{{ c.code }}</code> <button type="button" class="link-refresh" (click)="copyCode(c.code)">Copy</button></li>
+            <li>Add it anywhere in {{ c.where }} and save. <a [href]="c.profileUrl" target="_blank" rel="noopener">Open your profile</a></li>
+            <li>Come back and tap the button below. Keep the code there until your account shows as added; then you can remove it.</li>
+          </ol>
+          <div class="bio-actions">
+            <button class="btn-connect" type="button" (click)="submitClaim(c)" [disabled]="claimBusy()">{{ claimBusy() ? 'Checking…' : "I've added the code" }}</button>
+            <button class="link-refresh" type="button" (click)="cancelClaim(c)">Cancel</button>
+          </div>
+          <p class="bio-note">The code works until {{ c.expiresAt | date: 'MMM d' }}.</p>
+        } @else if (c.status === 'submitted') {
+          <p class="bio-note">Trendors will look at your profile, usually within a day. Keep <code class="bio-code">{{ c.code }}</code> in your bio until then.</p>
+        } @else if (c.status === 'rejected') {
+          <p class="bio-note">{{ c.reason }}</p>
+          <button class="link-refresh" type="button" (click)="claimPlatform = c.platform; claimHandle = c.handle; claimOpen.set(true)">Try again</button>
+        }
+      </div>
+    }
+
+    @if (claimOpen()) {
+      <div class="bio-form">
+        <label>Platform
+          <select [(ngModel)]="claimPlatform" name="claimPlatform">
+            @for (p of claimable(); track p.id) { <option [value]="p.id">{{ p.label }}</option> }
+          </select>
+        </label>
+        <label>{{ claimPlatform === 'facebook' ? 'Page username (from facebook.com/…)' : 'Username' }}
+          <input [(ngModel)]="claimHandle" name="claimHandle" maxlength="100" [placeholder]="claimPlatform === 'facebook' ? 'e.g. adaeatsng' : 'e.g. @ada_eats'" (keydown.enter)="startClaim()" />
+        </label>
+        <div class="bio-actions">
+          <button class="btn-connect" type="button" (click)="startClaim()" [disabled]="claimBusy() || !claimHandle.trim()">{{ claimBusy() ? 'Starting…' : 'Get my code' }}</button>
+          <button class="link-refresh" type="button" (click)="claimOpen.set(false)">Cancel</button>
+        </div>
+      </div>
+    } @else if (claimable().length) {
+      <button class="btn-bio btn-bio--start" type="button" (click)="openClaim()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Add an account with a bio code</span></button>
+    }
+  </div>
 </div>
+
+<!-- What Trendors can and can never do: shown before every sign-in, on the checklist and on a fix card. -->
+<ng-template #trustPanel let-t>
+      <div class="meta-trust">
+        <div class="meta-trust-head">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          Safe and private
+        </div>
+        <div class="meta-trust-cols">
+          <div>
+            <div class="meta-trust-label can">Trendors can see</div>
+            <ul class="meta-yes">
+              @for (line of t.can; track line) { <li>{{ line }}</li> }
+            </ul>
+          </div>
+          <div>
+            <div class="meta-trust-label cannot">Trendors can never</div>
+            <ul class="meta-no">
+              @for (line of t.cannot; track line) { <li>{{ line }}</li> }
+            </ul>
+          </div>
+        </div>
+        <p class="meta-trust-note">{{ t.control }}</p>
+        <p class="meta-trust-note">{{ t.benefit }}</p>
+      </div>
+</ng-template>
+
+<!-- When a follower count was read, and "Refresh" once a day. -->
+<ng-template #freshness let-platform>
+  @if (followersOf(platform); as f) {
+    <span class="platform-fresh">
+      @if (f.updatedAgo) { Followers updated {{ f.updatedAgo }} } @else { Followers not read yet }
+      @if (f.via === 'bio' && platform !== 'twitter') {
+        · <button type="button" class="link-refresh" (click)="requestUpdate(platform)" [disabled]="refreshing() !== null">{{ refreshing() === platform ? 'Asking…' : 'Ask for an update' }}</button>
+      } @else if (canRefresh(platform)) {
+        · <button type="button" class="link-refresh" (click)="refreshFollowers(platform)" [disabled]="refreshing() !== null">{{ refreshing() === platform ? 'Refreshing…' : 'Refresh' }}</button>
+      } @else if (f.canRefreshAt) {
+        <span class="platform-fresh__next"> · refresh again {{ f.canRefreshAt | date: 'MMM d, h:mm a' }}</span>
+      }
+    </span>
+  }
+</ng-template>

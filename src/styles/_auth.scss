@@ -281,3 +281,8 @@
 
   p { margin: 0; font-size: var(--fs-secondary); color: var(--muted); }
 }
+
+.auth-footer.auth-legal {
+  margin-top: var(--space-3);
+  font-size: var(--fs-caption);
+}

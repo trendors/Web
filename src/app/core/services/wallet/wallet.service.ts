@@ -3,6 +3,13 @@ import { inject, Injectable } from "@angular/core";
 import { Observable, of } from "rxjs";
 import { environment } from "../../../../environments/environment";
 
+export interface BankCheck {
+  accountName: string;
+  matches: boolean;
+  ownerName: string;
+  message?: string;
+}
+
 @Injectable({
   providedIn: 'root' // <-- Tells Angular to make this available globally
 })
@@ -35,6 +42,11 @@ export class WalletService {
         }
       }
     );
+  }
+
+  /** Ask the bank (through Paystack) whose name this account is in, and whether it is the user's own. */
+  checkBankAccount(accountNumber: string, bankCode: string): Observable<BankCheck> {
+    return this.http.post<BankCheck>(`${this.apiUrl}/api/check-bank-account`, { accountNumber, bankCode });
   }
 
   /** Send money from the wallet to the user's saved bank account. */

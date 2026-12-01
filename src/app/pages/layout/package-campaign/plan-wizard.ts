@@ -9,12 +9,13 @@ import {
   Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
 } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
-import { errText, label, naira, tone } from './package-format';
+import { errText, label, naira, tone, anyOfText } from './package-format';
 
 const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review & pay'] as const;
 
 export { NICHE_SUGGESTIONS };
-export const COUNTRY_SUGGESTIONS = ['Nigeria', 'Ghana', 'Kenya', 'South Africa', 'United Kingdom', 'United States', 'Canada', 'United Arab Emirates'];
+import { COUNTRY_SUGGESTIONS } from '../../../core/utils/countries';
+export { COUNTRY_SUGGESTIONS };
 export const OBJECTIVE_CHOICES = ['Build brand awareness', 'Drive sales', 'Get app installs', 'Grow followers', 'Launch a product'];
 const DEFAULT_USAGE_RIGHTS = 'The brand may repost the content on its own channels for 90 days.';
 
@@ -23,8 +24,8 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
-  platforms: [], niches: [], creator_countries: [], audience_countries: [],
-  follower_min: null, follower_max: null, package_key: '', creators_count: null, platform_priority: [],
+  platforms: [], niches: [], audience_countries: [],
+  follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
   start_date: inDays(3), end_date: inDays(31),
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
@@ -56,6 +57,7 @@ export class PlanWizard implements OnInit {
   readonly campaignPlatforms = CAMPAIGN_PLATFORMS;
   readonly deliverablePlatforms = DELIVERABLE_PLATFORMS;
   readonly packagePlatforms = PACKAGE_PLATFORMS;
+  readonly anyOfText = anyOfText;
   /** Platforms creators can connect. Others are shown but cannot be added: nobody could be matched on them. */
   readonly connectable = signal<string[]>(['twitter']);
   /** A platform already on a saved draft can still be removed; only adding is blocked. */
@@ -82,7 +84,7 @@ export class PlanWizard implements OnInit {
   readonly countrySuggestions = COUNTRY_SUGGESTIONS;
   readonly objectiveChoices = OBJECTIVE_CHOICES;
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
-  draft = { niches: '', creator_countries: '', audience_countries: '' };
+  draft = { niches: '', audience_countries: '' };
   showUsage = false;
   bonusOn = false;
 
@@ -114,9 +116,9 @@ export class PlanWizard implements OnInit {
     this.summary.set(s);
     this.form = {
       name: s.name, product: s.product ?? '', description: s.brief ?? '', objectives: s.objectives ?? '', usage_rights: s.usageRights ?? '',
-      platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: [...s.filters.niches], creator_countries: [...s.filters.creatorCountries], audience_countries: [...s.filters.audienceCountries],
+      platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: [...s.filters.niches], audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
-      creators_count: s.creators, platform_priority: [...s.platformPriority],
+      creators_count: s.creators, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
       base_fee_budget: s.compensation.baseFee, reward_pool_budget: s.compensation.rewardPool, bonus_pool_budget: s.compensation.campaignBonusPool,
       start_date: day(s.deadlines.start), end_date: day(s.deadlines.end),
       deliverables: s.deliverables.length ? s.deliverables.map((d) => ({ ...d })) : blank().deliverables,
@@ -128,7 +130,10 @@ export class PlanWizard implements OnInit {
 
   /* ------------------------------------------------------------- navigation */
 
-  go(i: number) { this.step.set(Math.max(0, Math.min(STEPS.length - 1, i))); this.problems.set([]); }
+  go(i: number) {
+    this.step.set(Math.max(0, Math.min(STEPS.length - 1, i)));
+    this.problems.set([]);
+  }
 
   async next() {
     if (this.step() === 0 && !this.form.package_key) {
@@ -218,19 +223,19 @@ export class PlanWizard implements OnInit {
 
   /* ------------------------------------------------------------- chip inputs */
 
-  private chipKey = (list: 'niches' | 'creator_countries' | 'audience_countries') => list;
-  addChip(list: 'niches' | 'creator_countries' | 'audience_countries', value: string) {
+  private chipKey = (list: 'niches' | 'audience_countries') => list;
+  addChip(list: 'niches' | 'audience_countries', value: string) {
     const v = value.trim();
     const l = this.form[this.chipKey(list)];
     if (v && !l.some((x) => x.toLowerCase() === v.toLowerCase())) l.push(v);
     this.draft[list] = '';
   }
-  removeChip(list: 'niches' | 'creator_countries' | 'audience_countries', i: number) { this.form[list].splice(i, 1); }
-  onChipKey(e: KeyboardEvent, list: 'niches' | 'creator_countries' | 'audience_countries') {
+  removeChip(list: 'niches' | 'audience_countries', i: number) { this.form[list].splice(i, 1); }
+  onChipKey(e: KeyboardEvent, list: 'niches' | 'audience_countries') {
     if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); this.addChip(list, this.draft[list]); }
     else if (e.key === 'Backspace' && !this.draft[list] && this.form[list].length) this.form[list].pop();
   }
-  private flushDrafts() { (['niches', 'creator_countries', 'audience_countries'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
+  private flushDrafts() { (['niches', 'audience_countries'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
   addObjective(text: string) {
     const cur = this.form.objectives.trim();
     if (cur.toLowerCase().includes(text.toLowerCase())) return;
@@ -258,12 +263,33 @@ export class PlanWizard implements OnInit {
 
   pickPackage(p: PackageInfo) {
     this.form.package_key = p.key;
+    // The package decides how many creators the campaign pays for.
+    if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
     if (p.min_followers != null && this.form.follower_min == null) this.form.follower_min = p.min_followers;
     if (p.max_followers != null && this.form.follower_max == null) this.form.follower_max = p.max_followers;
   }
 
   range(p: PackageInfo) {
     return p.max_budget == null ? `${naira(p.min_budget)}+` : `${naira(p.min_budget)} – ${naira(p.max_budget)}`;
+  }
+
+  /** What one creator is paid per post on a priced package, e.g. "₦5,000 – ₦10,000 per creator, per post". */
+  perCreator(p: PackageInfo) {
+    const base = Number(p.base_fee) || 0;
+    if (!base) return '';
+    const max = Number(p.max_fee ?? p.base_fee) || base;
+    return max > base ? `${naira(base)} – ${naira(max)} per creator, per post` : `${naira(base)} per creator, per post`;
+  }
+
+  /** What a priced package charges: every place it pays for at the most a creator can earn, e.g. "₦150,000". */
+  packagePrice(p: PackageInfo) { return naira(this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0)); }
+
+  /** How many creators a package pays for: the top of its range in whole places (the server decides the same way). */
+  creatorsFor(p: PackageInfo | null = this.chosenPackage()): number {
+    if (!p) return 0;
+    const perPlace = Number(p.max_fee ?? p.base_fee) || 0;
+    if (!(perPlace > 0)) return 0;
+    return Math.max(1, p.max_budget != null ? Math.floor(Number(p.max_budget) / perPlace) : Math.ceil(Number(p.min_budget) / perPlace));
   }
 
   followers(p: PackageInfo) {
@@ -301,10 +327,11 @@ export class PlanWizard implements OnInit {
   /** What one creator earns per post and in total, straight from the package. */
   fee() {
     const p = this.chosenPackage();
-    const base = Number(p?.base_fee) || 0, max = Number(p?.max_fee ?? p?.base_fee) || 0, n = this.form.platforms.length;
-    return { base, max, extra: Math.max(0, max - base), posts: n, baseTotal: base * n, maxTotal: max * n, extraTotal: Math.max(0, max - base) * n };
+    // One post per creator, on any one of the selected platforms: more platforms never multiplies the fee.
+    const base = Number(p?.base_fee) || 0, max = Number(p?.max_fee ?? p?.base_fee) || 0;
+    return { base, max, extra: Math.max(0, max - base), posts: 1, baseTotal: base, maxTotal: max, extraTotal: Math.max(0, max - base) };
   }
-  creators() { return Math.max(0, Math.floor(Number(this.form.creators_count) || 0)); }
+  creators() { return this.priced() ? this.creatorsFor() : Math.max(0, Math.floor(Number(this.form.creators_count) || 0)); }
   escrowMax() { return this.fee().maxTotal * this.creators(); }
   baseBudget() { return this.fee().baseTotal * this.creators(); }
   extraBudget() { return this.fee().extraTotal * this.creators(); }
@@ -340,13 +367,6 @@ export class PlanWizard implements OnInit {
   creatorsByReward() { const p = this.milestoneTotal(); return p > 0 ? Math.floor((Number(this.form.reward_pool_budget) || 0) / p) : 0; }
   creatorBudget() { if (this.priced()) return this.escrowMax(); return (Number(this.form.base_fee_budget) || 0) + (Number(this.form.reward_pool_budget) || 0) + (this.bonusOn ? Number(this.form.bonus_pool_budget) || 0 : 0); }
 
-  /** A budget outside the package's range: allowed only if Trendors has switched that on, and then reviewed by a person. */
-  outsideRange() {
-    const p = this.chosenPackage();
-    if (!p) return false;
-    const t = this.creatorBudget();
-    return t < Number(p.min_budget) || (p.max_budget != null && t > Number(p.max_budget));
-  }
 
   /* ----------------------------------------------------------------- submit */
 

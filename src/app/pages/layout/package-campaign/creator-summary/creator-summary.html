@@ -23,9 +23,10 @@
       </div>
       <ul class="cs__checks">
         @for (ch of s.fit.checks; track ch.key) {
-          <li [class.ok]="ch.passed" [class.no]="!ch.passed">{{ ch.passed ? '✓' : '✗' }} {{ ch.detail }}</li>
+          <li [ngClass]="checkMark(ch).cls">{{ checkMark(ch).sym }} {{ ch.detail }}@if (ch.preference) { <span class="cs__muted"> (preference)</span> }</li>
         }
       </ul>
+      @for (n of s.recentChanges ?? []; track n) { <p class="cs__recent">⚠ {{ n }}. Changes count for matching only after 7 days.</p> }
     </section>
 
     <section>
@@ -37,6 +38,8 @@
               <span class="cs__platform">{{ platformName(a.platform) }}</span>
               <span class="cs__handle">@if (a.handle) { &#64;{{ a.handle }} }@if (a.verified) { <span class="cs__verified" title="Verified account">✓</span> }</span>
               <strong class="cs__count">{{ compact(a.followers) }}</strong>
+              @if (updatedAgo(a.updatedAt); as ago) { <span class="cs__fresh">updated {{ ago }}</span> }
+              @if (a.via === 'bio') { <span class="cs__fresh" title="The creator proved this account is theirs with a code in its bio; Trendors checked the follower count. Posts on it are checked by a person.">· checked by Trendors</span> }
             </li>
           }
         </ul>

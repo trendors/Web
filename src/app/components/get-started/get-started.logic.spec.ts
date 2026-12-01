@@ -26,9 +26,14 @@ describe('creatorSteps', () => {
 });
 
 describe('brandSteps', () => {
-  it('offers three places to go and never claims anything is done', () => {
-    const s = brandSteps();
+  it('starts with three steps, none done', () => {
+    const s = brandSteps({ campaigns: 0, funded: false, creatorsSelected: false });
     expect(s.map((x) => x.id)).toEqual(['campaign', 'fund', 'review']);
-    expect(allDone(s)).toBe(false);
+    expect(s.some((x) => x.done)).toBe(false);
+  });
+
+  it('ticks each step from the account', () => {
+    const s = brandSteps({ campaigns: 1, funded: true, creatorsSelected: true });
+    expect(allDone(s)).toBe(true);
   });
 });

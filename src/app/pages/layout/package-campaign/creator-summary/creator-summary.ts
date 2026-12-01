@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnInit, inject, input, output, signal } from '@angular/core';
 import { CreatorSummary } from '../../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../../core/services/package/package-campaign.service';
-import { compact, errText, label, platformName } from '../package-format';
+import { compact, errText, label, platformName, checkMark } from '../package-format';
 
 /**
  * One creator, for one campaign: who they are, every connected account with its followers, how
@@ -37,6 +37,7 @@ export class CreatorSummaryPanel implements OnInit {
   readonly compact = compact;
   readonly platformName = platformName;
   readonly label = label;
+  readonly checkMark = checkMark;
 
   async ngOnInit() {
     try { this.summary.set(await this.api.creatorSummary(this.campaignId(), this.userId())); }
@@ -49,4 +50,11 @@ export class CreatorSummaryPanel implements OnInit {
   onInvite(s: CreatorSummary) { this.invite.emit({ userId: s.userId, name: s.displayName }); }
 
   onCampaign(s: CreatorSummary) { return this.alreadyOnCampaign() || !!s.onThisCampaign; }
+
+  /** "today", "3 days ago": how fresh a follower count is. */
+  updatedAgo(iso: string | null | undefined): string | null {
+    if (!iso) return null;
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  }
 }

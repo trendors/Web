@@ -1,26 +1,48 @@
-<div class="earnings">
-  <div class="earnings__title">
-    <i class="ti ti-coin" aria-hidden="true"></i>
-    Your earnings
+@if (isBrand()) {
+  <div class="earnings">
+    <div class="earnings__title">
+      <i class="ti ti-wallet" aria-hidden="true"></i>
+      Wallet
+    </div>
+
+    <div class="earnings__stat">
+      <div class="earnings__stat-value">{{ balance() === null ? '—' : naira(balance()!) }}</div>
+      <div class="earnings__stat-label">Available to spend</div>
+    </div>
+    <p class="earnings__hint">Money a campaign does not use comes back here when it settles.</p>
+
+    <div class="earnings__divider"></div>
+
+    <button class="earnings__withdraw-btn" [routerLink]="['/home/profile']" [queryParams]="{ tab: 'wallet' }">
+      <i class="ti ti-plus" aria-hidden="true"></i>
+      Top up
+    </button>
   </div>
+} @else {
+  <div class="earnings">
+    <div class="earnings__title">
+      <i class="ti ti-coin" aria-hidden="true"></i>
+      Your earnings
+    </div>
 
-  <div class="earnings__stat">
-    <div class="earnings__stat-value">{{ naira(earned()) }}</div>
-    <div class="earnings__stat-label">Paid to you</div>
+    <div class="earnings__stat">
+      <div class="earnings__stat-value">{{ naira(earned()) }}</div>
+      <div class="earnings__stat-label">Paid to you</div>
+    </div>
+    <div class="earnings__stat">
+      <div class="earnings__stat-value">{{ naira(coming()) }}</div>
+      <div class="earnings__stat-label">On the way</div>
+    </div>
+
+    @if (nextCheck()) {
+      <p class="earnings__hint">Next bonus decided in {{ nextCheck() }}</p>
+    }
+
+    <div class="earnings__divider"></div>
+
+    <button class="earnings__withdraw-btn" [routerLink]="['/home/profile']" [queryParams]="{ tab: 'wallet' }">
+      <i class="ti ti-wallet" aria-hidden="true"></i>
+      Withdraw
+    </button>
   </div>
-  <div class="earnings__stat">
-    <div class="earnings__stat-value">{{ naira(coming()) }}</div>
-    <div class="earnings__stat-label">On the way</div>
-  </div>
-
-  @if (nextCheck()) {
-    <p class="earnings__hint">Next bonus decided in {{ nextCheck() }}</p>
-  }
-
-  <div class="earnings__divider"></div>
-
-  <button class="earnings__withdraw-btn" [routerLink]="['/home/profile']" [queryParams]="{ tab: 'wallet' }">
-    <i class="ti ti-wallet" aria-hidden="true"></i>
-    Withdraw
-  </button>
-</div>
+}

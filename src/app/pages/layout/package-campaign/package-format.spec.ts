@@ -114,15 +114,24 @@ describe('requirementsOf', () => {
     expect(requirementsOf({ requirements: reqs(), evaluation: checks(['platform', true]) })).toEqual([{ key: 'platform', text: 'An account on X', met: true }]);
   });
 
-  it('lists niches and places', async () => {
+  it('lists niches and audience countries, never where the creator lives (an old campaign may still carry it)', async () => {
     const { requirementsOf } = await import('./package-format');
     const items = requirementsOf({
       requirements: reqs({ niches: ['Fashion', 'Gaming', 'Parenting'], creatorCountries: ['Nigeria'], audienceCountries: ['Nigeria', 'Ghana'] }),
-      evaluation: checks(['platform', true], ['niche', true], ['creator_location', false], ['audience_location', true]),
+      evaluation: checks(['platform', true], ['niche', true], ['audience_location', true]),
     });
     expect(items.map((i) => [i.text, i.met])).toEqual([
-      ['An account on X', true], ['Fashion, Gaming or Parenting', true], ['Based in Nigeria', false], ['Audience in Nigeria or Ghana', true],
+      ['An account on X', true], ['Fashion, Gaming or Parenting', true], ['Audience in Nigeria or Ghana preferred', true],
     ]);
+  });
+
+  it('a missed audience preference is shown as neutral, never as a failure', async () => {
+    const { requirementsOf, checkMark } = await import('./package-format');
+    const items = requirementsOf({ requirements: reqs({ audienceCountries: ['Nigeria'] }), evaluation: checks(['platform', true], ['audience_location', false]) });
+    expect(items.find((i) => i.key === 'audience_location')!.met).toBeNull();
+    expect(checkMark({ passed: false, preference: true })).toEqual({ sym: '○', cls: 'pref' });
+    expect(checkMark({ passed: false })).toEqual({ sym: '✗', cls: 'no' });
+    expect(checkMark({ passed: true, preference: true })).toEqual({ sym: '✓', cls: 'ok' });
   });
 
   it('is empty when the campaign sends no requirements', async () => {
@@ -130,3 +139,15 @@ describe('requirementsOf', () => {
     expect(requirementsOf({})).toEqual([]);
   });
 });
+
+import { anyOfText as anyOf2, postsText as postsText2, termsLine as termsLine2 } from './package-format';
+describe('one post on any of several platforms', () => {
+  it('says the post can go on any of them', () => {
+    const posts = [{ content_type: 'post', platform: 'x', quantity: 1 }];
+    expect(postsText2(posts, ['x', 'instagram', 'facebook'])).toBe('1 post on X, Instagram or Facebook');
+    expect(postsText2(posts)).toBe('1 post on X');
+    expect(termsLine2({ baseFee: 5000, posts, anyOf: ['x', 'instagram'], rewardTotal: 5000 })).toBe('₦5,000 for 1 post on X or Instagram · up to ₦5,000 more in rewards');
+    expect(anyOf2(['x'])).toBe('X');
+  });
+});
+

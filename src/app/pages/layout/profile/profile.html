@@ -140,16 +140,29 @@
               class="ui-input"
               formControlName="accountName"
               type="text"
-              autocomplete="name"
-              autocapitalize="words"
-              placeholder="As it appears on your bank account"
+              readonly
+              [placeholder]="bankCheck().state === 'checking' ? 'Checking with your bank…' : 'Filled in by your bank'"
             />
-            @if (bankForm.get('accountName')?.touched && bankForm.get('accountName')?.invalid) {
-              <span class="ui-error">Account name is required</span>
+            @switch (bankCheck().state) {
+              @case ('checking') {
+                <span class="ui-hint"><span class="ui-spinner" aria-hidden="true"></span> Checking the account with your bank…</span>
+              }
+              @case ('ok') {
+                <span class="ui-hint bank-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Confirmed by your bank and matches your name.</span>
+              }
+              @case ('mismatch') {
+                <span class="ui-error" role="alert">{{ bankCheck().message }}</span>
+              }
+              @case ('error') {
+                <span class="ui-error" role="alert">{{ bankCheck().message }}</span>
+              }
+              @default {
+                <span class="ui-hint">Choose your bank and enter your account number. Payouts can only go to an account in your own name.</span>
+              }
             }
           </div>
 
-          <button class="ui-btn block" type="submit" [disabled]="updatingAccount()">
+          <button class="ui-btn block" type="submit" [disabled]="updatingAccount() || bankCheck().state !== 'ok'">
             @if (updatingAccount()) {
               <span class="ui-spinner" aria-hidden="true"></span> Saving…
             } @else {

@@ -30,7 +30,8 @@
           @for (p of packages(); track p.id) {
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
-              <span class="rng">{{ range(p) }}</span>
+              <span class="rng">{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
+              @if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
               @if (p.features?.length) { <ul>@for (f of p.features; track f) { <li>{{ f }}</li> }</ul> }
@@ -95,20 +96,7 @@
         </div>
 
         <div class="row">
-          <div class="f"><span>Creator location <small>(optional)</small></span>
-            <div class="chips">
-              @for (c of countrySuggestions; track c) {
-                @if (!form.creator_countries.includes(c)) { <button type="button" class="chip" (click)="addChip('creator_countries', c)">+ {{ c }}</button> }
-              }
-            </div>
-            <div class="chips chips--field">
-              @for (c of form.creator_countries; track c; let i = $index) {
-                <span class="chip on">{{ c }} <button type="button" class="x" (click)="removeChip('creator_countries', i)" [attr.aria-label]="'Remove ' + c">×</button></span>
-              }
-              <input class="chip-input" [(ngModel)]="draft.creator_countries" (keydown)="onChipKey($event, 'creator_countries')" (blur)="addChip('creator_countries', draft.creator_countries)" placeholder="Anywhere" />
-            </div>
-          </div>
-          <div class="f"><span>Audience location <small>(optional)</small></span>
+          <div class="f"><span>Preferred audience location <small>(optional: creators whose followers are here rank higher; nobody is left out)</small></span>
             <div class="chips">
               @for (c of countrySuggestions; track c) {
                 @if (!form.audience_countries.includes(c)) { <button type="button" class="chip" (click)="addChip('audience_countries', c)">+ {{ c }}</button> }
@@ -137,7 +125,7 @@
       @if (priced()) {
         <section class="card">
           <h2>Platforms</h2>
-          <p class="note">Choose where creators should post. Each creator posts once on every platform you select, and {{ summary()?.revisionPolicy?.includedRounds ?? 2 }} revision rounds are included.</p>
+          <p class="note">Choose where creators can post. Each creator makes one post, on whichever of these platforms they use, so picking more platforms lets more creators take part without costing more. {{ summary()?.revisionPolicy?.includedRounds ?? 2 }} revision rounds are included.</p>
           @if (unavailableChosen().length) {
             <p class="note note--warn" role="alert">Creators cannot connect {{ unavailableChosen().map(platformName).join(', ') }} yet, so this campaign cannot be submitted. Remove it and choose {{ connectable().map(platformName).join(' or ') }}.</p>
           }
@@ -148,7 +136,7 @@
           </div>
           @if (form.platforms.length > 1) {
             <div class="f" style="margin-top:16px"><span>Priority</span>
-              <small>Put the platform that matters most first.</small>
+              <small>Put the platform you prefer first. Creators see it first, but can post on any of them.</small>
               <ol class="prio">
                 @for (p of form.platforms; track p; let i = $index) {
                   <li>
@@ -166,7 +154,7 @@
           <h2>Base fee</h2>
           <dl class="kv">
             <div><dt>{{ chosenPackage()?.name }} base fee per post</dt><dd>{{ naira(fee().base) }}</dd></div>
-            <div><dt>Posts per creator</dt><dd>{{ fee().posts }}</dd></div>
+            <div><dt>Posts per creator</dt><dd>1, on any selected platform</dd></div>
             <div><dt>Base fee per creator</dt><dd>{{ naira(fee().baseTotal) }}</dd></div>
           </dl>
           <p class="note">Paid to the creator after you approve the content and the post is verified live. The fee comes from your package and cannot be changed here.</p>
@@ -199,20 +187,31 @@
         <section class="card">
           <h2>Creators and budget</h2>
           <p class="note">Trendors' service fee is added on top and shown before you pay. It is never taken out of creator pay.</p>
-          <label class="f">How many creators do you want?
-            <input type="number" min="1" step="1" [(ngModel)]="form.creators_count" />
-          </label>
+          <p class="note" id="creators-held">
+            <strong>Up to {{ creators() }} creator{{ creators() === 1 ? '' : 's' }} · {{ naira(escrowMax()) }} held.</strong>
+            The {{ chosenPackage()?.name }} package pays for up to {{ creators() }} creators. You choose who to work with, and money no creator uses comes back to your wallet.
+          </p>
+          @if (fee().extra > 0) {
+            <fieldset class="f unclaimed">
+              <legend>If a creator doesn't earn their bonus, what should happen to that money?</legend>
+              <label class="unclaimed__opt">
+                <input type="radio" name="unclaimed" value="return" [(ngModel)]="form.unclaimed_bonus" />
+                <span><strong>Return it to my wallet</strong><small>As soon as that creator's results window closes.</small></span>
+              </label>
+              <label class="unclaimed__opt">
+                <input type="radio" name="unclaimed" value="reopen" [(ngModel)]="form.unclaimed_bonus" />
+                <span><strong>Use it to bring in more creators</strong><small>Each time it adds up to a full place ({{ naira(fee().maxTotal) }}), you can select one more creator. Anything smaller, or anything left near the end of the campaign, comes back to your wallet.</small></span>
+              </label>
+              <small>You can change this while the campaign runs.</small>
+            </fieldset>
+          }
           <dl class="kv">
             <div><dt>Base fees ({{ creators() }} × {{ naira(fee().baseTotal) }})</dt><dd>{{ naira(baseBudget()) }}</dd></div>
             @if (fee().extra > 0) { <div><dt>Held for milestone extras</dt><dd>{{ naira(extraBudget()) }}</dd></div> }
             <div><dt>Held in escrow (maximum)</dt><dd><strong>{{ naira(escrowMax()) }}</strong></dd></div>
-            @if (chosenPackage(); as p) { <div><dt>{{ p.name }} range</dt><dd>{{ range(p) }}</dd></div> }
           </dl>
           @if (fee().extra > 0) {
-            <p class="note">The extra is paid only if {{ milestoneText() }} within {{ delayText() }} of going live. Anything not earned is returned to your wallet when the campaign is settled.</p>
-          }
-          @if (outsideRange()) {
-            <p class="note note--warn">This budget is outside the package range. It may be sent for review before you can pay.</p>
+            <p class="note">The extra is paid only if {{ milestoneText() }} within {{ delayText() }} of going live. If not, that money {{ form.unclaimed_bonus === 'reopen' ? 'goes towards places for more creators' : 'comes back to your wallet' }}, as chosen above.</p>
           }
         </section>
       } @else {
@@ -241,8 +240,12 @@
             <div><dt>Cancellation terms</dt><dd>{{ s.cancellationTermsVersion }}</dd></div>
           </dl>
           <div class="f"><span>Deliverables</span>
-            @for (d of s.deliverables; track $index) {
-              <p class="note">{{ d.quantity }} × {{ d.content_type }} on {{ d.platform }} · {{ naira(d.rate_per_post) }} each · verified by {{ s.verification[d.platform] ?? 'evidence review' }}</p>
+            @if (priced() && s.filters.platforms.length > 1) {
+              <p class="note">1 {{ s.deliverables[0]?.content_type || 'post' }} per creator, on any one of {{ anyOfText(s.platformPriority.length ? s.platformPriority : s.filters.platforms) }} · {{ naira(s.deliverables[0]?.rate_per_post) }} base fee</p>
+            } @else {
+              @for (d of s.deliverables; track $index) {
+                <p class="note">{{ d.quantity }} × {{ d.content_type }} on {{ d.platform }} · {{ naira(d.rate_per_post) }} each · verified by {{ s.verification[d.platform] ?? 'evidence review' }}</p>
+              }
             }
           </div>
           @if (s.rewards.milestones.length) {

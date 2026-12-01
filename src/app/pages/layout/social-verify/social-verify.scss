@@ -76,6 +76,7 @@
     color: #fff;
   }
   &.tiktok-icon   { background: #010101; color: #fff; } // theme-ok: brand colour
+  &.facebook-icon { background: #1877f2; color: #fff; } // theme-ok: brand colour
 }
 
 .platform-meta {
@@ -105,6 +106,9 @@
 .platform-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -487,4 +491,248 @@
     font-size: var(--fs-caption);
     color: var(--success);
   }
+}
+.btn-connect:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.meta-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 16px;
+}
+
+.meta-choice-title {
+  font-size: var(--fs-caption);
+}
+
+.meta-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+
+  img { border-radius: 50%; object-fit: cover; }
+  &:hover { opacity: 0.85; }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+
+.meta-choice-name { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.meta-choice-followers { font-size: var(--fs-caption); opacity: 0.7; }
+
+.meta-choice-cancel {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  color: inherit;
+  font-size: var(--fs-caption);
+  text-decoration: underline;
+}
+
+.meta-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text2);
+  font-size: var(--fs-secondary);
+  line-height: 1.55;
+
+  &.meta-guide-fix {
+    border-left: 3px solid var(--border-strong);
+  }
+}
+
+.meta-guide-title {
+  font-weight: 600;
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+
+.meta-checklist {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  summary {
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+  }
+}
+
+.meta-check-label { color: var(--text); }
+
+.meta-how {
+  margin-left: 6px;
+  color: var(--info);
+  font-weight: 500;
+  white-space: nowrap;
+
+  details[open] & { opacity: 0.7; }
+  summary:hover & { text-decoration: underline; }
+}
+
+.meta-steps {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text2);
+}
+
+.meta-trust {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.meta-trust-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--success);
+}
+
+.meta-trust-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+
+  ul { margin: 4px 0 0; padding-left: 18px; }
+}
+
+.meta-trust-label { font-weight: 600; }
+.meta-trust-label.can { color: var(--success); }
+.meta-trust-label.cannot { color: var(--danger); }
+.meta-yes li::marker { color: var(--success); }
+.meta-no li::marker { color: var(--danger); }
+.meta-yes li::marker { content: '✓  '; }
+.meta-no li::marker { content: '✗  '; }
+.meta-trust-note { margin: 8px 0 0; color: var(--muted); }
+
+.meta-why, .meta-check { margin: 0; }
+
+.meta-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.btn-connect.btn-primary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+
+  &:hover { border-color: var(--border-hover); opacity: 1; }
+}
+
+.meta-link {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+
+  &:hover { color: var(--text2); }
+}
+
+/* When the follower count was read, and the once-a-day refresh. */
+.platform-fresh { display: block; font-size: 12px; color: var(--muted, #6b7280); margin-top: 2px; }
+.platform-fresh__next { opacity: 0.85; }
+.link-refresh { background: none; border: 0; padding: 0; color: var(--primary, #4f46e5); font: inherit; cursor: pointer; text-decoration: underline; }
+.link-refresh:disabled { opacity: 0.6; cursor: default; }
+
+/* What TikTok sign-in shares, under the TikTok row. */
+.platform-note { font-size: 12px; color: var(--muted, #6b7280); margin: -4px 0 8px 48px; line-height: 1.45; }
+@media (max-width: 600px) { .platform-note { margin-left: 0; } }
+
+/* Always-visible reassurance next to the accounts. */
+.safety-note { font-size: 12.5px; color: var(--muted, #6b7280); margin: 0 0 12px; line-height: 1.45; }
+.bio-chip { background: #eef2ff; color: #4338ca; margin-left: 6px; }
+
+/* Adding an account with a bio code. */
+.bio-check { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border, #e5e7eb); display: flex; flex-direction: column; gap: 10px; }
+.bio-check__head { display: flex; flex-direction: column; gap: 2px; }
+.bio-check__sub { font-size: 12.5px; color: var(--muted, #6b7280); line-height: 1.45; }
+.bio-claim { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 10px 12px; }
+.bio-claim--bad { border-color: #fecaca; }
+.bio-claim__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bio-steps { margin: 8px 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.bio-code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.04em; background: #f3f4f6; padding: 1px 6px; border-radius: 4px; }
+.bio-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bio-note { font-size: 12.5px; color: var(--muted, #6b7280); margin: 6px 0 0; }
+.bio-form { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+.bio-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.bio-form input, .bio-form select { padding: 8px 10px; border: 1px solid var(--border, #d1d5db); border-radius: 8px; font: inherit; }
+
+
+/* The bio-code option: a quiet outlined button, clearly a second choice next to Connect. */
+.btn-bio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--surface, #fff);
+  color: var(--text2, #374151);
+  border: 1px dashed var(--border, #d1d5db);
+  border-radius: 6px;
+  font-size: var(--fs-caption, 12px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+
+  svg { flex-shrink: 0; opacity: 0.75; }
+  &:hover { border-style: solid; border-color: var(--accent, #4f46e5); color: var(--accent, #4f46e5); }
+  &:focus-visible { outline: 2px solid var(--accent, #4f46e5); outline-offset: 2px; }
+}
+.btn-bio--start { align-self: flex-start; }
+
+/* "It takes longer": a short quote-style note wherever the bio code is offered. */
+.bio-wait {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warning, #d97706);
+  background: var(--warning-soft, #fffbeb);
+  border-radius: 0 6px 6px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text2, #374151);
+}
+
+/* Phones: the buttons go under the account instead of running off the screen. */
+@media (max-width: 600px) {
+  .platform-item { flex-wrap: wrap; }
+  .platform-right { width: 100%; justify-content: flex-start; padding-left: 48px; }
+  .btn-bio:not(.bio-link) { width: 100%; justify-content: center; }
 }

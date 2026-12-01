@@ -74,6 +74,7 @@
                 <div class="callout callout--action" role="status">
                   <strong>Next step: publish your post</strong>
                   <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
+                  @if (terms()?.platforms; as anyOf) { @if (anyOf.length > 1) { <p>Post it once, on whichever of {{ anyOfText(anyOf) }} you prefer. Use an account you have connected under Profile → Socials.</p> } }
                   <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
                 </div>
                 <div class="row">

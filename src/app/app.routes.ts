@@ -155,6 +155,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/activate/activate').then((m) => m.ActivateComponent),
   },
+  // Public legal pages (linked from TikTok, Meta and app store listings).
+  { path: 'terms', data: { doc: 'terms' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
+  { path: 'privacy', data: { doc: 'privacy' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
+  { path: 'acceptable-use', data: { doc: 'acceptable-use' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   {
     path: 'post/:id',
     loadComponent: () =>
