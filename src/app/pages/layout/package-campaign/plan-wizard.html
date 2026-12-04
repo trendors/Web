@@ -31,6 +31,7 @@
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
               <span class="rng">{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
+              @if (perCreator(p) && packageFee(p) > 0) { <small class="fee">Includes {{ naira(packageFee(p)) }} service fee</small> }
               @if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
@@ -50,7 +51,7 @@
         <h2>The brief</h2>
         <label class="f">Campaign name<input [(ngModel)]="form.name" maxlength="200" /></label>
         <label class="f">Brand, product or service<input [(ngModel)]="form.product" maxlength="200" /></label>
-        <label class="f">Brief for creators<small>What to say, show and avoid.</small><textarea [(ngModel)]="form.description"></textarea></label>
+        <label class="f">Brief for creators<small>Optional. What to say, show and avoid.</small><textarea [(ngModel)]="form.description"></textarea></label>
         <div class="f"><span>Goal <small>(optional)</small></span>
           <div class="chips">
             @for (o of objectiveChoices; track o) {
@@ -95,28 +96,9 @@
           </div>
         </div>
 
-        <div class="row">
-          <div class="f"><span>Preferred audience location <small>(optional: creators whose followers are here rank higher; nobody is left out)</small></span>
-            <div class="chips">
-              @for (c of countrySuggestions; track c) {
-                @if (!form.audience_countries.includes(c)) { <button type="button" class="chip" (click)="addChip('audience_countries', c)">+ {{ c }}</button> }
-              }
-            </div>
-            <div class="chips chips--field">
-              @for (c of form.audience_countries; track c; let i = $index) {
-                <span class="chip on">{{ c }} <button type="button" class="x" (click)="removeChip('audience_countries', i)" [attr.aria-label]="'Remove ' + c">×</button></span>
-              }
-              <input class="chip-input" [(ngModel)]="draft.audience_countries" (keydown)="onChipKey($event, 'audience_countries')" (blur)="addChip('audience_countries', draft.audience_countries)" placeholder="Anywhere" />
-            </div>
-          </div>
-        </div>
-
-        <div class="f"><span>Followers <small>(optional){{ chosenPackage() && followers(chosenPackage()!) ? ' · suggested for ' + chosenPackage()!.name + ': ' + followers(chosenPackage()!) : '' }}</small></span>
-          <div class="row">
-            <label class="f">At least<input type="number" min="0" [(ngModel)]="form.follower_min" placeholder="No minimum" /></label>
-            <label class="f">At most<input type="number" min="0" [(ngModel)]="form.follower_max" placeholder="No maximum" /></label>
-          </div>
-        </div>
+        @if (chosenPackage() && followers(chosenPackage()!)) {
+          <p class="note">Creators with {{ followers(chosenPackage()!) }}, set by the {{ chosenPackage()!.name }} package.</p>
+        }
       </section>
     }
 
@@ -237,7 +219,7 @@
             <div><dt>Runs</dt><dd>{{ s.deadlines.start | date: 'mediumDate' }} – {{ s.deadlines.end | date: 'mediumDate' }}</dd></div>
             <div><dt>Revisions</dt><dd>{{ s.revisionPolicy.includedRounds }} included</dd></div>
             <div><dt>Measurement</dt><dd>{{ s.measurement.hours ? s.measurement.hours + ' hours' : s.measurement.days + ' days' }} from {{ s.measurement.startsAt }}</dd></div>
-            <div><dt>Cancellation terms</dt><dd>{{ s.cancellationTermsVersion }}</dd></div>
+            <div><dt>Cancellation terms</dt><dd><a href="/terms#cancellation" target="_blank" rel="noopener">{{ s.cancellationTermsVersion }}</a></dd></div>
           </dl>
           <div class="f"><span>Deliverables</span>
             @if (priced() && s.filters.platforms.length > 1) {

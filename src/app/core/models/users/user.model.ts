@@ -13,6 +13,8 @@ export interface User {
   updatedAt?: Date;
   deletedAt?: Date;
   paystackRecipientCode?: string
+  /** Set once a payout bank account is saved (checked with the bank to be in the user's name). */
+  payout_account_number?: string
 }
 
 export interface ApiResponse<T = null> {

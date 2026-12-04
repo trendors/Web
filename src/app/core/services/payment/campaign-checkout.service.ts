@@ -1,11 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, interval, map, merge, race, switchMap, take, timer, catchError, of } from 'rxjs';
 import { CampaignService as CampaignApi } from '../../api';
-import { environment } from '../../../../environments/environment';
 import { RealtimeEvent, SocketService } from '../../../socket.service';
 
-declare const PaystackPop: any;
-import { loadPaystack } from '../../utils/paystack-loader';
+import { openCardPayment } from '../../utils/card-payment';
 
 export type CheckoutResponse =
   | { status: 'paid'; alreadyPaid: boolean; budget: number }
@@ -15,6 +13,8 @@ export type CheckoutResponse =
       balance: number;
       amount: number;
       reference: string;
+      /** Which payment window to open: flutterwave or paystack. */
+      provider?: string | null;
       accessCode: string | null;
       authorizationUrl: string | null;
       email: string;
@@ -35,7 +35,7 @@ export type CheckoutOutcome = 'paid' | 'cancelled' | 'pending';
  * matters (amount, wallet vs card); this only drives the flow:
  *
  *  1. ask the server to check out; if the wallet covered it, done;
- *  2. otherwise open Paystack for the shortfall the server initialized;
+ *  2. otherwise open the payment window for the shortfall the server prepared;
  *  3. wait for the server to confirm (live socket push, with polling as a
  *     fallback). The popup's own "success" is never trusted as proof.
  */
@@ -62,31 +62,9 @@ export class CampaignCheckoutService {
     return (await this.waitUntilPaid(campaignId)) ? 'paid' : 'pending';
   }
 
-  /** Paystack popup for the transaction the server initialized. */
-  async openCard(checkout: Extract<CheckoutResponse, { status: 'payment_required' }>): Promise<'submitted' | 'closed'> {
-    // Only wait when the popup is not loaded yet; a failed load is reported just below.
-    if (typeof PaystackPop === 'undefined') await loadPaystack().catch(() => undefined);
-    return new Promise((resolve, reject) => {
-      if (typeof PaystackPop === 'undefined' || typeof PaystackPop.setup !== 'function') {
-        reject(new Error('The payment window could not load. Check your connection and try again.'));
-        return;
-      }
-      if (!environment.paystackPublicKey) {
-        reject(new Error('Payments are not available right now. Please try again later.'));
-        return;
-      }
-      const handler = PaystackPop.setup({
-        key: environment.paystackPublicKey,
-        email: checkout.email,
-        amount: Math.round(checkout.amount * 100), // kobo, exactly what the server initialized
-        ref: checkout.reference,
-        currency: 'NGN',
-        channels: ['card', 'bank', 'bank_transfer', 'ussd', 'qr'],
-        callback: () => resolve('submitted'),
-        onClose: () => resolve('closed'),
-      });
-      handler.openIframe();
-    });
+  /** The provider's payment window for the payment the server prepared. */
+  openCard(checkout: Extract<CheckoutResponse, { status: 'payment_required' }>): Promise<'submitted' | 'closed'> {
+    return openCardPayment({ provider: checkout.provider, reference: checkout.reference, amount: checkout.amount, email: checkout.email, description: 'Campaign payment' });
   }
 
   /** Resolves true once the server says the campaign is paid; false on timeout. */

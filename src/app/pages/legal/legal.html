@@ -48,7 +48,7 @@
     <h3>Brands</h3>
     <p>
       Brands create campaigns, set a budget and describe the work they want. A brand pays for a campaign in advance
-      through our payment provider, Paystack. That money is held for the campaign and released to creators only for
+      through our payment provider, Flutterwave. That money is held for the campaign and released to creators only for
       work that is approved under the campaign's rules shown in the app.
     </p>
     <h3>Creators</h3>
@@ -107,14 +107,50 @@
       </li>
       <li>Creators receive the full pay agreed for their work; the service fee is not taken out of it.</li>
       <li>When money held for a campaign goes back to the brand because the work was not done, the matching part of the service fee goes back too.</li>
-      <li>Creators are paid to the bank account they add in the app, through Paystack. You must give correct bank details; we are not responsible for payments sent to details you entered wrongly.</li>
-      <li>Payments are released once the work is approved under the campaign's rules. Payment times can depend on Paystack and the banks.</li>
-      <li>Paystack's own terms apply to payments it processes. Paystack may charge its own fees.</li>
+      <li>Creators are paid to the bank account they add in the app, through Flutterwave. You must give correct bank details; we are not responsible for payments sent to details you entered wrongly.</li>
+      <li>Payments are released once the work is approved under the campaign's rules. Payment times can depend on Flutterwave and the banks.</li>
+      <li>Flutterwave's own terms apply to payments it processes. Flutterwave may charge its own fees.</li>
       <li>You are responsible for any taxes that apply to money you earn or spend through Trendors.</li>
       <li>We may hold, reverse or withhold a payment while we look into suspected fraud, fake engagement, or a breach of these Terms.</li>
     </ul>
 
-    <h2>8. Disputes between brands and creators</h2>
+    <h2 id="cancellation">8. Cancellations and refunds</h2>
+    <p>
+      These are cancellation terms <strong>v1</strong>. Every campaign, and every creator's accepted offer, records the
+      version that applies to it. A later version never changes a deal already made.
+    </p>
+    <p><strong>Before a campaign goes live.</strong> A brand can cancel a draft, or a campaign waiting for payment, at any time. No money moves.</p>
+    <p>
+      <strong>Stopping a creator's work.</strong> Once a campaign is live, the brand or the creator can stop a creator's
+      work while it is running. What happens to that creator's pay depends on how far the work had got:
+    </p>
+    <ul>
+      <li><strong>Before the brand approves the creator's draft:</strong> the pay goes back to the campaign.</li>
+      <li>
+        <strong>Draft approved, not yet posted:</strong> if the brand stops it, the creator is paid the base fee for the
+        approved work. If the creator stops it, or misses the deadline and the grace period after it, the pay goes back to
+        the campaign.
+      </li>
+      <li><strong>Posted, and the post checked:</strong> the creator is paid the base fee, whoever stops it.</li>
+      <li><strong>Bonuses:</strong> any bonus the creator's results earned up to the moment the work stopped is paid. The rest goes back to the campaign.</li>
+    </ul>
+    <p>
+      Work cannot be stopped while a post is waiting to be checked or while a dispute about it is open; those are settled
+      first, so nothing earned is lost.
+    </p>
+    <p>
+      <strong>Refunds to brands.</strong> When a campaign ends, everything not paid to creators (unused places, stopped
+      work, bonuses not reached) goes back to the brand's Trendors wallet, together with the matching part of the service
+      fee. Wallet money can be used for future campaigns; it cannot be withdrawn to a bank account. To ask for unused
+      wallet money to be returned to where it was paid from, email <a [href]="'mailto:' + email">{{ email }}</a>. We look at
+      each request and reply within 5 working days.
+    </p>
+    <p>
+      <strong>Payments to creators.</strong> If a bank transfer to a creator fails, the money goes back to the creator's
+      wallet and can be withdrawn again.
+    </p>
+
+    <h2>9. Disputes between brands and creators</h2>
     <p>
       If a brand and a creator disagree about whether work was done as agreed, either can contact us. We will look at the
       campaign, the content and any messages in the app, and decide whether the held money is released to the creator or
@@ -122,7 +158,7 @@
       stop either side from taking legal action against the other.
     </p>
 
-    <h2>9. Content and licence</h2>
+    <h2>10. Content and licence</h2>
     <p>
       You keep ownership of the content you post. You allow Trendors to show your public profile, connected account
       details and campaign posts inside the Service, and to share the results of campaign posts with the brand that paid
@@ -130,7 +166,7 @@
       campaign, and the creator must agree to it.
     </p>
 
-    <h2>10. Suspending or closing accounts</h2>
+    <h2>11. Suspending or closing accounts</h2>
     <p>
       You can stop using Trendors and ask us to close your account at any time by writing to
       <a [href]="'mailto:' + email">{{ email }}</a>. We may suspend or close an account, remove content, or cancel a
@@ -138,7 +174,7 @@
       other users. Money already earned for approved work will be paid unless it was earned by fraud.
     </p>
 
-    <h2>11. Limits of our responsibility</h2>
+    <h2>12. Limits of our responsibility</h2>
     <p>
       We provide the Service as it is and as available. We do our best to keep it running and accurate, but we cannot
       promise that it will always be available or free of errors, or that any campaign will bring a particular result.
@@ -150,19 +186,19 @@
       before the claim. Nothing in these Terms limits any liability that cannot be limited under Nigerian law.
     </p>
 
-    <h2>12. Changes to these Terms</h2>
+    <h2>13. Changes to these Terms</h2>
     <p>
       We may update these Terms. When we make a significant change we will tell you in the app or by email before it
       takes effect. If you keep using Trendors after that, you accept the new Terms.
     </p>
 
-    <h2>13. Law and disputes with us</h2>
+    <h2>14. Law and disputes with us</h2>
     <p>
       These Terms are governed by the laws of the Federal Republic of Nigeria. If you have a complaint, please write to
       us first so we can try to resolve it. If we cannot, the courts of Rivers State, Nigeria, will have jurisdiction.
     </p>
 
-    <h2>14. Contact</h2>
+    <h2>15. Contact</h2>
     <p>Trendors Limited (RC 10036633), Port Harcourt, Rivers State, Nigeria. Email: <a [href]="'mailto:' + email">{{ email }}</a></p>
   } @else if (doc === 'privacy') {
     <h1>Privacy Policy</h1>
@@ -193,7 +229,7 @@
       <li><strong>Account details:</strong> name, username, email address, phone number and password (stored only in a scrambled, hashed form).</li>
       <li><strong>Profile details:</strong> whether you are a brand or a creator, your location, niches, profile picture, and for brands, business details.</li>
       <li><strong>Campaign activity:</strong> campaigns, offers, applications, drafts, messages and negotiations in the app, and the links to posts you submit.</li>
-      <li><strong>Payout details:</strong> the bank account you add to get paid. It is passed to Paystack, which sets up the payout; we keep the reference Paystack gives us.</li>
+      <li><strong>Payout details:</strong> the bank account you add to get paid. We check the account name with your bank through Flutterwave, keep the account details, and pass them to Flutterwave each time we pay you.</li>
     </ul>
     <h3>Information from connected social accounts</h3>
     <p>
@@ -244,7 +280,7 @@
     <p>We do not sell your personal data. We share it only:</p>
     <ul>
       <li><strong>with other users</strong> as the Service needs: brands see creators' public profiles, connected account details, follower counts and campaign results; creators see the campaigns and brand details they work with;</li>
-      <li><strong>with Paystack</strong>, to take payments from brands and pay creators;</li>
+      <li><strong>with Flutterwave</strong>, to take payments from brands and pay creators;</li>
       <li><strong>with service providers</strong> who host our servers, send emails and notifications, and store files for us, under contracts that require them to protect it;</li>
       <li><strong>with social platforms</strong> (TikTok, Meta, X) only as far as needed to read the information described above;</li>
       <li><strong>with authorities</strong> when the law requires it, or to protect people from fraud or harm.</li>
@@ -366,7 +402,7 @@
       <li>hold, withhold or reverse payments linked to the breach, and return held money to the brand;</li>
       <li>freeze a wallet while we investigate;</li>
       <li>suspend or close the account, and refuse new accounts from the same person or business;</li>
-      <li>report fraud or other crimes to Paystack, the banks and the authorities.</li>
+      <li>report fraud or other crimes to our payment provider, the banks and the authorities.</li>
     </ul>
 
     <h2>7. Reporting a problem</h2>

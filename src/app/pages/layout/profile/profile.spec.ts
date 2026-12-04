@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MockStore } from '@ngrx/store/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
+import { signal } from '@angular/core';
+import { ActiveProfileService, ProfileType } from '../../../core/services/activeprofile.service';
 
 import { Profile } from './profile';
 import { WalletService } from '../../../core/services/wallet/wallet.service';
@@ -18,13 +20,14 @@ describe('Profile: the wallet tab', () => {
   let store: MockStore;
   let wallet: { getAccountDetails: ReturnType<typeof vi.fn>; addBankAccount: ReturnType<typeof vi.fn>; checkBankAccount: ReturnType<typeof vi.fn>; fetchBanks: ReturnType<typeof vi.fn>; withdraw: ReturnType<typeof vi.fn> };
 
-  async function open(u: ReturnType<typeof user>, details: unknown = saved) {
+  async function open(u: ReturnType<typeof user>, details: unknown = saved, profile: ProfileType = 'creative') {
     wallet.getAccountDetails.mockImplementation(() => (details instanceof Error ? throwError(() => details) : of(details)));
     await TestBed.configureTestingModule({
       imports: [Profile],
       providers: [
         ...provideTestDefaults().filter((p) => p !== undefined),
         { provide: WalletService, useValue: wallet },
+        { provide: ActiveProfileService, useValue: { activeProfile: signal(profile), hasBothProfiles: signal(false), hasOnlyBrandProfile: signal(profile === 'brand'), init: () => undefined } },
       ],
     }).compileComponents();
     store = TestBed.inject(MockStore);
@@ -41,7 +44,7 @@ describe('Profile: the wallet tab', () => {
   const button = (label: RegExp) => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => label.test(b.textContent ?? '')) as HTMLButtonElement | undefined;
 
   beforeEach(() => {
-    wallet = { getAccountDetails: vi.fn(), addBankAccount: vi.fn(), checkBankAccount: vi.fn(), fetchBanks: vi.fn(() => of([])), withdraw: vi.fn() };
+    wallet = { getAccountDetails: vi.fn(), addBankAccount: vi.fn(), checkBankAccount: vi.fn(() => of({ matches: true, accountName: "TEST USER" })), fetchBanks: vi.fn(() => of([])), withdraw: vi.fn() };
   });
 
   it('should create', async () => {
@@ -184,9 +187,10 @@ describe('Profile: the wallet tab', () => {
   });
 
   describe('withdrawing', () => {
-    async function openWithBalance(balance: number, u = user({ paystackRecipientCode: 'RCP_1' })) {
+    async function openWithBalance(balance: number, u = user({ paystackRecipientCode: 'RCP_1' }), withdrawable = balance) {
       await open(u);
       component.balance.set(balance);
+      component.withdrawable.set(withdrawable);
       fixture.detectChanges();
     }
     const withdrawBtn = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.balance-actions button')).find((b) => /Withdraw/.test(b.textContent ?? '')) as HTMLButtonElement;
@@ -195,7 +199,7 @@ describe('Profile: the wallet tab', () => {
     it('cannot withdraw without a saved bank account, and says why', async () => {
       await openWithBalance(5000, user());
       expect(withdrawBtn().disabled).toBe(true);
-      expect(text()).toContain('Add a withdrawal account below to withdraw your balance.');
+      expect(text()).toContain('Add a withdrawal account below to withdraw your earnings.');
     });
 
     it('cannot withdraw an empty balance', async () => {
@@ -216,12 +220,28 @@ describe('Profile: the wallet tab', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('.withdraw-form')).toBeNull();
     });
 
-    it('fills in the whole balance with All', async () => {
+    it('fills in the whole-naira part of the balance with All (kobo stays in the wallet)', async () => {
       await openWithBalance(7250.5);
       withdrawBtn().click();
       fixture.detectChanges();
       button(/^All$/)!.click();
-      expect(component.withdrawCtrl.value).toBe(7250.5);
+      expect(component.withdrawCtrl.value).toBe(7250);
+    });
+
+    it('refuses an amount with kobo without asking the server', async () => {
+      await openWithBalance(5000);
+      withdrawBtn().click();
+      fixture.detectChanges();
+      component.withdrawCtrl.setValue(1999.5);
+      submit().click();
+      fixture.detectChanges();
+      expect(wallet.withdraw).not.toHaveBeenCalled();
+      expect(text()).toContain('Enter a whole naira amount, without kobo.');
+    });
+
+    it('cannot withdraw when less than ₦1 was earned', async () => {
+      await openWithBalance(0.5);
+      expect(withdrawBtn().disabled).toBe(true);
     });
 
     it('refuses more than the balance without asking the server', async () => {
@@ -232,7 +252,25 @@ describe('Profile: the wallet tab', () => {
       submit().click();
       fixture.detectChanges();
       expect(wallet.withdraw).not.toHaveBeenCalled();
-      expect(text()).toContain('That is more than your available balance.');
+      expect(text()).toContain('You can withdraw up to ₦1,000: only money earned from campaigns can be withdrawn, in whole naira.');
+    });
+
+    it('offers only the earned part of the balance, and says why', async () => {
+      await openWithBalance(10000, undefined, 3000);
+      expect(text()).toContain('₦3,000 can be withdrawn. Only money earned from campaigns can be withdrawn.');
+      withdrawBtn().click();
+      fixture.detectChanges();
+      button(/^All$/)!.click();
+      expect(component.withdrawCtrl.value).toBe(3000);
+      component.withdrawCtrl.setValue(5000);
+      submit().click();
+      fixture.detectChanges();
+      expect(wallet.withdraw).not.toHaveBeenCalled();
+    });
+
+    it('cannot withdraw when nothing was earned', async () => {
+      await openWithBalance(10000, undefined, 0);
+      expect(withdrawBtn().disabled).toBe(true);
     });
 
     it("shows the server's reason when the withdrawal fails, and keeps the form open", async () => {
@@ -245,6 +283,19 @@ describe('Profile: the wallet tab', () => {
       fixture.detectChanges();
       expect(text()).toContain('Withdrawals are locked until tomorrow.');
       expect((fixture.nativeElement as HTMLElement).querySelector('.withdraw-form')).not.toBeNull();
+    });
+  });
+
+  describe('as a brand', () => {
+    it('can top up but not withdraw, has no withdrawal account, and is told how refunds work', async () => {
+      await open(user({ paystackRecipientCode: 'RCP_1' }), saved, 'brand');
+      component.balance.set(10000);
+      fixture.detectChanges();
+      expect(button(/Top up/)).toBeDefined();
+      expect(button(/Withdraw/)).toBeUndefined();
+      expect(text()).not.toContain('Withdrawal account');
+      expect(text()).toContain('Your balance can be spent on campaigns.');
+      expect(text()).toContain('info@trendors.app');
     });
   });
 });

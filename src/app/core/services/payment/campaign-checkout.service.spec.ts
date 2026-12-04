@@ -5,12 +5,13 @@ import { CampaignService } from '../../api';
 import { FakeSocket } from '../../testing/fake-socket';
 import { RealtimeEvent, SocketService } from '../../../socket.service';
 import { CampaignCheckoutService } from './campaign-checkout.service';
+import { environment } from '../../../../environments/environment';
 
 describe('CampaignCheckoutService', () => {
   let service: CampaignCheckoutService;
   let api: { campaignControllerCheckout: ReturnType<typeof vi.fn>; campaignControllerPaymentStatus: ReturnType<typeof vi.fn> };
   let fake: FakeSocket;
-  let paystack: { setup: ReturnType<typeof vi.fn>; opts?: any };
+  let flw: ReturnType<typeof vi.fn> & { opts?: any; modal?: { close: ReturnType<typeof vi.fn> } };
 
   const cardCheckout = {
     data: {
@@ -19,7 +20,8 @@ describe('CampaignCheckoutService', () => {
       balance: 25000,
       amount: 35000,
       reference: 'cmp-7-abc',
-      accessCode: 'AC',
+      provider: 'flutterwave',
+      accessCode: null,
       authorizationUrl: null,
       email: 'brand@x.com',
     },
@@ -39,16 +41,20 @@ describe('CampaignCheckoutService', () => {
     service.pollEveryMs = 50;
     service.confirmTimeoutMs = 400;
 
-    paystack = {
-      setup: vi.fn((opts: any) => {
-        paystack.opts = opts;
-        return { openIframe: vi.fn() };
+    environment.flutterwavePublicKey = 'FLWPUBK_TEST-spec';
+    flw = Object.assign(
+      vi.fn((opts: any) => {
+        flw.opts = opts;
+        flw.modal = { close: vi.fn() };
+        return flw.modal;
       }),
-    };
-    (globalThis as any).PaystackPop = paystack;
+      {},
+    );
+    (globalThis as any).FlutterwaveCheckout = flw;
   });
 
   afterEach(() => {
+    delete (globalThis as any).FlutterwaveCheckout;
     delete (globalThis as any).PaystackPop;
   });
 
@@ -56,14 +62,39 @@ describe('CampaignCheckoutService', () => {
     api.campaignControllerCheckout.mockReturnValueOnce(of({ data: { status: 'paid', alreadyPaid: false, budget: 60000 } }));
     const steps: string[] = [];
     await expect(service.pay(7, (s) => steps.push(s))).resolves.toBe('paid');
-    expect(paystack.setup).not.toHaveBeenCalled();
+    expect(flw).not.toHaveBeenCalled();
     expect(steps).toEqual(['starting']);
   });
 
-  it('opens Paystack for exactly the server-initialized shortfall', async () => {
+  it('opens Flutterwave for exactly the server-prepared shortfall, in naira, under the server reference', async () => {
+    const pending = service.pay(7);
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    expect(flw.opts).toMatchObject({ public_key: 'FLWPUBK_TEST-spec', amount: 35000, tx_ref: 'cmp-7-abc', customer: { email: 'brand@x.com' }, currency: 'NGN' });
+    flw.opts.onclose(true);
+    await expect(pending).resolves.toBe('cancelled');
+  });
+
+  it('closes the Flutterwave window once the payer finishes, and a later close is not a cancel', async () => {
+    const steps: string[] = [];
+    const pending = service.pay(7, (s) => steps.push(s));
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    flw.opts.callback({ status: 'successful', tx_ref: 'cmp-7-abc' });
+    flw.opts.onclose(false);
+    expect(flw.modal!.close).toHaveBeenCalled();
+    await vi.waitFor(() => expect(steps).toContain('confirming'));
+    fake.serverEmit(RealtimeEvent.CampaignUpdated, { campaignId: 7, payment: 'paid' });
+    await expect(pending).resolves.toBe('paid');
+  });
+
+  it('opens Paystack (kobo) when the server says the payment was prepared with Paystack', async () => {
+    environment.paystackPublicKey = 'pk_test_spec';
+    const paystack: any = { setup: vi.fn((opts: any) => ((paystack.opts = opts), { openIframe: vi.fn() })) };
+    (globalThis as any).PaystackPop = paystack;
+    api.campaignControllerCheckout.mockReturnValueOnce(of({ data: { ...cardCheckout.data, provider: 'paystack' } }));
     const pending = service.pay(7);
     await vi.waitFor(() => expect(paystack.setup).toHaveBeenCalled());
-    expect(paystack.opts).toMatchObject({ amount: 3500000, ref: 'cmp-7-abc', email: 'brand@x.com', currency: 'NGN' });
+    expect(paystack.opts).toMatchObject({ key: 'pk_test_spec', amount: 3500000, ref: 'cmp-7-abc' });
+    expect(flw).not.toHaveBeenCalled();
     paystack.opts.onClose();
     await expect(pending).resolves.toBe('cancelled');
   });
@@ -71,8 +102,8 @@ describe('CampaignCheckoutService', () => {
   it('after the card, waits for the server: the live push confirms it', async () => {
     const steps: string[] = [];
     const pending = service.pay(7, (s) => steps.push(s));
-    await vi.waitFor(() => expect(paystack.setup).toHaveBeenCalled());
-    paystack.opts.callback({ reference: 'cmp-7-abc' });
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    flw.opts.callback({ reference: 'cmp-7-abc' });
     await vi.waitFor(() => expect(steps).toContain('confirming'));
     fake.serverEmit(RealtimeEvent.CampaignUpdated, { campaignId: 99, payment: 'paid' }); // someone else's campaign
     fake.serverEmit(RealtimeEvent.CampaignUpdated, { campaignId: 7, payment: 'paid' });
@@ -85,27 +116,27 @@ describe('CampaignCheckoutService', () => {
       .mockReturnValueOnce(of({ data: { paymentStatus: 'awaiting_payment' } }))
       .mockReturnValue(of({ data: { paymentStatus: 'paid' } }));
     const pending = service.pay(7);
-    await vi.waitFor(() => expect(paystack.setup).toHaveBeenCalled());
-    paystack.opts.callback({});
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    flw.opts.callback({});
     await expect(pending).resolves.toBe('paid');
   });
 
   it('reports pending (not failure) if confirmation takes too long', async () => {
     const pending = service.pay(7);
-    await vi.waitFor(() => expect(paystack.setup).toHaveBeenCalled());
-    paystack.opts.callback({});
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    flw.opts.callback({});
     await expect(pending).resolves.toBe('pending');
   });
 
   it('never treats the popup alone as proof of payment', async () => {
     const pending = service.pay(7);
-    await vi.waitFor(() => expect(paystack.setup).toHaveBeenCalled());
-    paystack.opts.callback({ status: 'success' });
+    await vi.waitFor(() => expect(flw).toHaveBeenCalled());
+    flw.opts.callback({ status: 'success' });
     await expect(pending).resolves.toBe('pending'); // no server confirmation arrived
   });
 
-  it('fails clearly when the Paystack script cannot be loaded', async () => {
-    delete (globalThis as any).PaystackPop;
+  it('fails clearly when the payment script cannot be loaded', async () => {
+    delete (globalThis as any).FlutterwaveCheckout;
     vi.useFakeTimers();
     const outcome = service.pay(7);
     const settled = expect(outcome).rejects.toThrow('payment window could not load');

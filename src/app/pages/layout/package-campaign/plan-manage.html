@@ -109,9 +109,7 @@
                   }
                   @if (c.lifecycle === 'active') {
                     <div class="stack">
-                      @if (defaultAllocation() > 0) {
-                        <label class="f">Reward allocation (₦)<input type="number" min="0" [ngModel]="alloc(r.id)" (ngModelChange)="allocations[r.id] = $event" /></label>
-                      }
+                      @if (packageBonus() > 0) { <p class="note">Bonus up to {{ naira(packageBonus()) }}, set by the package.</p> }
                       <div class="btns">
                         <button class="btn btn--primary btn--sm" type="button" (click)="select(r)" [disabled]="busy() !== null">Select</button>
                         <button class="btn btn--sm" type="button" (click)="notSelected(r)" [disabled]="busy() !== null">Not this time</button>
@@ -131,7 +129,7 @@
               @for (r of offers(); track r.id) {
                 <div class="item">
                   <div class="top"><strong>{{ r.name }}</strong><span class="pill pill--amber">{{ label(r.state) }}</span></div>
-                  <p class="note">Base fee {{ naira(r.offer?.base_fee_total) }} · reward allocation {{ naira(r.offer?.reward_allocation) }}
+                  <p class="note">Base fee {{ naira(r.offer?.base_fee_total) }} · bonus up to {{ naira(r.offer?.reward_allocation) }}
                     @if (r.offerExpiresAt) { · expires {{ r.offerExpiresAt | date: 'mediumDate' }} }
                     @if (r.outsideFilters) { · <em>outside your filters</em> }</p>
                   <button class="link" type="button" (click)="cancelOffer(r)" [disabled]="busy() !== null">Withdraw offer</button>
@@ -209,9 +207,7 @@
           @if (busy() === 'matches') { <p class="empty">Looking…</p> }
           @if (matches(); as m) {
             <p class="note">{{ m.total }} of {{ m.considered }} creators pass every filter.</p>
-            @if (defaultAllocation() > 0) {
-              <label class="f">Reward allocation for invites (₦)<input type="number" min="0" [ngModel]="defaultAllocation()" (ngModelChange)="allocations[-1] = $event" /></label>
-            }
+            @if (packageBonus() > 0) { <p class="note">Every creator you invite is offered a bonus of up to {{ naira(packageBonus()) }}, set by the package.</p> }
             <div class="list">
               @for (x of m.matches; track x.userId) {
                 <ng-container [ngTemplateOutlet]="creatorCard" [ngTemplateOutletContext]="{ $implicit: x, outside: false }" />
@@ -266,7 +262,7 @@
             @if (c.packageTerms; as p) {
               <div><dt>Per creator</dt><dd>{{ naira(p.baseFee * p.platformsSelected) }} base, up to {{ naira(p.maxFee * p.platformsSelected) }}</dd></div>
             }
-            <div><dt>Cancellation terms</dt><dd>{{ c.cancellationTermsVersion }}</dd></div>
+            <div><dt>Cancellation terms</dt><dd><a href="/terms#cancellation" target="_blank" rel="noopener">{{ c.cancellationTermsVersion }}</a></dd></div>
           </dl>
           @for (d of c.deliverables; track $index) {
             <p class="note">{{ d.quantity }} × {{ d.content_type }} on {{ d.platform }} · {{ naira(d.rate_per_post) }} each · verified by {{ c.verification[d.platform] ?? 'evidence review' }}</p>

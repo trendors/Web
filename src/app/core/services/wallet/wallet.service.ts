@@ -44,7 +44,7 @@ export class WalletService {
     );
   }
 
-  /** Ask the bank (through Paystack) whose name this account is in, and whether it is the user's own. */
+  /** Ask the bank (through the payment provider) whose name this account is in, and whether it is the user's own. */
   checkBankAccount(accountNumber: string, bankCode: string): Observable<BankCheck> {
     return this.http.post<BankCheck>(`${this.apiUrl}/api/check-bank-account`, { accountNumber, bankCode });
   }
@@ -54,12 +54,13 @@ export class WalletService {
     return this.http.post<{ error: boolean; message: string; transferCode?: string }>(`${this.apiUrl}/debit`, { trendorsId, amount });
   }
 
-getAccountDetails(recipient?: string): Observable<any> {
-  if (!recipient) {
-    return of(null); 
+/** The caller's saved payout account (the argument only says whether one was saved). */
+getAccountDetails(saved?: string): Observable<any> {
+  if (!saved) {
+    return of(null);
   }
 
-  return this.http.get<any>(`${this.apiUrl}/api/get-account-details/${recipient}`, {
+  return this.http.get<any>(`${this.apiUrl}/api/payout-account`, {
     headers: {
       'accept': '*/*'
     }

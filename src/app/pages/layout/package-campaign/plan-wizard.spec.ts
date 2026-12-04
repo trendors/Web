@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PlanWizard } from './plan-wizard';
@@ -51,7 +52,14 @@ describe('PlanWizard', () => {
       const wizard = setup();
       expect(wizard.perCreator(basic)).toBe('₦5,000 – ₦10,000 per creator, per post');
       expect(wizard.creatorsFor(basic)).toBe(15);
-      expect(wizard.packagePrice(basic)).toBe('₦150,000');
+      expect(wizard.packagePrice(basic)).toBe('₦150,000'); // fee not known yet: creator money only
+    });
+
+    it('shows the price with the service fee included, as the brand will pay it', () => {
+      const wizard = setup();
+      (TestBed.inject(PlatformSettingsService) as any)._values.update((v: any) => ({ ...v, platform_fee_pct: 10 }));
+      expect(wizard.packageFee(basic)).toBe(15000);
+      expect(wizard.packagePrice(basic)).toBe('₦165,000');
     });
 
     it('takes the count from the package, not the brand: the top of the range in whole places', () => {
