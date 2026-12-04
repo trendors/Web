@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 
@@ -16,12 +16,15 @@ const NAMES: Record<LegalDoc, string> = { terms: 'Terms of Service', privacy: 'P
 })
 export class Legal {
   readonly doc: LegalDoc = ((d) => (d in NAMES ? d : 'terms'))(inject(ActivatedRoute).snapshot.data['doc']) as LegalDoc;
-  readonly updated = '28 November 2026';
+  readonly updated = '3 December 2026';
   readonly email = 'info@trendors.app';
 
   constructor() {
     const name = NAMES[this.doc];
     inject(Title).setTitle(`${name} · Trendors`);
     inject(Meta).updateTag({ name: 'description', content: `The Trendors ${name}.` });
+    // Links such as /terms#cancellation land on that section (the app does not turn on router anchor scrolling).
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    afterNextRender(() => { if (fragment) document.getElementById(fragment)?.scrollIntoView(); });
   }
 }

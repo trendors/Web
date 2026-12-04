@@ -513,11 +513,11 @@
     <button type="button" class="checkout-btn checkout-btn-full" (click)="payNow()" [disabled]="walletLoading() || !!payStep()">
       @switch (payStep()) {
         @case ('starting') { <span>Starting payment…</span> }
-        @case ('card') { <span>Complete payment in the Paystack window…</span> }
+        @case ('card') { <span>Complete payment in the payment window…</span> }
         @case ('confirming') { <span>Confirming your payment…</span> }
         @default {
           @if (payBreakdown.byCard > 0) {
-            <span>Pay ₦{{ payBreakdown.byCard | number }} with Paystack</span>
+            <span>Pay ₦{{ payBreakdown.byCard | number }} by card or transfer</span>
           } @else {
             <span>Pay ₦{{ payBreakdown.budget | number }} from wallet</span>
           }
@@ -533,7 +533,7 @@
         <span>{{ payError() }}</span>
       </div>
     }
-    <p class="ui-sheet__fineprint">Card payments are confirmed by Paystack before your campaign goes live. If anything goes wrong, nothing is charged twice and your money stays in your wallet.</p>
+    <p class="ui-sheet__fineprint">Payments are confirmed with our payment provider before your campaign goes live. If anything goes wrong, nothing is charged twice and your money stays in your wallet.</p>
   </div>
 </div>
 }

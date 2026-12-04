@@ -19,23 +19,32 @@
     <div class="ui-card balance-card">
       <span class="balance-label">Available balance</span>
       <span class="balance tabular">₦{{ ((wallet$ | async)?.balance ?? 0) | number: '1.0-2' }}</span>
-      <div class="balance-actions">
-        <button class="ui-btn" type="button" (click)="showTopup = true">
-          <i class="ti ti-plus" aria-hidden="true"></i> Top up
-        </button>
-        <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || balance() <= 0 || showWithdraw()">
-          <i class="ti ti-arrow-up-right" aria-hidden="true"></i> Withdraw
-        </button>
-      </div>
-      @if (!loadingBank() && !savedBank()) {
-        <p class="ui-hint">Add a withdrawal account below to withdraw your balance.</p>
+      @if (isCreator) {
+        @if (withdrawable() < balance()) {
+          <p class="ui-hint">₦{{ withdrawable() | number: '1.0-2' }} can be withdrawn. Only money earned from campaigns can be withdrawn.</p>
+        }
+        <div class="balance-actions">
+          <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || withdrawableNaira() < 1 || showWithdraw()">
+            <i class="ti ti-arrow-up-right" aria-hidden="true"></i> Withdraw
+          </button>
+        </div>
+        @if (!loadingBank() && !savedBank()) {
+          <p class="ui-hint">Add a withdrawal account below to withdraw your earnings.</p>
+        }
+      } @else {
+        <div class="balance-actions">
+          <button class="ui-btn" type="button" (click)="showTopup = true">
+            <i class="ti ti-plus" aria-hidden="true"></i> Top up
+          </button>
+        </div>
+        <p class="ui-hint">Your balance can be spent on campaigns. Money a campaign does not use comes back here. For a refund to your card or bank, email <a href="mailto:info@trendors.app">info@trendors.app</a>.</p>
       }
 
-      @if (showWithdraw() && savedBank()) {
+      @if (isCreator && showWithdraw() && savedBank()) {
         <form class="withdraw-form" [formGroup]="withdrawForm" (ngSubmit)="withdraw()" novalidate>
           <label class="ui-label" for="withdraw-amount">Amount to withdraw</label>
           <div class="withdraw-row">
-            <input id="withdraw-amount" class="ui-input tabular" type="number" inputmode="decimal" min="1" [max]="balance()"
+            <input id="withdraw-amount" class="ui-input tabular" type="number" inputmode="numeric" min="1" step="1" [max]="withdrawableNaira()"
                    placeholder="0" formControlName="amount" />
             <button class="ui-btn ghost sm" type="button" (click)="withdrawAll()">All</button>
           </div>
@@ -61,6 +70,7 @@
       />
     }
 
+    @if (isCreator) {
     <div class="ui-card">
       <h2 class="card-title">Withdrawal account</h2>
 
@@ -175,6 +185,7 @@
         </form>
       }
     </div>
+    }
   }
 
   <!-- Profile -->

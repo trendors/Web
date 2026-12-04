@@ -1,5 +1,5 @@
 import { AsyncPipe, DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Actions, ofType } from '@ngrx/effects';
 import {
@@ -143,8 +143,9 @@ export class Profile implements OnInit {
       if (user) {
         this.user = user;
         // The full profile can arrive after the first update, so look for a saved account on every one.
-        if (user.paystackRecipientCode && user.paystackRecipientCode !== this.loadedRecipient) {
-          this.loadSavedBank(user.paystackRecipientCode);
+        const saved = user.payout_account_number || user.paystackRecipientCode;
+        if (saved && saved !== this.loadedRecipient) {
+          this.loadSavedBank(saved);
         }
         if (this.profileForm.dirty) return;
         this.profileForm.patchValue({
@@ -265,7 +266,12 @@ export class Profile implements OnInit {
           ? this.walletApi.walletControllerGetUserWallet(String(user.trendors_id)).pipe(
               map((res: any) => res?.data ?? { balance: 0 }),
               catchError(() => of({ balance: 0 })),
-              tap((w) => this.balance.set(Number(w?.balance) || 0)),
+              tap((w: any) => {
+                const balance = Number(w?.balance) || 0;
+                this.balance.set(balance);
+                // Only campaign earnings can be withdrawn; top-ups and refunds are campaign credit.
+                this.withdrawable.set(Math.max(0, Math.min(Number(w?.withdrawable) || 0, balance)));
+              }),
               shareReplay(1),
             )
           : of({ balance: 0 }),
@@ -290,6 +296,10 @@ export class Profile implements OnInit {
 
   /** The current balance, for checking a withdrawal before it is sent. */
   balance = signal(0);
+  /** The part of the balance earned from campaigns: the most that can be withdrawn. */
+  withdrawable = signal(0);
+  /** What can actually be sent: bank transfers go out in whole naira, so any kobo stays in the wallet. */
+  readonly withdrawableNaira = computed(() => Math.floor(this.withdrawable()));
   showWithdraw = signal(false);
   withdrawing = signal(false);
   withdrawForm = new FormGroup({ amount: new FormControl<number | null>(null) });
@@ -303,7 +313,7 @@ export class Profile implements OnInit {
   }
 
   withdrawAll(): void {
-    this.withdrawCtrl.setValue(this.balance());
+    this.withdrawCtrl.setValue(this.withdrawableNaira());
   }
 
   /** Send the amount to the saved bank account; the server checks the balance and refunds a failed transfer. */
@@ -312,11 +322,12 @@ export class Profile implements OnInit {
     const id = this.user?.trendors_id;
     if (!id || this.withdrawing()) return;
     if (!Number.isFinite(amount) || amount <= 0) return this.withdrawError.set('Enter an amount to withdraw.');
-    if (amount > this.balance()) return this.withdrawError.set('That is more than your available balance.');
+    if (!Number.isInteger(amount)) return this.withdrawError.set('Enter a whole naira amount, without kobo. Any kobo stays in your wallet.');
+    if (amount > this.withdrawableNaira()) return this.withdrawError.set(`You can withdraw up to ₦${this.withdrawableNaira().toLocaleString('en-NG')}: only money earned from campaigns can be withdrawn, in whole naira.`);
     this.withdrawError.set(null);
     this.withdrawing.set(true);
     this.walletService
-      .withdraw(String(id), Math.round(amount * 100) / 100)
+      .withdraw(String(id), amount)
       .pipe(finalize(() => this.withdrawing.set(false)))
       .subscribe({
         next: () => {

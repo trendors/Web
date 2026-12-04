@@ -15,18 +15,16 @@ describe('TopupModalComponent', () => {
   let fixture: ComponentFixture<TopupModalComponent>;
   let utilityApi: { utilityControllerInitialize: ReturnType<typeof vi.fn> };
   let toast: { show: ReturnType<typeof vi.fn> };
-  let paystackOpen: ReturnType<typeof vi.fn>;
-  let paystackSetup: ReturnType<typeof vi.fn>;
+  let flw: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     utilityApi = {
-      utilityControllerInitialize: vi.fn(() => of({ data: { reference: 'ref-123' } })),
+      utilityControllerInitialize: vi.fn(() => of({ data: { reference: 'ref-123', provider: 'flutterwave' } })),
     };
     toast = { show: vi.fn() };
-    paystackOpen = vi.fn();
-    paystackSetup = vi.fn(() => ({ openIframe: paystackOpen }));
-    (globalThis as any).PaystackPop = { setup: paystackSetup };
-    environment.paystackPublicKey = 'pk_test_spec';
+    flw = vi.fn(() => ({ close: vi.fn() }));
+    (globalThis as any).FlutterwaveCheckout = flw;
+    environment.flutterwavePublicKey = 'FLWPUBK_TEST-spec';
 
     await TestBed.configureTestingModule({
       imports: [TopupModalComponent],
@@ -91,18 +89,17 @@ describe('TopupModalComponent', () => {
       trendors_id: 'trend-9',
       amount: 500_000,
     });
-    expect(paystackSetup).toHaveBeenCalled();
-    expect(paystackOpen).toHaveBeenCalled();
+    expect(flw).toHaveBeenCalledWith(expect.objectContaining({ tx_ref: 'ref-123', amount: 5_000, currency: 'NGN', customer: { email: 'ada@example.com' } }));
   });
 
-  it('should move to confirmation once paystack reports success', () => {
+  it('should move to confirmation once the payment window reports success', async () => {
     component.user = { trendors_id: 'trend-1' } as any;
     component.selectPreset(5_000);
 
     component.initiatePayment();
-    paystackSetup.mock.calls[0][0].callback({ reference: 'ref-123' });
+    flw.mock.calls[0][0].callback({ status: 'successful' });
 
-    expect(component.awaitingConfirmation()).toBe(true);
+    await vi.waitFor(() => expect(component.awaitingConfirmation()).toBe(true));
     expect(component.successMsg()).toBe('');
     expect(component.isProcessing()).toBe(false);
   });
@@ -116,7 +113,8 @@ describe('TopupModalComponent', () => {
     component.closed.subscribe(() => (closed = true));
 
     component.initiatePayment();
-    paystackSetup.mock.calls[0][0].callback({ reference: 'ref-123' });
+    flw.mock.calls[0][0].callback({ status: 'successful' });
+    await vi.waitFor(() => expect(component.awaitingConfirmation()).toBe(true));
     vi.useFakeTimers();
     component.confirmCompletion();
 
@@ -136,7 +134,8 @@ describe('TopupModalComponent', () => {
     expect(component.errorMsg()).toContain('Missing payment reference');
     expect(component.successMsg()).toBe('');
   });
-  it('should refuse to start a payment when no Paystack key is configured', () => {
+  it('should refuse to start a payment when no payment key is configured', () => {
+    environment.flutterwavePublicKey = '';
     environment.paystackPublicKey = '';
     component.selectPreset(5_000);
     component.initiatePayment();

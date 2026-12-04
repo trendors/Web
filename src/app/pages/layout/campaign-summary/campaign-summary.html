@@ -62,7 +62,7 @@
               <button type="button" class="btn btn--dark" [disabled]="!!payStep()" (click)="completePayment(data)">
                 @switch (payStep()) {
                   @case ('starting') { Starting… }
-                  @case ('card') { Finish in Paystack… }
+                  @case ('card') { Finish in the payment window… }
                   @case ('confirming') { Confirming… }
                   @default { Complete payment }
                 }

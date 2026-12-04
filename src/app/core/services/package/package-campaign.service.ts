@@ -95,8 +95,9 @@ export class PackageCampaignService {
   /** Any creator by name, username or social handle, with how they fit this campaign. */
   searchCreators(campaignId: number, q: string) { return this.get<CreatorSearch>(`/collaboration/campaign/${campaignId}/creators/search`, { q }); }
   creatorSummary(campaignId: number, userId: number) { return this.get<CreatorSummary>(`/collaboration/campaign/${campaignId}/creators/${userId}`); }
-  invite(campaignId: number, userId: number, rewardAllocation: number) { return this.post<unknown>('/collaboration/invite', { campaignId, userId, reward_allocation: rewardAllocation }); }
-  select(id: number, rewardAllocation: number) { return this.post<unknown>(`/collaboration/${id}/select`, { reward_allocation: rewardAllocation }); }
+  /** The bonus offered is the package's; the server sets it. */
+  invite(campaignId: number, userId: number) { return this.post<unknown>('/collaboration/invite', { campaignId, userId }); }
+  select(id: number) { return this.post<unknown>(`/collaboration/${id}/select`, {}); }
   notSelected(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/not-selected`, { reason }); }
   cancelOffer(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/cancel-offer`, { reason }); }
 

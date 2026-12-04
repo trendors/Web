@@ -9,6 +9,7 @@ import {
   Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
 } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { errText, label, naira, tone, anyOfText } from './package-format';
 
 const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review & pay'] as const;
@@ -52,6 +53,7 @@ export class PlanWizard implements OnInit {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly toast = inject(ToastService);
+  private readonly platform = inject(PlatformSettingsService);
 
   readonly steps = STEPS;
   readonly campaignPlatforms = CAMPAIGN_PLATFORMS;
@@ -81,7 +83,6 @@ export class PlanWizard implements OnInit {
 
   form: PlanForm = blank();
   readonly nicheSuggestions = NICHE_SUGGESTIONS;
-  readonly countrySuggestions = COUNTRY_SUGGESTIONS;
   readonly objectiveChoices = OBJECTIVE_CHOICES;
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
   draft = { niches: '', audience_countries: '' };
@@ -172,15 +173,15 @@ export class PlanWizard implements OnInit {
           reward_milestones: f.reward_milestones.map((m, i) => ({ ...m, id: m.id || `m${i + 1}`, threshold: Number(m.threshold) || 0, amount: Number(m.amount) || 0 })),
         };
     // With a priced package the server works out deliverables, budgets and the reward from the platforms and creator count.
-    const { deliverables: _d, reward_milestones: _m, bonus_rule: _b, base_fee_budget: _bf, reward_pool_budget: _rp, bonus_pool_budget: _bp, ...rest } = f;
+    // Follower range and audience location are not the brand's to set: the package decides who can take part.
+    const { follower_min: _fmin, follower_max: _fmax, audience_countries: _ac, ...all } = f;
+    const { deliverables: _d, reward_milestones: _m, bonus_rule: _b, base_fee_budget: _bf, reward_pool_budget: _rp, bonus_pool_budget: _bp, ...rest } = all;
     return {
-      ...(priced ? rest : f),
+      ...(priced ? rest : all),
       creators_count: f.creators_count === null || (f.creators_count as any) === '' ? null : Number(f.creators_count),
       platform_priority: [...f.platforms],
       start_date: f.start_date || (null as any),
       end_date: f.end_date || (null as any),
-      follower_min: f.follower_min === null || (f.follower_min as any) === '' ? null : Number(f.follower_min),
-      follower_max: f.follower_max === null || (f.follower_max as any) === '' ? null : Number(f.follower_max),
       ...manual,
     };
   }
@@ -265,8 +266,6 @@ export class PlanWizard implements OnInit {
     this.form.package_key = p.key;
     // The package decides how many creators the campaign pays for.
     if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
-    if (p.min_followers != null && this.form.follower_min == null) this.form.follower_min = p.min_followers;
-    if (p.max_followers != null && this.form.follower_max == null) this.form.follower_max = p.max_followers;
   }
 
   range(p: PackageInfo) {
@@ -281,8 +280,12 @@ export class PlanWizard implements OnInit {
     return max > base ? `${naira(base)} – ${naira(max)} per creator, per post` : `${naira(base)} per creator, per post`;
   }
 
-  /** What a priced package charges: every place it pays for at the most a creator can earn, e.g. "₦150,000". */
-  packagePrice(p: PackageInfo) { return naira(this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0)); }
+  /** The creator money a priced package holds: every place it pays for at the most a creator can earn. */
+  packageCreatorTotal(p: PackageInfo) { return this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
+  /** The service fee on top, worked out as the server does (creator money × fee %, to the kobo). */
+  packageFee(p: PackageInfo) { return Math.round(this.packageCreatorTotal(p) * (Number(this.platform.platformFeePct()) || 0)) / 100; }
+  /** What the brand pays for a package, fee included, e.g. "₦66,000". */
+  packagePrice(p: PackageInfo) { return naira(this.packageCreatorTotal(p) + this.packageFee(p)); }
 
   /** How many creators a package pays for: the top of its range in whole places (the server decides the same way). */
   creatorsFor(p: PackageInfo | null = this.chosenPackage()): number {

@@ -111,7 +111,7 @@ export class GetStarted {
   private async loadCreator(u: any): Promise<void> {
     // Any platform campaigns can run on counts: X, Instagram or Facebook.
     const xConnected = !!u.twitter_handle || (Array.isArray(u.users_media_data) && u.users_media_data.some((m: any) => ['twitter', 'instagram', 'facebook'].includes(m?.social_media_name)));
-    const bankAdded = !!u.paystackRecipientCode;
+    const bankAdded = !!(u.payout_account_number || u.paystackRecipientCode);
     this.facts.update((f) => ({ ...f, xConnected, bankAdded }));
     // Each lookup is independent: one failing must not hide the card or block the others.
     const [niches, discover, mine] = await Promise.allSettled([this.niches.load(), this.packages.discover(false), this.packages.mine()]);

@@ -187,7 +187,7 @@ export class CreateCampaign implements OnDestroy {
     const budget = this.pendingPayment()?.budget ?? 0;
     const balance = Math.max(0, this.walletBalance() ?? 0);
     const short = Math.max(0, budget - balance);
-    // Paystack's minimum is ₦100; anything extra stays in the wallet.
+    // The smallest card payment is ₦100; anything extra stays in the wallet.
     const byCard = short > 0 ? Math.max(100, Math.ceil(short)) : 0;
     return { budget, fromWallet: Math.min(balance, budget), byCard };
   }

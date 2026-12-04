@@ -28,8 +28,7 @@ import { environment } from '../../../environments/environment';
 import { UtilityService } from '../../core/api';
 import { ToastService } from '../toast/toast.service';
 
-declare var PaystackPop: any;
-import { loadPaystack } from '../../core/utils/paystack-loader';
+import { openCardPayment } from '../../core/utils/card-payment';
 
 @Component({
   selector: 'app-topup-modal',
@@ -191,9 +190,9 @@ export class TopupModalComponent implements OnInit {
       return;
     }
 
-    if (!environment.paystackPublicKey) {
+    if (!environment.flutterwavePublicKey && !environment.paystackPublicKey) {
       this.errorMsg.set('Payments are not available right now. Please try again later.');
-      console.error('paystackPublicKey is not configured for this environment.');
+      console.error('No payment public key is configured for this environment.');
       return;
     }
 
@@ -205,8 +204,7 @@ export class TopupModalComponent implements OnInit {
     // Freeze the amount: the popup must charge exactly what was initialized.
     const amount = this.finalAmount;
 
-    // Initialize the Paystack transaction via the SDK (core/api) instead of a
-    // hand-rolled HttpClient post. (Paystack expects the amount in kobo.)
+    // The server records the top-up and says which payment window to open. (The amount is sent in kobo.)
     this.utilityApi
       .utilityControllerInitialize({
         email: this.userEmail,
@@ -220,7 +218,7 @@ export class TopupModalComponent implements OnInit {
       .subscribe({
 
         next: (res) => {
-          void this.launchPaystack(res?.data ?? res, amount);
+          void this.launchPayment(res?.data ?? res, amount);
         },
 
         error: (err) => {
@@ -243,70 +241,32 @@ export class TopupModalComponent implements OnInit {
       });
   }
 
-  private async launchPaystack(
-    paymentData: { reference: string },
+  /** Opens the payment window for the top-up the server prepared (Flutterwave, or Paystack as a fallback). */
+  private async launchPayment(
+    paymentData: { reference: string; provider?: string | null },
     amount: number,
   ): Promise<void> {
-
     try {
-      // Only wait when the popup is not loaded yet; a failed load is reported just below.
-      if (typeof PaystackPop === 'undefined') await loadPaystack().catch(() => undefined);
-      if (typeof PaystackPop === 'undefined' || typeof PaystackPop.setup !== 'function') {
-        throw new Error('Payment popup could not load. Check your connection and try again.');
-      }
-
-      if (!paymentData?.reference) {
-        throw new Error('Could not start payment: missing transaction reference.');
-      }
-
-      const handler = PaystackPop.setup({
-
-        key: environment.paystackPublicKey,
-
+      const result = await openCardPayment({
+        provider: paymentData?.provider,
+        reference: paymentData?.reference,
+        amount,
         email: this.userEmail,
-
-        // Paystack expects kobo
-        amount: amount * 100,
-
-        ref: paymentData.reference,
-
-        currency: 'NGN',
-
-        channels: [
-          'card',
-          'bank',
-          'bank_transfer',
-          'ussd',
-          'qr',
-          'eft'
-        ],
-
-        callback: (response: any) => {
-          this.isProcessing.set(false);
-          this.paidAmount = amount;
-          this.pendingReference = response?.reference ?? paymentData.reference;
-          this.awaitingConfirmation.set(true);
-        },
-
-        onClose: () => {
-          this.isProcessing.set(false);
-        }
-
-      })
-
-      handler.openIframe();
-    } catch (err: any) {
-      // A synchronous throw here (blocked popup script, bad reference) would
-      // otherwise leave the button stuck on "Processing…" forever.
+        description: 'Wallet top-up',
+      });
       this.isProcessing.set(false);
-      const message = err?.message || 'Could not start payment. Try again.';
-      this.errorMsg.set(message);
-      console.error('Launch Paystack error:', err);
+      if (result === 'submitted') {
+        this.paidAmount = amount;
+        this.pendingReference = paymentData.reference;
+        this.awaitingConfirmation.set(true);
+      }
+    } catch (err: any) {
+      // A failed script load or a bad reference would otherwise leave the button stuck on "Processing…" forever.
+      this.isProcessing.set(false);
+      this.errorMsg.set(err?.message || 'Could not start payment. Try again.');
+      console.error('Launch payment error:', err);
     }
   }
-
-
-
 
   close(): void {
 
@@ -322,11 +282,11 @@ export class TopupModalComponent implements OnInit {
       return;
     }
 
-    // The wallet is credited by the backend when Paystack's webhook confirms
-    // the charge; the popup callback alone is not proof of payment, so the
+    // The wallet is credited by the backend once the payment provider confirms
+    // the charge; the window's callback alone is not proof of payment, so the
     // copy says "submitted", not "credited".
     this.awaitingConfirmation.set(false);
-    this.successMsg.set('Payment submitted. Your wallet will be credited as soon as Paystack confirms it.');
+    this.successMsg.set('Payment submitted. Your wallet will be credited as soon as the payment is confirmed.');
     this.toast.show('Payment submitted.', 'success');
     this.topupSuccess.emit({ reference: this.pendingReference, amount: this.paidAmount });
     this.pendingReference = null;

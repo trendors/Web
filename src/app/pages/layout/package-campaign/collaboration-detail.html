@@ -30,7 +30,7 @@
           <div><dt>Deadline</dt><dd>{{ t.due_date | date: 'mediumDate' }}</dd></div>
         </dl>
         @if (t.auto_approval_days > 0) { <p class="note note--warn">Content the brand has not reviewed in {{ t.auto_approval_days }} days is approved automatically.</p> }
-        <p class="hint">If the brand stops the work: {{ t.cancel_earned_fee_policy === 'pay_earned' ? 'content already approved is still paid' : 'approved but unpublished content is not paid' }}. Cancellation terms {{ t.cancellation_terms_version }}. {{ t.usage_rights ? 'Usage rights: ' + t.usage_rights : '' }}</p>
+        <p class="hint">If the brand stops the work: {{ t.cancel_earned_fee_policy === 'pay_earned' ? 'content already approved is still paid' : 'approved but unpublished content is not paid' }}. Cancellation terms <a href="/terms#cancellation" target="_blank" rel="noopener">{{ t.cancellation_terms_version }}</a>. {{ t.usage_rights ? 'Usage rights: ' + t.usage_rights : '' }}</p>
       </section>
     }
 

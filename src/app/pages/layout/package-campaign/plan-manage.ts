@@ -57,8 +57,8 @@ export class PlanManage implements OnInit {
   readonly error = signal('');
 
   /** What a creator can earn above the base fee: the milestones add up to this. */
-  readonly defaultAllocation = computed(() => (this.s()?.rewards.milestones ?? []).reduce((t, m) => t + Number(m.amount), 0));
-  allocations: Record<number, number> = {};
+  /** The most a creator can earn on top of the base fee. Set by the package (admin); the brand cannot change it. */
+  readonly packageBonus = computed(() => (this.s()?.rewards.milestones ?? []).reduce((t, m) => t + Number(m.amount), 0));
 
   readonly applicants = computed(() => this.roster().filter((r) => r.state === 'applied'));
   readonly offers = computed(() => this.roster().filter((r) => r.state === 'invited' || r.state === 'selected'));
@@ -97,8 +97,6 @@ export class PlanManage implements OnInit {
     if (m?.hours) return m.hours % 24 === 0 ? `${m.hours / 24} day${m.hours === 24 ? '' : 's'}` : `${m.hours} hours`;
     return `${m?.days ?? 30} days`;
   }
-
-  alloc(id?: number) { return (id != null && this.allocations[id] != null ? this.allocations[id] : this.defaultAllocation()); }
 
   private async run<T>(key: string, fn: () => Promise<T>, done?: string) {
     this.busy.set(key);
@@ -144,7 +142,7 @@ export class PlanManage implements OnInit {
 
   /* ------------------------------------------------------------- creators */
 
-  select(r: RosterRow) { return this.run(`sel${r.id}`, () => this.api.select(r.id, this.alloc(r.id)), `${r.name} has been sent an offer.`); }
+  select(r: RosterRow) { return this.run(`sel${r.id}`, () => this.api.select(r.id), `${r.name} has been sent an offer.`); }
   notSelected(r: RosterRow) { return this.run(`ns${r.id}`, () => this.api.notSelected(r.id), 'Marked as not selected.'); }
   setUnclaimed(mode: 'return' | 'reopen') {
     if ((this.s()?.unclaimedBonus ?? 'return') === mode) return;
@@ -164,7 +162,7 @@ export class PlanManage implements OnInit {
 
   invite(userId: number, name: string) {
     return this.run(`inv${userId}`, async () => {
-      await this.api.invite(this.id, userId, this.alloc(-1));
+      await this.api.invite(this.id, userId);
       this.matches.set(await this.api.matches(this.id));
       this.viewing.set(null);
     }, `${name} has been invited.`);

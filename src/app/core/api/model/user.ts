@@ -33,6 +33,8 @@ export interface User {
     facebook_username?: string;
     instagram_handle?: string;
     paystackRecipientCode?: string;
+    /** Set once a payout bank account is saved. */
+    payout_account_number?: string;
     posts?: Array<string>;
     comments?: Array<string>;
     users_media_data?: Array<string>;
