@@ -269,8 +269,10 @@ export class Profile implements OnInit {
               tap((w: any) => {
                 const balance = Number(w?.balance) || 0;
                 this.balance.set(balance);
+                // TEMP-WITHDRAW-TEST: whole balance withdrawable while testing payouts. Restore the line below.
                 // Only campaign earnings can be withdrawn; top-ups and refunds are campaign credit.
-                this.withdrawable.set(Math.max(0, Math.min(Number(w?.withdrawable) || 0, balance)));
+                // this.withdrawable.set(Math.max(0, Math.min(Number(w?.withdrawable) || 0, balance)));
+                this.withdrawable.set(balance);
               }),
               shareReplay(1),
             )
