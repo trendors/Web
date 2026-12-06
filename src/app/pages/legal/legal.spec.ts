@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Legal } from './legal';
+import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
+import { signal } from '@angular/core';
 
 function render(doc: 'terms' | 'privacy' | 'acceptable-use') {
   TestBed.configureTestingModule({
     imports: [Legal],
-    providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { doc } } } }],
+    providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { doc } } } }, { provide: PlatformSettingsService, useValue: { platformFeePct: signal(12.4) } }],
   });
   const f = TestBed.createComponent(Legal);
   f.detectChanges();
@@ -13,10 +15,10 @@ function render(doc: 'terms' | 'privacy' | 'acceptable-use') {
 }
 
 describe('Legal pages', () => {
-  it('shows the Terms with the fee and contact', () => {
+  it('shows the Terms with the current fee (from the admin setting) and contact', () => {
     const el = render('terms');
     expect(el.querySelector('h1')?.textContent).toContain('Terms of Service');
-    expect(el.textContent).toContain('10%');
+    expect(el.textContent).toContain('The fee is currently 12.4% of the');
     expect(el.textContent).toContain('info@trendors.app');
     expect(el.textContent).toContain('Rivers State');
   });

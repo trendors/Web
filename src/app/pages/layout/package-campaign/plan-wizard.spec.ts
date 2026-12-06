@@ -62,6 +62,21 @@ describe('PlanWizard', () => {
       expect(wizard.packagePrice(basic)).toBe('₦165,000');
     });
 
+    it('breaks the card price down into creator money and the service fee, at the current rate', async () => {
+      setup();
+      const fixture = TestBed.createComponent(PlanWizard);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      (TestBed.inject(PlatformSettingsService) as any)._values.update((v: any) => ({ ...v, platform_fee_pct: 12.4 }));
+      fixture.componentInstance.loading.set(false);
+      fixture.componentInstance.packages.set([basic]);
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('₦150,000 for creators + ₦18,600 service fee (12.4%)');
+      expect(text).toContain('₦168,600');
+      expect(text).toContain('Creators keep 100% of their fee');
+    });
+
     it('takes the count from the package, not the brand: the top of the range in whole places', () => {
       const wizard = setup();
       wizard.packages.set([basic, { ...basic, key: 'starter', name: 'Starter', max_budget: 750000 }]);

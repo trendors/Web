@@ -101,8 +101,8 @@
     <h2>7. Payments and fees</h2>
     <ul>
       <li>
-        Brands pay Trendors a service fee on top of the creators' pay. The fee is currently <strong>10%</strong> of the
-        creator pay in a campaign. It is shown before the brand pays, and the rate shown then is the one that applies to
+        Brands pay Trendors a service fee on top of the creators' pay. @if (feePct() > 0) { The fee is currently <strong>{{ feePct() }}%</strong> of the
+        creator pay in a campaign. } @else { The fee is a percentage of the creator pay in a campaign. } It is shown before the brand pays, and the rate shown then is the one that applies to
         that payment. We may change the rate for future payments, and the current rate is always shown in the app.
       </li>
       <li>Creators receive the full pay agreed for their work; the service fee is not taken out of it.</li>
