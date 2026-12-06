@@ -1,3 +1,4 @@
+import { provideTestSettings } from '../../../core/testing/settings';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -10,7 +11,7 @@ describe('PlanWizard', () => {
     const api = { packages: async () => [], connectablePlatforms: async () => ['twitter'] };
     TestBed.configureTestingModule({
       imports: [PlanWizard],
-      providers: [provideRouter([]), { provide: PackageCampaignService, useValue: api }, { provide: ToastService, useValue: { show: () => undefined } }],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: api }, { provide: ToastService, useValue: { show: () => undefined } }],
     });
     return TestBed.createComponent(PlanWizard).componentInstance;
   };

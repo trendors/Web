@@ -16,6 +16,7 @@
   </label>
   </div>
 
+  @if (legacyOn()) {
   <div class="ui-tabs" role="tablist" aria-label="Post type">
     <button
       type="button"
@@ -41,6 +42,7 @@
       <span class="tab-soon">Coming soon</span>
     </button>
   </div>
+  }
   @if (activePostTab === 'open') {
     <p class="tab-hint">Share a brand's post on X and get paid for every share that stays up.</p>
   }

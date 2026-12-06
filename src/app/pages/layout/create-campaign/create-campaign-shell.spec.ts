@@ -1,3 +1,5 @@
+import { provideTestSettings } from '../../../core/testing/settings';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -15,6 +17,7 @@ describe('CreateCampaignShell', () => {
     await TestBed.configureTestingModule({
       imports: [CreateCampaignShell],
       providers: [
+        provideTestSettings(),
         provideRouter([
           {
             path: 'home/create-campaign',
@@ -28,7 +31,16 @@ describe('CreateCampaignShell', () => {
         ]),
       ],
     }).compileComponents();
+    // These tests cover the tabs as shown when an admin has Share & earn switched on.
+    (TestBed.inject(PlatformSettingsService) as any)._values.update((v: any) => ({ ...v, legacy_campaigns_enabled: true }));
     harness = await RouterTestingHarness.create();
+  });
+
+  it('shows no tabs at all while Share & earn is switched off (the default): only packages', async () => {
+    (TestBed.inject(PlatformSettingsService) as any)._values.update((v: any) => ({ ...v, legacy_campaigns_enabled: false }));
+    await harness.navigateByUrl('/home/create-campaign/package');
+    expect(tabs()).toEqual([]);
+    expect(el().querySelector('.kinds__tabs')).toBeNull();
   });
 
   const el = () => harness.routeNativeElement as HTMLElement;

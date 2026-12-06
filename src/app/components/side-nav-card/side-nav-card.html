@@ -38,11 +38,13 @@
           <span class="badge" [attr.aria-label]="pendingInvites() + ' requests to answer'">{{ pendingInvites() }}</span>
         }
       </a>
-      <a routerLink="/home/shares" routerLinkActive="active" class="nav-item">
-        <span class="icon">📊</span>
-        <span class="nav-label">My shares</span>
-        <span class="soon">Coming soon</span>
-      </a>
+      @if (legacyOn()) {
+        <a routerLink="/home/shares" routerLinkActive="active" class="nav-item">
+          <span class="icon">📊</span>
+          <span class="nav-label">My shares</span>
+          <span class="soon">Coming soon</span>
+        </a>
+      }
       <a routerLink="/home/transactions" routerLinkActive="active" class="nav-item">
         <span class="icon">💳</span>
         <span class="nav-label">Transactions</span>

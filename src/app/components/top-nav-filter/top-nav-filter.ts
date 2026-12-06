@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { Component, DestroyRef, HostListener, inject, Input, Renderer2, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +25,7 @@ export class TopNavFilter {
   balance = signal('₦0');
   /** Number badge shown on the menu button and next to "Invites and applications". 0 hides both. */
   pendingCount = inject(PendingInvitesService).count;
+  legacyOn = inject(PlatformSettingsService).legacyOn;
 
   private renderer = inject(Renderer2);
   private store = inject(Store);

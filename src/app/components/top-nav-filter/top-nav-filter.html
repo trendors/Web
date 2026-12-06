@@ -93,10 +93,12 @@
           <span class="drawer__count">{{ pendingCount() }}</span>
         }
       </a>
-      <a class="drawer__item" routerLink="/home/shares" routerLinkActive="active" (click)="closeDrawer()">
-        <i class="ti ti-chart-bar" aria-hidden="true"></i>My shares
-        <span class="drawer__soon">Coming soon</span>
-      </a>
+      @if (legacyOn()) {
+        <a class="drawer__item" routerLink="/home/shares" routerLinkActive="active" (click)="closeDrawer()">
+          <i class="ti ti-chart-bar" aria-hidden="true"></i>My shares
+          <span class="drawer__soon">Coming soon</span>
+        </a>
+      }
     }
 
     <p class="drawer__label">Account</p>

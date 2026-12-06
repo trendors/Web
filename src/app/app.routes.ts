@@ -1,5 +1,11 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { authGuard } from './core/guard/auth-guard';
+import { PlatformSettingsService } from './core/services/settings/platform-settings.service';
+
+/** Share & earn and the older campaign pages are switched off unless an admin turns them on: send people to packages. */
+const legacyOnly = (fallback: string): CanActivateFn => () =>
+  inject(PlatformSettingsService).legacyOn() || inject(Router).parseUrl(fallback);
 import { Onboarding } from './components/onboarding/onboarding';
 
 export const routes: Routes = [
@@ -27,6 +33,7 @@ export const routes: Routes = [
       },
       {
         path: 'shares',
+        canActivate: [legacyOnly('/home')],
         loadComponent: () => import('./pages/layout/shares/shares').then((m) => m.SharesDashboard),
       },
       { path: 'niches', redirectTo: 'profile?tab=niches', pathMatch: 'full' },
@@ -65,6 +72,7 @@ export const routes: Routes = [
           },
           {
             path: 'share',
+            canActivate: [legacyOnly('/home/create-campaign/package')],
             loadComponent: () => import('./pages/layout/create-campaign/create-campaign').then((m) => m.CreateCampaign),
           },
         ],
@@ -119,6 +127,7 @@ export const routes: Routes = [
       },
       {
         path:'negotiations',
+        canActivate: [legacyOnly('/home')],
         loadComponent: () => import('./components/negotiation/negotiation').then((m) => m.Negotiation),
       }
     ],
