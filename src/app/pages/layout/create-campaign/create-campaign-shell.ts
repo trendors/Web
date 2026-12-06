@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 /**
@@ -10,12 +11,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="kinds">
-      <nav class="kinds__tabs" aria-label="Kind of campaign">
-        <a routerLink="package" routerLinkActive="is-on" ariaCurrentWhenActive="page" class="kinds__tab">Package</a>
-        <a routerLink="share" routerLinkActive="is-on" ariaCurrentWhenActive="page" class="kinds__tab">
-          Share <span class="kinds__soon">Coming soon</span>
-        </a>
-      </nav>
+      @if (legacyOn()) {
+        <nav class="kinds__tabs" aria-label="Kind of campaign">
+          <a routerLink="package" routerLinkActive="is-on" ariaCurrentWhenActive="page" class="kinds__tab">Package</a>
+          <a routerLink="share" routerLinkActive="is-on" ariaCurrentWhenActive="page" class="kinds__tab">
+            Share <span class="kinds__soon">Coming soon</span>
+          </a>
+        </nav>
+      }
       <router-outlet />
     </div>
   `,
@@ -28,4 +31,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     .kinds__soon { padding: 1px 8px; border-radius: 99px; font-size: var(--fs-caption); font-weight: 600; background: var(--warning-soft); color: var(--warning); }
   `],
 })
-export class CreateCampaignShell {}
+export class CreateCampaignShell {
+  /** Only package campaigns are offered unless an admin turns Share & earn back on. */
+  legacyOn = inject(PlatformSettingsService).legacyOn;
+}

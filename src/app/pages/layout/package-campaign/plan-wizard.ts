@@ -283,6 +283,8 @@ export class PlanWizard implements OnInit {
   /** The creator money a priced package holds: every place it pays for at the most a creator can earn. */
   packageCreatorTotal(p: PackageInfo) { return this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
   /** The service fee on top, worked out as the server does (creator money × fee %, to the kobo). */
+  /** The service fee rate as shown to brands (e.g. 12.4). */
+  feePct() { return Number(this.platform.platformFeePct()) || 0; }
   packageFee(p: PackageInfo) { return Math.round(this.packageCreatorTotal(p) * (Number(this.platform.platformFeePct()) || 0)) / 100; }
   /** What the brand pays for a package, fee included, e.g. "₦66,000". */
   packagePrice(p: PackageInfo) { return naira(this.packageCreatorTotal(p) + this.packageFee(p)); }

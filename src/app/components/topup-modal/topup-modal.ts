@@ -29,6 +29,7 @@ import { UtilityService } from '../../core/api';
 import { ToastService } from '../toast/toast.service';
 
 import { openCardPayment } from '../../core/utils/card-payment';
+import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
 
 @Component({
   selector: 'app-topup-modal',
@@ -63,6 +64,12 @@ export class TopupModalComponent implements OnInit {
   private store = inject(Store);
   private utilityApi = inject(UtilityService);
   private toast = inject(ToastService);
+  private platformSettings = inject(PlatformSettingsService);
+
+  /** The smallest top-up (admin setting; the server enforces it too). */
+  get minTopup(): number { return this.platformSettings.minTopup(); }
+  /** A campaign shortfall below the minimum is topped up to the minimum; the extra stays in the wallet. */
+  get raisedToMinimum(): boolean { return this.fixedAmount && this.amount !== undefined && this.amount !== null && this.amount < this.minTopup; }
 
   user?: User
 
@@ -110,8 +117,8 @@ export class TopupModalComponent implements OnInit {
       return;
     }
 
-    if (this.amount < 100) {
-      this.errorMsg.set('Minimum top-up is ₦100.');
+    if (this.amount < this.minTopup && !this.fixedAmount) {
+      this.errorMsg.set(`Minimum top-up is ₦${this.minTopup.toLocaleString('en-NG')}.`);
       return;
     }
 
@@ -136,7 +143,7 @@ export class TopupModalComponent implements OnInit {
   get finalAmount(): number {
 
     if (this.fixedAmount && this.amount !== undefined) {
-      return this.amount;
+      return Math.max(this.amount, this.minTopup);
     }
 
     return this.selectedPreset() ??
@@ -144,7 +151,7 @@ export class TopupModalComponent implements OnInit {
   }
 
   get isValid(): boolean {
-    return this.finalAmount >= 100;
+    return this.finalAmount >= this.minTopup;
   }
 
   selectPreset(amount: number): void {
@@ -184,7 +191,7 @@ export class TopupModalComponent implements OnInit {
     if (!this.isValid) {
 
       this.errorMsg.set(
-        'Minimum top-up is ₦100.'
+        `Minimum top-up is ₦${this.minTopup.toLocaleString('en-NG')}.`
       );
 
       return;

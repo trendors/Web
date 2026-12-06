@@ -11,6 +11,13 @@ export interface PlatformSettings {
   share_hold_hours: number;
   tier_prices: Record<string, number>;
   invite_expiry_days: number;
+  min_topup: number;
+  min_withdrawal: number;
+  max_withdrawal: number;
+  daily_withdrawal_limit: number;
+  new_account_days: number;
+  new_account_daily_withdrawal_limit: number;
+  legacy_campaigns_enabled: boolean;
 }
 
 /** Shown until the server answers (and if it never does), so screens never wait on this. */
@@ -23,6 +30,14 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   share_hold_hours: 24,
   tier_prices: { Nano: 8000, Micro: 18000, Mid: 40000, Macro: 90000 },
   invite_expiry_days: 7,
+  min_topup: 1000,
+  min_withdrawal: 3000,
+  max_withdrawal: 500_000,
+  daily_withdrawal_limit: 1_000_000,
+  new_account_days: 30,
+  new_account_daily_withdrawal_limit: 100_000,
+  // Share & earn and older campaigns are off unless an admin turns them on.
+  legacy_campaigns_enabled: false,
 };
 
 /**
@@ -44,6 +59,11 @@ export class PlatformSettingsService {
   readonly tierPrices = computed(() => this._values().tier_prices);
   readonly inviteExpiryDays = computed(() => this._values().invite_expiry_days);
   readonly platformFeePct = computed(() => this._values().platform_fee_pct);
+  /** Share & earn and the older campaign flow (admin setting). Off by default: only package campaigns are offered. */
+  readonly legacyOn = computed(() => this._values().legacy_campaigns_enabled === true);
+  readonly minTopup = computed(() => Number(this._values().min_topup) || 0);
+  readonly minWithdrawal = computed(() => Number(this._values().min_withdrawal) || 0);
+  readonly maxWithdrawal = computed(() => Number(this._values().max_withdrawal) || 0);
 
   constructor() {
     this.refresh();

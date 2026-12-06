@@ -25,13 +25,21 @@
     @if (step() === 0) {
       <section class="card">
         <h2>Choose a package</h2>
+        <ul class="promise">
+          <li><i class="ti ti-shield-check" aria-hidden="true"></i> Your money is held safely. Creators are paid only for work you approve and that is checked as posted.</li>
+          <li><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Money you don't use comes back to you when the campaign closes.</li>
+          <li><i class="ti ti-target-arrow" aria-hidden="true"></i> Bonuses are paid only when a post reaches its target.</li>
+          <li><i class="ti ti-heart-handshake" aria-hidden="true"></i> Creators keep 100% of their fee. Trendors' service fee is added on top, never taken from their pay.</li>
+        </ul>
         <p class="note">Ranges and follower bands are guidelines, not a promise of who will take part or what results you will get.</p>
         <div class="pkgs">
           @for (p of packages(); track p.id) {
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
               <span class="rng">{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
-              @if (perCreator(p) && packageFee(p) > 0) { <small class="fee">Includes {{ naira(packageFee(p)) }} service fee</small> }
+              @if (perCreator(p) && packageFee(p) > 0) {
+                <small class="fee breakdown">{{ naira(packageCreatorTotal(p)) }} for creators + {{ naira(packageFee(p)) }} service fee ({{ feePct() }}%)</small>
+              }
               @if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
@@ -252,6 +260,7 @@
             @for (o of s.charges.other; track o.label) { <div><span>{{ o.label }}</span><span>{{ naira(o.amount) }}</span></div> }
             <div class="total"><span>Total payable</span><span>{{ naira(s.totalPayable) }}</span></div>
           </div>
+          <p class="note"><i class="ti ti-heart-handshake" aria-hidden="true"></i> Creators keep 100% of their fee: the service fee is added on top, never taken from their pay. Your money is held safely and creators are paid only for approved, checked work.</p>
           <p class="hint">Unspent reward and bonus money, and any service fee not earned, is returned to you when the campaign closes. {{ s.note }}</p>
         </section>
 

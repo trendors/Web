@@ -186,3 +186,10 @@ textarea { resize: vertical; min-height: 84px; }
 
 /* A fix for a check that failed only because part of the profile is empty. */
 .check__fix { margin-left: 8px; font-size: 0.85em; white-space: nowrap; }
+
+/* What a brand gets, above the packages. */
+.promise { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 6px; border-radius: 10px; background: var(--success-soft);
+  li { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-secondary); color: var(--text); line-height: 1.45; }
+  i { color: var(--success); font-size: 18px; line-height: 1.2; flex: none; }
+}
+.pkg .breakdown { color: var(--text2); }

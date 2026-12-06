@@ -1,3 +1,5 @@
+import { provideTestSettings } from '../../core/testing/settings';
+import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
 import { provideAppMockStore } from '../../core/testing/mock-store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -20,6 +22,7 @@ describe('TopNavFilter', () => {
     await TestBed.configureTestingModule({
       imports: [TopNavFilter],
       providers: [
+        provideTestSettings(),
         provideRouter([]),
         provideAppMockStore(),
         { provide: WalletService, useValue: { walletControllerGetUserWallet: () => of({ data: { balance: 0 } }) } },
@@ -66,7 +69,8 @@ describe('TopNavFilter', () => {
   it('should show creative destinations for influencer profiles', async () => {
     const hrefs = await setup(creativeUser);
     expect(hrefs).toContain('/home');
-    expect(hrefs).toContain('/home/shares');
+    // Share & earn is switched off by default, so "My shares" is not offered.
+    expect(hrefs).not.toContain('/home/shares');
     expect(hrefs).toContain('/home/transactions');
     expect(hrefs).toContain('/home/opportunities?tab=discover');
     expect(hrefs).toContain('/home/opportunities?tab=mine');

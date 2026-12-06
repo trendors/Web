@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -28,6 +29,7 @@ export class SideNavCard implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   pendingInvites = inject(PendingInvitesService).count;
+  legacyOn = inject(PlatformSettingsService).legacyOn;
 
   /** Find campaigns and My work are one page; the tab in the link says which one is open. */
   private readonly url = toSignal(

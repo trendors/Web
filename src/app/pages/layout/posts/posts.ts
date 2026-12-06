@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { AsyncPipe, SlicePipe } from '@angular/common';
 import {
@@ -57,6 +58,8 @@ export class Posts implements OnInit, OnDestroy {
   private router = inject(Router);
   private bottomSheet = inject(MatBottomSheet);
   private socketService = inject(SocketService);
+  /** Share & earn is hidden unless an admin turns it back on; then the feed shows only campaigns. */
+  legacyOn = inject(PlatformSettingsService).legacyOn;
   private campaignInfluencerApi = inject(CampaignInfluencerService);
   private toast = inject(ToastService);
   private packageApi = inject(PackageCampaignService);

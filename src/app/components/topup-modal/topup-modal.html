@@ -45,7 +45,7 @@
         inputmode="numeric"
         enterkeyhint="done"
         placeholder="0"
-        min="100"
+        [min]="minTopup"
       />
     </div>
     @if (errorMsg()) {
@@ -53,6 +53,9 @@
     }
   </div>
 
+  @if (raisedToMinimum) {
+    <p class="ui-hint">The smallest top-up is ₦{{ minTopup | number }}. The extra stays in your wallet for your next campaign.</p>
+  }
   @if (finalAmount > 0) {
     <div class="summary-row">
       <span>You're topping up</span>

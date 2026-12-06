@@ -9,6 +9,7 @@ import { ActiveProfileService, ProfileType } from '../../../core/services/active
 
 import { Profile } from './profile';
 import { WalletService } from '../../../core/services/wallet/wallet.service';
+import { ToastService } from '../../../components/toast/toast.service';
 import { selectCurrentUser } from '../../../store/auth/sharedState/auth.selector';
 
 const user = (over: Record<string, unknown> = {}) => ({ id: 25, trendors_id: 'TR-25', email: 'ada@mail.com', user_name: 'ada', ...over });
@@ -213,10 +214,10 @@ describe('Profile: the wallet tab', () => {
       withdrawBtn().click();
       fixture.detectChanges();
       expect(text()).toContain('Sent to United Bank For Africa ••••••6952 (Sunday Sayil).');
-      component.withdrawCtrl.setValue(2000);
+      component.withdrawCtrl.setValue(3000);
       submit().click();
       fixture.detectChanges();
-      expect(wallet.withdraw).toHaveBeenCalledWith('TR-25', 2000);
+      expect(wallet.withdraw).toHaveBeenCalledWith('TR-25', 3000);
       expect((fixture.nativeElement as HTMLElement).querySelector('.withdraw-form')).toBeNull();
     });
 
@@ -245,14 +246,14 @@ describe('Profile: the wallet tab', () => {
     });
 
     it('refuses more than the balance without asking the server', async () => {
-      await openWithBalance(1000);
+      await openWithBalance(4000);
       withdrawBtn().click();
       fixture.detectChanges();
-      component.withdrawCtrl.setValue(1500);
+      component.withdrawCtrl.setValue(4500);
       submit().click();
       fixture.detectChanges();
       expect(wallet.withdraw).not.toHaveBeenCalled();
-      expect(text()).toContain('You can withdraw up to ₦1,000: only money earned from campaigns can be withdrawn, in whole naira.');
+      expect(text()).toContain('You can withdraw up to ₦4,000: only money earned from campaigns can be withdrawn, in whole naira.');
     });
 
     it('offers only the earned part of the balance, and says why', async () => {
@@ -268,6 +269,47 @@ describe('Profile: the wallet tab', () => {
       expect(wallet.withdraw).not.toHaveBeenCalled();
     });
 
+    it('refuses less than the smallest withdrawal (₦3,000) without asking the server', async () => {
+      await openWithBalance(5000);
+      withdrawBtn().click();
+      fixture.detectChanges();
+      component.withdrawCtrl.setValue(2999);
+      submit().click();
+      fixture.detectChanges();
+      expect(wallet.withdraw).not.toHaveBeenCalled();
+      expect(text()).toContain('The smallest withdrawal is ₦3,000.');
+    });
+
+    it('cannot withdraw below the minimum, and says when it can', async () => {
+      await openWithBalance(2500);
+      expect(withdrawBtn().disabled).toBe(true);
+      expect(text()).toContain('You can withdraw once you have ₦3,000 or more to withdraw.');
+    });
+
+    it('tells the creator a queued withdrawal is confirmed and coming', async () => {
+      wallet.withdraw.mockReturnValue(of({ error: false, status: 'queued', message: 'queued' }));
+      await openWithBalance(10000);
+      const toast = { show: vi.spyOn(TestBed.inject(ToastService), 'show') };
+      withdrawBtn().click();
+      fixture.detectChanges();
+      component.withdrawCtrl.setValue(5000);
+      submit().click();
+      fixture.detectChanges();
+      expect(toast.show).toHaveBeenCalledWith('Your ₦5,000 withdrawal is confirmed. It will reach your bank within 1 to 2 working days.', 'success', 8000);
+    });
+
+    it('tells the creator when a large withdrawal is being reviewed', async () => {
+      wallet.withdraw.mockReturnValue(of({ error: false, status: 'awaiting_approval', message: 'held' }));
+      await openWithBalance(300000);
+      withdrawBtn().click();
+      fixture.detectChanges();
+      component.withdrawCtrl.setValue(250000);
+      submit().click();
+      fixture.detectChanges();
+      expect(wallet.withdraw).toHaveBeenCalledWith('TR-25', 250000);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.withdraw-form')).toBeNull();
+    });
+
     it('cannot withdraw when nothing was earned', async () => {
       await openWithBalance(10000, undefined, 0);
       expect(withdrawBtn().disabled).toBe(true);
@@ -278,7 +320,7 @@ describe('Profile: the wallet tab', () => {
       await openWithBalance(5000);
       withdrawBtn().click();
       fixture.detectChanges();
-      component.withdrawCtrl.setValue(100);
+      component.withdrawCtrl.setValue(3000);
       submit().click();
       fixture.detectChanges();
       expect(text()).toContain('Withdrawals are locked until tomorrow.');

@@ -1,3 +1,5 @@
+import { provideTestSettings } from '../../../core/testing/settings';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { provideAppMockStore } from '../../../core/testing/mock-store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -49,6 +51,7 @@ describe('Posts', () => {
     await TestBed.configureTestingModule({
       imports: [Posts],
       providers: [
+        provideTestSettings(),
         provideRouter([]),
         provideAppMockStore({
           selectors: [
@@ -225,6 +228,17 @@ describe('Posts', () => {
     const tabs = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ui-tab')) as HTMLElement[];
     const clean = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
+    it('is not shown while Share & earn is switched off (the default): the feed shows only campaigns', () => {
+      expect(tabs()).toEqual([]);
+      expect(component.activePostTab).toBe('application');
+    });
+
+    describe('when an admin switches Share & earn on', () => {
+      beforeEach(() => {
+        (TestBed.inject(PlatformSettingsService) as any)._values.update((v: any) => ({ ...v, legacy_campaigns_enabled: true }));
+        fixture.detectChanges();
+      });
+
     it('comes second, tagged Coming soon, after Campaigns', () => {
       expect(tabs().map((t) => clean(t))).toEqual(['Campaigns', 'Share & earn Coming soon']);
       expect(tabs()[0].querySelector('.tab-soon')).toBeNull();
@@ -255,6 +269,7 @@ describe('Posts', () => {
       fixture.detectChanges();
       expect(empty()).toContain('No campaigns to share yet');
       expect(empty()).toContain('When brands launch share campaigns, they will show up here.');
+    });
     });
   });
 

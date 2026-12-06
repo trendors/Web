@@ -24,12 +24,15 @@
           <p class="ui-hint">₦{{ withdrawable() | number: '1.0-2' }} can be withdrawn. Only money earned from campaigns can be withdrawn.</p>
         }
         <div class="balance-actions">
-          <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || withdrawableNaira() < 1 || showWithdraw()">
+          <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || withdrawableNaira() < (minWithdrawal() || 1) || showWithdraw()">
             <i class="ti ti-arrow-up-right" aria-hidden="true"></i> Withdraw
           </button>
         </div>
         @if (!loadingBank() && !savedBank()) {
           <p class="ui-hint">Add a withdrawal account below to withdraw your earnings.</p>
+        }
+        @if (savedBank() && minWithdrawal() > 0 && withdrawableNaira() < minWithdrawal()) {
+          <p class="ui-hint">You can withdraw once you have ₦{{ minWithdrawal() | number }} or more to withdraw.</p>
         }
       } @else {
         <div class="balance-actions">
@@ -44,10 +47,11 @@
         <form class="withdraw-form" [formGroup]="withdrawForm" (ngSubmit)="withdraw()" novalidate>
           <label class="ui-label" for="withdraw-amount">Amount to withdraw</label>
           <div class="withdraw-row">
-            <input id="withdraw-amount" class="ui-input tabular" type="number" inputmode="numeric" min="1" step="1" [max]="withdrawableNaira()"
+            <input id="withdraw-amount" class="ui-input tabular" type="number" inputmode="numeric" [min]="minWithdrawal() || 1" step="1" [max]="withdrawableNaira()"
                    placeholder="0" formControlName="amount" />
             <button class="ui-btn ghost sm" type="button" (click)="withdrawAll()">All</button>
           </div>
+          <p class="ui-hint">From ₦{{ minWithdrawal() | number }}@if (maxWithdrawal() > 0) { to ₦{{ maxWithdrawal() | number }} }, in whole naira. Large withdrawals are reviewed before they are sent.</p>
           <p class="ui-hint">Sent to {{ savedBank()!.bankName }} {{ maskAccount(savedBank()!.accountNumber) }} ({{ savedBank()!.accountName }}).</p>
           @if (withdrawError()) {
             <p class="ui-alert" role="alert">{{ withdrawError() }}</p>
