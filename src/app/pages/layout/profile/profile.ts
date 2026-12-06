@@ -34,6 +34,7 @@ import { ActivatedRoute } from '@angular/router';
 import { UpdateUserDto, User } from '../../../core/api';
 import { WalletService as WalletApiService } from '../../../core/api';
 import { userFirstName, userLastName } from '../../../core/utils/user-display';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 
 @Component({
   selector: 'app-profile',
@@ -45,6 +46,10 @@ export class Profile implements OnInit {
   private fb = inject(FormBuilder);
   private store = inject(Store);
   private walletService = inject(WalletService);
+  private platformSettings = inject(PlatformSettingsService);
+  /** Admin limits, shown on the form; the server enforces them (and the daily limits) itself. */
+  readonly minWithdrawal = this.platformSettings.minWithdrawal;
+  readonly maxWithdrawal = this.platformSettings.maxWithdrawal;
   private walletApi = inject(WalletApiService);
   private toast = inject(ToastService);
   private actions$ = inject(Actions);
@@ -315,7 +320,8 @@ export class Profile implements OnInit {
   }
 
   withdrawAll(): void {
-    this.withdrawCtrl.setValue(this.withdrawableNaira());
+    const max = this.maxWithdrawal();
+    this.withdrawCtrl.setValue(max > 0 ? Math.min(this.withdrawableNaira(), Math.floor(max)) : this.withdrawableNaira());
   }
 
   /** Send the amount to the saved bank account; the server checks the balance and refunds a failed transfer. */
@@ -325,6 +331,10 @@ export class Profile implements OnInit {
     if (!id || this.withdrawing()) return;
     if (!Number.isFinite(amount) || amount <= 0) return this.withdrawError.set('Enter an amount to withdraw.');
     if (!Number.isInteger(amount)) return this.withdrawError.set('Enter a whole naira amount, without kobo. Any kobo stays in your wallet.');
+    const min = this.minWithdrawal();
+    const max = this.maxWithdrawal();
+    if (min > 0 && amount < min) return this.withdrawError.set(`The smallest withdrawal is ₦${min.toLocaleString('en-NG')}.`);
+    if (max > 0 && amount > max) return this.withdrawError.set(`The largest single withdrawal is ₦${max.toLocaleString('en-NG')}.`);
     if (amount > this.withdrawableNaira()) return this.withdrawError.set(`You can withdraw up to ₦${this.withdrawableNaira().toLocaleString('en-NG')}: only money earned from campaigns can be withdrawn, in whole naira.`);
     this.withdrawError.set(null);
     this.withdrawing.set(true);
@@ -332,8 +342,14 @@ export class Profile implements OnInit {
       .withdraw(String(id), amount)
       .pipe(finalize(() => this.withdrawing.set(false)))
       .subscribe({
-        next: () => {
-          this.toast.show(`₦${amount.toLocaleString('en-NG')} is on its way to your bank account.`, 'success', 5000);
+        next: (res: any) => {
+          const held = (res?.status ?? res?.data?.status) === 'awaiting_approval';
+          this.toast.show(
+            held
+              ? `Your ₦${amount.toLocaleString('en-NG')} withdrawal is being reviewed and will be sent once approved, usually within one working day.`
+              : `₦${amount.toLocaleString('en-NG')} is on its way to your bank account.`,
+            'success', held ? 8000 : 5000,
+          );
           this.showWithdraw.set(false);
           this.wallet$ = this.buildWallet$();
         },

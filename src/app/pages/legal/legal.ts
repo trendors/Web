@@ -16,7 +16,7 @@ const NAMES: Record<LegalDoc, string> = { terms: 'Terms of Service', privacy: 'P
 })
 export class Legal {
   readonly doc: LegalDoc = ((d) => (d in NAMES ? d : 'terms'))(inject(ActivatedRoute).snapshot.data['doc']) as LegalDoc;
-  readonly updated = '3 December 2026';
+  readonly updated = '6 December 2026';
   readonly email = 'info@trendors.app';
 
   constructor() {
