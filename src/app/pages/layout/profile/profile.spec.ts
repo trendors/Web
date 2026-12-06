@@ -9,6 +9,7 @@ import { ActiveProfileService, ProfileType } from '../../../core/services/active
 
 import { Profile } from './profile';
 import { WalletService } from '../../../core/services/wallet/wallet.service';
+import { ToastService } from '../../../components/toast/toast.service';
 import { selectCurrentUser } from '../../../store/auth/sharedState/auth.selector';
 
 const user = (over: Record<string, unknown> = {}) => ({ id: 25, trendors_id: 'TR-25', email: 'ada@mail.com', user_name: 'ada', ...over });
@@ -283,6 +284,18 @@ describe('Profile: the wallet tab', () => {
       await openWithBalance(2500);
       expect(withdrawBtn().disabled).toBe(true);
       expect(text()).toContain('You can withdraw once you have ₦3,000 or more to withdraw.');
+    });
+
+    it('tells the creator a queued withdrawal is confirmed and coming', async () => {
+      wallet.withdraw.mockReturnValue(of({ error: false, status: 'queued', message: 'queued' }));
+      await openWithBalance(10000);
+      const toast = { show: vi.spyOn(TestBed.inject(ToastService), 'show') };
+      withdrawBtn().click();
+      fixture.detectChanges();
+      component.withdrawCtrl.setValue(5000);
+      submit().click();
+      fixture.detectChanges();
+      expect(toast.show).toHaveBeenCalledWith('Your ₦5,000 withdrawal is confirmed. It will reach your bank within 1 to 2 working days.', 'success', 8000);
     });
 
     it('tells the creator when a large withdrawal is being reviewed', async () => {

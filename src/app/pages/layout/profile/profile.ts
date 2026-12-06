@@ -341,13 +341,13 @@ export class Profile implements OnInit {
       .pipe(finalize(() => this.withdrawing.set(false)))
       .subscribe({
         next: (res: any) => {
-          const held = (res?.status ?? res?.data?.status) === 'awaiting_approval';
-          this.toast.show(
-            held
-              ? `Your ₦${amount.toLocaleString('en-NG')} withdrawal is being reviewed and will be sent once approved, usually within one working day.`
-              : `₦${amount.toLocaleString('en-NG')} is on its way to your bank account.`,
-            'success', held ? 8000 : 5000,
-          );
+          const status = res?.status ?? res?.data?.status;
+          const naira = `₦${amount.toLocaleString('en-NG')}`;
+          const message =
+            status === 'awaiting_approval' ? `Your ${naira} withdrawal is being reviewed and will be sent once approved, usually within one working day.`
+            : status === 'queued' ? `Your ${naira} withdrawal is confirmed. It will reach your bank within 1 to 2 working days.`
+            : `${naira} is on its way to your bank account.`;
+          this.toast.show(message, 'success', status === 'awaiting_approval' || status === 'queued' ? 8000 : 5000);
           this.showWithdraw.set(false);
           this.wallet$ = this.buildWallet$();
         },
