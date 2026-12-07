@@ -14,7 +14,9 @@ export const routes: Routes = [
   //   redirectTo: 'login',
   //   pathMatch: 'full',
   // },
-    { path: '', component: Onboarding },
+    { path: '', loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing) },
+    // Sign-up: asks brand or creator, then the details. The home page's buttons say which (?as=brand|creator).
+    { path: 'signup', component: Onboarding },
 
   {
     path: 'home',
@@ -134,9 +136,9 @@ export const routes: Routes = [
   },
 
   {
-    // One front door: the onboarding asks brand or creator first. `signup=1` lets an extra account be made on this browser.
+    // Old sign-up address.
     path: 'register',
-    redirectTo: '/?signup=1',
+    redirectTo: '/signup',
     pathMatch: 'full',
   },
   {

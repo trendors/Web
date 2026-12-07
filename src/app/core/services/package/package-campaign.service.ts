@@ -99,6 +99,8 @@ export class PackageCampaignService {
   invite(campaignId: number, userId: number) { return this.post<unknown>('/collaboration/invite', { campaignId, userId }); }
   select(id: number) { return this.post<unknown>(`/collaboration/${id}/select`, {}); }
   notSelected(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/not-selected`, { reason }); }
+  /** Ask Trendors for a different creator (before any draft; limited per place). */
+  swap(id: number) { return this.post<{ swapped: boolean; remaining: number }>(`/collaboration/${id}/swap`); }
   cancelOffer(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/cancel-offer`, { reason }); }
 
   /* ------------------------------------------------------- creator: offers */
@@ -114,6 +116,8 @@ export class PackageCampaignService {
   /* ------------------------------------------------- shared: work and money */
 
   terms(id: number) { return this.get<{ version: number; terms: OfferTerms; accepted_at?: string }[]>(`/collaboration/${id}/terms`); }
+  /** After editing the caption: check it again for the brand's handle and hashtags. */
+  recheckCaption(itemId: number) { return this.post<{ missing: string[] }>(`/content/${itemId}/recheck-caption`); }
   content(id: number) { return this.get<ContentItem[]>(`/collaboration/${id}/content`); }
   contentHistory(itemId: number) { return this.get<WorkflowEvent[]>(`/content/${itemId}/history`); }
   rewards(id: number) { return this.get<RewardsView>(`/collaboration/${id}/rewards`); }

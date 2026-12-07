@@ -44,12 +44,31 @@ export interface BonusRule { metric: string; threshold: number; split: string }
 export interface Deliverable { content_type: string; platform: string; quantity: number; rate_per_post: number }
 
 /** What the wizard edits and sends to POST/PATCH /campaign-plan. */
+/** The creative brief creators get (part of every offer). */
+export interface CampaignBrief {
+  description: string | null;
+  /** Platform → the brand's handle there, e.g. { instagram: '@kicksco' }. */
+  handles: Record<string, string>;
+  hashtags: string[];
+  link: string | null;
+  promo_code: string | null;
+  dos: string | null;
+  donts: string | null;
+  notes: string | null;
+}
+
+/** What the brand types for the brief beyond the description (sent as brief_details). */
+export interface BriefDetailsForm { handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string }
+
 export interface PlanForm {
   name: string;
   product: string;
   description: string;
   objectives: string;
   usage_rights: string;
+  hash_tags: string[];
+  link: string;
+  brief_details: BriefDetailsForm;
   platforms: string[];
   niches: string[];
   creator_countries?: string[];
@@ -86,6 +105,7 @@ export interface PlanSummary {
   objectives: string | null;
   usageRights: string | null;
   brief: string | null;
+  briefDetails?: CampaignBrief;
   rewards: { milestones: Milestone[]; campaignBonusRule: BonusRule | null };
   filters: { niches: string[]; platforms: string[]; creatorCountries: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null };
   deliverables: Deliverable[];
@@ -110,6 +130,8 @@ export interface Transition { id: number; from_state: string; to_state: string; 
 
 export interface OfferTerms {
   lines: Deliverable[];
+  /** The brand's brief as it stood when the offer was made (absent on older offers). */
+  brief?: CampaignBrief;
   /** Package campaigns: the one post may go on any of these platforms (e.g. "x", "instagram"). */
   platforms?: string[];
   base_fee_total: number;
@@ -152,7 +174,7 @@ export interface TermsSummary {
 }
 /** What a campaign asks of creators; the package's follower floor is already included. */
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
-export interface DiscoverRow { terms?: TermsSummary; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
+export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
 export interface Discover { eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number }
 /** A connected social account: where, which handle, and how many follow it. */
 /** `updatedAt`: when the follower count was last read from the platform. */
@@ -180,6 +202,8 @@ export interface ContentItem {
   state: ContentState; fee_state: string; revision_count: number; due_at: string | null;
   draft_url: string | null; draft_note: string | null; post_url: string | null;
   approved_at: string | null; verified_at: string | null; window_ends_at: string | null; paid_at: string | null;
+  /** What the post's caption is missing from the brief (brand handle, hashtags), from the last check. */
+  caption_missing?: string[] | null;
 }
 export interface WorkflowEvent { id: number; from_state: string; to_state: string; actor_type: string; reason: string | null; createdAt?: string }
 

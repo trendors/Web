@@ -109,5 +109,17 @@ describe('PlanWizard', () => {
     wizard.form.unclaimed_bonus = 'reopen';
     expect((wizard as any).payload().unclaimed_bonus).toBe('reopen');
   });
-});
 
+  it('sends the brief: hashtags, link, and handles only for the platforms still chosen', () => {
+    const wizard = setup();
+    expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
+    wizard.form.platforms = ['instagram'];
+    wizard.form.link = 'kicksco.ng';
+    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' };
+    wizard.addChip('hash_tags', 'Sneaker Drop');
+    const body: any = (wizard as any).payload();
+    expect(body.hash_tags).toEqual(['#ad', '#SneakerDrop']);
+    expect(body.link).toBe('kicksco.ng');
+    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' });
+  });
+});

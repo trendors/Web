@@ -1,3 +1,4 @@
+import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,11 +20,12 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
 @Component({
   selector: 'app-collaboration-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
   templateUrl: './collaboration-detail.html',
   styleUrl: './package.shared.scss',
 })
 export class CollaborationDetail implements OnInit {
+  readonly hasBrief = hasBrief;
   private readonly api = inject(PackageCampaignService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -105,6 +107,20 @@ export class CollaborationDetail implements OnInit {
         if (row) this.who.set({ name: row.name, state: row.state });
       }
     } catch { /* the header just stays generic */ }
+  }
+
+  /** The creator edited their caption: read the post again for the brand's handle and hashtags. */
+  async recheckCaption(itemId: number) {
+    this.busy.set(`cap${itemId}`);
+    try {
+      const r = await this.api.recheckCaption(itemId);
+      this.toast.show(r.missing.length ? `Still missing ${r.missing.join(' ')}. It can take a minute for an edit to show; try again shortly.` : 'Thanks, your caption has everything from the brief.', r.missing.length ? 'error' : 'success', 5000);
+      await this.reload();
+    } catch (e: any) {
+      this.toast.show(errText(e), 'error', 5000);
+    } finally {
+      this.busy.set(null);
+    }
   }
 
   async act(key: string, fn: () => Promise<unknown>, done: string) {

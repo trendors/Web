@@ -1,3 +1,5 @@
+import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,13 +29,17 @@ const PAGE = 10;
 @Component({
   selector: 'app-opportunities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel],
+  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView],
   templateUrl: './opportunities.html',
   styleUrl: './package.shared.scss',
 })
 export class Opportunities implements OnInit {
+  readonly hasBrief = hasBrief;
   private readonly api = inject(PackageCampaignService);
   private readonly toast = inject(ToastService);
+  private readonly platform = inject(PlatformSettingsService);
+  readonly autoAssign = this.platform.autoAssign;
+  readonly offerHours = this.platform.offerHours;
 
   readonly label = label;
   readonly tone = tone;

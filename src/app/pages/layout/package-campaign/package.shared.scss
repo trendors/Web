@@ -30,6 +30,9 @@ input, select, textarea { width: 100%; box-sizing: border-box; border: 1px solid
   color: var(--text); padding: 10px 12px; font: inherit; font-size: var(--fs-input); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 textarea { resize: vertical; min-height: 84px; }
+textarea.tall { min-height: 140px; }
+.handle { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; margin-top: 8px; }
+@media (max-width: 520px) { .handle { grid-template-columns: 1fr; gap: 4px; } }
 
 .btn { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: var(--fs-secondary);
   font-weight: 600; padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -193,3 +196,10 @@ textarea { resize: vertical; min-height: 84px; }
   i { color: var(--success); font-size: 18px; line-height: 1.2; flex: none; }
 }
 .pkg .breakdown { color: var(--text2); }
+
+/* The brand's brief, folded on cards and offers. */
+.brief-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 8px 0;
+  summary { cursor: pointer; font-weight: 600; font-size: var(--fs-secondary); color: var(--accent-dark); }
+  &[open] summary { margin-bottom: 10px; } }
+
+.caption-missing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }

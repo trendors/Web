@@ -86,14 +86,21 @@
     @if (c.lifecycle !== 'draft' && c.lifecycle !== 'cancelled' && c.lifecycle !== 'under_review' && c.lifecycle !== 'awaiting_payment') {
       <nav class="tabs">
         <button type="button" [class.on]="tab() === 'creators'" (click)="tab.set('creators')">Creators ({{ roster().length }})</button>
-        @if (c.lifecycle === 'active') { <button type="button" [class.on]="tab() === 'find'" (click)="openFind()">Find creators</button> }
+        @if (c.lifecycle === 'active' && !autoAssign()) { <button type="button" [class.on]="tab() === 'find'" (click)="openFind()">Find creators</button> }
         <button type="button" [class.on]="tab() === 'terms'" (click)="tab.set('terms')">Terms</button>
         <button type="button" [class.on]="tab() === 'history'" (click)="tab.set('history')">History</button>
         @if (c.lifecycle === 'completed') { <button type="button" [class.on]="tab() === 'report'" (click)="tab.set('report')">Report</button> }
       </nav>
 
       @if (tab() === 'creators') {
-        @if (applicants().length) {
+        @if (autoAssign() && c.lifecycle === 'active') {
+          <section class="callout" role="status">
+            <strong>Trendors is finding creators for you: {{ working().length }} of {{ c.creators ?? 0 }} places filled.</strong>
+            <span>We offer your campaign to creators who fit it, ranked by their record on Trendors and how their posts perform. Each has {{ offerHours() }} hours to accept, and the first to accept fill the places. You review every draft before anything is posted@if (swapsPerPlace() > 0) {, and you can ask for a different creator before work starts}.</span>
+            @if (applicants().length) { <span>{{ applicants().length }} creator{{ applicants().length === 1 ? '' : 's' }} applied to your campaign, so they are considered first.</span> }
+          </section>
+        }
+        @if (applicants().length && !autoAssign()) {
           <section class="card">
             <h2>Applications ({{ applicants().length }})</h2>
             <p class="note">An application is not a selection. Selecting sends the creator an offer; money is reserved only once they accept.</p>
@@ -125,6 +132,7 @@
         @if (offers().length) {
           <section class="card">
             <h2>Offers sent ({{ offers().length }})</h2>
+            @if (autoAssign()) { <p class="note">Trendors sent these offers. More are sent than there are places, because not everyone accepts; the rest are withdrawn once your campaign is full.</p> }
             <div class="list">
               @for (r of offers(); track r.id) {
                 <div class="item">
@@ -132,7 +140,11 @@
                   <p class="note">Base fee {{ naira(r.offer?.base_fee_total) }} · bonus up to {{ naira(r.offer?.reward_allocation) }}
                     @if (r.offerExpiresAt) { · expires {{ r.offerExpiresAt | date: 'mediumDate' }} }
                     @if (r.outsideFilters) { · <em>outside your filters</em> }</p>
-                  <button class="link" type="button" (click)="cancelOffer(r)" [disabled]="busy() !== null">Withdraw offer</button>
+                  @if (!autoAssign()) {
+                    <button class="link" type="button" (click)="cancelOffer(r)" [disabled]="busy() !== null">Withdraw offer</button>
+                  } @else if (swapsPerPlace() > 0) {
+                    <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for someone else</button>
+                  }
                 </div>
               }
             </div>
@@ -142,7 +154,7 @@
         <section class="card">
           <h2>Working with you ({{ working().length }}{{ c.creators ? ' of ' + c.creators : '' }}{{ c.extraPlaces ? ' + ' + c.extraPlaces + ' extra' : '' }})</h2>
           @if (c.extraPlaces) {
-            <p class="note note--ok">Unearned bonuses have opened {{ c.extraPlaces }} more place{{ c.extraPlaces === 1 ? '' : 's' }}. Select more creators from Find creators.</p>
+            <p class="note note--ok">Unearned bonuses have opened {{ c.extraPlaces }} more place{{ c.extraPlaces === 1 ? '' : 's' }}. @if (autoAssign()) { Trendors will offer them to more creators. } @else { Select more creators from Find creators. }</p>
           }
           @if (c.packageTerms?.bonusDelayHours) {
             <p class="note">Each creator's base fee and any bonus they earned are paid {{ windowText() }} after their post is verified, once it is confirmed still live.</p>
@@ -160,10 +172,15 @@
             @for (r of working(); track r.id) {
               <div class="item">
                 <div class="top"><strong>{{ r.name }}</strong><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
-                <a class="btn btn--sm" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }">Review content &amp; results</a>
+                <div class="btns">
+                  <a class="btn btn--sm" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }">Review content &amp; results</a>
+                  @if (autoAssign() && swapsPerPlace() > 0 && r.state === 'active' && c.lifecycle === 'active') {
+                    <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for a different creator</button>
+                  }
+                </div>
               </div>
             } @empty {
-              <p class="empty">Nobody is working on this yet. Creators can apply, or you can find and invite them.</p>
+              <p class="empty">@if (autoAssign()) { Nobody has accepted yet. Trendors is sending offers to creators who fit your campaign. } @else { Nobody is working on this yet. Creators can apply, or you can find and invite them. }</p>
             }
           </div>
         </section>

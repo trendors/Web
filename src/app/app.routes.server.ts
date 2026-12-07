@@ -12,6 +12,7 @@ export const serverRoutes: ServerRoute[] = [
 
   // Static public pages.
   { path: '', renderMode: RenderMode.Prerender },
+  { path: 'signup', renderMode: RenderMode.Prerender },
   { path: 'login', renderMode: RenderMode.Prerender },
   { path: 'register', renderMode: RenderMode.Prerender },
   { path: 'forgot-password', renderMode: RenderMode.Prerender },

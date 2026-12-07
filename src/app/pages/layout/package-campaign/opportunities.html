@@ -31,6 +31,9 @@
               </div>
               <p class="note">{{ r.product }} · {{ platformsText(r.platforms) }}@if (r.endsAt) { · ends {{ r.endsAt | date: 'mediumDate' }} }</p>
               @if (r.terms) { <app-campaign-terms [terms]="r.terms" /> }
+              @if (hasBrief(r.brief)) {
+                <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" /></details>
+              }
               @if (r.evaluation.eligible) {
                 <p class="hint">Why you fit:</p>
                 <div>@for (c of r.evaluation.checks; track c.key) {
@@ -72,7 +75,7 @@
       @if (offers().length) {
         <section class="card">
           <h2 id="offers">Needs your answer ({{ offers().length }})</h2>
-          <p class="note">Brands invited you. Nothing is fixed until you accept.</p>
+          <p class="note">@if (autoAssign()) { Trendors picked you for these campaigns. Offers go to a few more creators than there are places, so the first to accept get them: answer within {{ offerHours() }} hours. Nothing is fixed until you accept. } @else { Brands invited you. Nothing is fixed until you accept. }</p>
           <div class="list">
             @for (c of offers(); track c.id) {
               <div class="item offer">
@@ -82,6 +85,9 @@
                 </div>
                 @if (c.offer; as o) {
                   <p class="offer__line">{{ offerLine(o) }}@if (o.due_date) { · due {{ o.due_date | date: 'MMM d' }} }</p>
+                  @if (hasBrief(o.brief)) {
+                    <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" /></details>
+                  }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">
                       <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
