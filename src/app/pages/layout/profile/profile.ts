@@ -346,8 +346,10 @@ export class Profile implements OnInit {
           const message =
             status === 'awaiting_approval' ? `Your ${naira} withdrawal is being reviewed and will be sent once approved, usually within one working day.`
             : status === 'queued' ? `Your ${naira} withdrawal is confirmed. It will reach your bank within 1 to 2 working days.`
+            // Sent, but the bank's answer is still coming; if it fails the money comes back automatically.
+            : status === 'pending' ? `Your ${naira} withdrawal is being processed. It usually reaches your bank within a few hours; if it can't be completed, the money comes back to your wallet.`
             : `${naira} is on its way to your bank account.`;
-          this.toast.show(message, 'success', status === 'awaiting_approval' || status === 'queued' ? 8000 : 5000);
+          this.toast.show(message, 'success', status === 'completed' || !status ? 5000 : 8000);
           this.showWithdraw.set(false);
           this.wallet$ = this.buildWallet$();
         },
