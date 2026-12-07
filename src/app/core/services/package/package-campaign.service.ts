@@ -99,6 +99,8 @@ export class PackageCampaignService {
   invite(campaignId: number, userId: number) { return this.post<unknown>('/collaboration/invite', { campaignId, userId }); }
   select(id: number) { return this.post<unknown>(`/collaboration/${id}/select`, {}); }
   notSelected(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/not-selected`, { reason }); }
+  /** Ask Trendors for a different creator (before any draft; limited per place). */
+  swap(id: number) { return this.post<{ swapped: boolean; remaining: number }>(`/collaboration/${id}/swap`); }
   cancelOffer(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/cancel-offer`, { reason }); }
 
   /* ------------------------------------------------------- creator: offers */

@@ -18,6 +18,10 @@ export interface PlatformSettings {
   new_account_days: number;
   new_account_daily_withdrawal_limit: number;
   legacy_campaigns_enabled: boolean;
+  auto_assign_creators: boolean;
+  brand_swaps_per_place: number;
+  auto_offer_hours: number;
+  max_active_campaigns_per_creator: number;
 }
 
 /** Shown until the server answers (and if it never does), so screens never wait on this. */
@@ -38,6 +42,11 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   new_account_daily_withdrawal_limit: 100_000,
   // Share & earn and older campaigns are off unless an admin turns them on.
   legacy_campaigns_enabled: false,
+  // Trendors assigns creators to package campaigns; brands don't search or pick.
+  auto_assign_creators: true,
+  brand_swaps_per_place: 1,
+  auto_offer_hours: 24,
+  max_active_campaigns_per_creator: 2,
 };
 
 /**
@@ -60,6 +69,10 @@ export class PlatformSettingsService {
   readonly inviteExpiryDays = computed(() => this._values().invite_expiry_days);
   readonly platformFeePct = computed(() => this._values().platform_fee_pct);
   /** Share & earn and the older campaign flow (admin setting). Off by default: only package campaigns are offered. */
+  /** Trendors picks creators for package campaigns (admin setting, on by default). */
+  readonly autoAssign = computed(() => this._values().auto_assign_creators !== false);
+  readonly swapsPerPlace = computed(() => Number(this._values().brand_swaps_per_place) || 0);
+  readonly offerHours = computed(() => Number(this._values().auto_offer_hours) || 24);
   readonly legacyOn = computed(() => this._values().legacy_campaigns_enabled === true);
   readonly minTopup = computed(() => Number(this._values().min_topup) || 0);
   readonly minWithdrawal = computed(() => Number(this._values().min_withdrawal) || 0);

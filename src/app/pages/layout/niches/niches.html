@@ -26,6 +26,8 @@
 
     <section class="card">
       <h2>Your niches <small>({{ selected().length }} of {{ maxNiches }})</small></h2>
+      <p class="note">Pick the {{ maxNiches }} topics you post about most. Campaigns are matched on these and on how your posts actually perform, so ticking topics you don't post about won't help.</p>
+      @if (selected().length > maxNiches) { <p class="note note--warn" role="alert">You have {{ selected().length }} niches. Remove some so you have at most {{ maxNiches }}; until then only your first {{ maxNiches }} count.</p> }
       @if (selected().length) {
         <div class="chips">
           @for (n of selected(); track n; let i = $index) {

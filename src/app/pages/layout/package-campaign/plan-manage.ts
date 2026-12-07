@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,11 @@ export class PlanManage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly platform = inject(PlatformSettingsService);
+  /** Trendors assigns creators: no searching or picking; the brand can ask for a different creator. */
+  readonly autoAssign = this.platform.autoAssign;
+  readonly swapsPerPlace = this.platform.swapsPerPlace;
+  readonly offerHours = this.platform.offerHours;
 
   readonly label = label;
   readonly checkMark = checkMark;
@@ -148,6 +154,10 @@ export class PlanManage implements OnInit {
     if ((this.s()?.unclaimedBonus ?? 'return') === mode) return;
     return this.run('unclaimed', () => this.api.setUnclaimedBonus(this.id, mode),
       mode === 'reopen' ? 'Unearned bonuses will open places for more creators.' : 'Unearned bonuses will go back to your wallet.');
+  }
+  swap(r: RosterRow) {
+    if (!confirm(`Ask Trendors for a different creator instead of ${r.name}? This uses one of your swaps, and the place is offered to someone else.`)) return;
+    return this.run(`sw${r.id}`, () => this.api.swap(r.id), `${r.name} has been replaced. Trendors is offering the place to another creator.`);
   }
   cancelOffer(r: RosterRow) { return this.run(`co${r.id}`, () => this.api.cancelOffer(r.id), 'Offer withdrawn.'); }
 

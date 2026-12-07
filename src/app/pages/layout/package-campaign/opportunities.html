@@ -72,7 +72,7 @@
       @if (offers().length) {
         <section class="card">
           <h2 id="offers">Needs your answer ({{ offers().length }})</h2>
-          <p class="note">Brands invited you. Nothing is fixed until you accept.</p>
+          <p class="note">@if (autoAssign()) { Trendors picked you for these campaigns. Offers go to a few more creators than there are places, so the first to accept get them: answer within {{ offerHours() }} hours. Nothing is fixed until you accept. } @else { Brands invited you. Nothing is fixed until you accept. }</p>
           <div class="list">
             @for (c of offers(); track c.id) {
               <div class="item offer">

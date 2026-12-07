@@ -1,3 +1,4 @@
+import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,6 +35,9 @@ const PAGE = 10;
 export class Opportunities implements OnInit {
   private readonly api = inject(PackageCampaignService);
   private readonly toast = inject(ToastService);
+  private readonly platform = inject(PlatformSettingsService);
+  readonly autoAssign = this.platform.autoAssign;
+  readonly offerHours = this.platform.offerHours;
 
   readonly label = label;
   readonly tone = tone;
