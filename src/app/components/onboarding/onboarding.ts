@@ -77,18 +77,14 @@ export class Onboarding implements OnInit {
     constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
 
   ngOnInit(): void {
-
-        if (isPlatformBrowser(this.platformId)) {
-          const wantsNewAccount = this.route.snapshot.queryParamMap.has('signup');
-          if (!wantsNewAccount && localStorage.getItem(this.onboardingCompletedKey) === 'true') {
-            this.router.navigate(['/login']);
-          }
-        }
-
-
-    // if (localStorage.getItem(this.onboardingCompletedKey) === 'true') {
-    //   this.router.navigate(['/login']);
-    // }
+    // Sign-up has its own address now (/signup), reached from the home page, so it no longer sends returning
+    // visitors to log in. "Start a campaign" / "I'm a creator" on the home page say which account to make
+    // (?as=brand or ?as=creator): skip straight to the details for that kind.
+    const as = this.route.snapshot.queryParamMap.get('as');
+    if (as === 'brand' || as === 'creator') {
+      this.data.accountType = as;
+      this.stepIndex = this.steps.indexOf('details');
+    }
 
 
   }

@@ -1,0 +1,193 @@
+<header class="nav" [class.nav--open]="menuOpen()">
+  <div class="wrap nav__bar">
+    <a class="brand" routerLink="/" aria-label="Trendors home">
+      <img src="trendors-mark.png" alt="" width="32" height="32" />
+      <span>Trendors</span>
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#how" (click)="closeMenu()">How it works</a>
+      <a href="#pricing" (click)="closeMenu()">Pricing</a>
+      <a href="#creators" (click)="closeMenu()">For creators</a>
+      <a href="#faq" (click)="closeMenu()">FAQ</a>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--ghost" routerLink="/login">Log in</a>
+      <a class="btn btn--primary" routerLink="/signup">Sign up</a>
+      <button type="button" class="nav__toggle" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-label="Menu">
+        <i class="ti" [class.ti-menu-2]="!menuOpen()" [class.ti-x]="menuOpen()" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">Influencer marketing, made accountable</p>
+        <h1>Influencer campaigns that pay for <span class="accent">real results</span>.</h1>
+        <p class="lead">
+          Trendors connects Nigerian brands with creators on Instagram, TikTok, X and more. Pick a package, approve the work,
+          and money is only released for posts that actually go live. Whatever isn’t used comes back to you.
+        </p>
+        <div class="hero__cta">
+          <a class="btn btn--primary btn--lg" routerLink="/signup" [queryParams]="{ as: 'brand' }">Start a campaign</a>
+          <a class="btn btn--outline btn--lg" routerLink="/signup" [queryParams]="{ as: 'creator' }">I’m a creator</a>
+        </div>
+        <ul class="hero__points">
+          <li><i class="ti ti-shield-check" aria-hidden="true"></i> Your money is held until work is approved</li>
+          <li><i class="ti ti-currency-naira" aria-hidden="true"></i> Pay in naira by card or transfer</li>
+          <li><i class="ti ti-heart-handshake" aria-hidden="true"></i> Creators keep 100% of their fee</li>
+        </ul>
+        <p class="hero__login">Already have an account? <a routerLink="/login">Log in</a></p>
+      </div>
+
+      <div class="hero__card" aria-hidden="true">
+        <p class="hero__card-title">How your money moves</p>
+        <ol class="flow">
+          <li><span class="flow__dot"><i class="ti ti-wallet"></i></span><div><strong>You fund the campaign</strong><small>Held safely by Trendors</small></div></li>
+          <li><span class="flow__dot"><i class="ti ti-edit"></i></span><div><strong>Creators send drafts</strong><small>You approve or ask for changes</small></div></li>
+          <li><span class="flow__dot"><i class="ti ti-circle-check"></i></span><div><strong>Posts go live and are checked</strong><small>Only then is the creator paid</small></div></li>
+          <li><span class="flow__dot flow__dot--accent"><i class="ti ti-trophy"></i></span><div><strong>Bonuses for results</strong><small>Paid only when a post hits its target</small></div></li>
+          <li><span class="flow__dot"><i class="ti ti-arrow-back-up"></i></span><div><strong>Unused money returns</strong><small>Back to your wallet when it closes</small></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <p class="eyebrow">For brands</p>
+      <h2>How it works</h2>
+      <div class="steps">
+        <div class="step">
+          <span class="step__num">1</span>
+          <h3>Choose a package</h3>
+          <p>Each package sets how many creators you get, their follower range and what each is paid. The full price is shown up front.</p>
+        </div>
+        <div class="step">
+          <span class="step__num">2</span>
+          <h3>Describe your campaign</h3>
+          <p>Tell creators what to post and where. Pay once, and your campaign goes live for creators who match.</p>
+        </div>
+        <div class="step">
+          <span class="step__num">3</span>
+          <h3>Pick and approve</h3>
+          <p>Creators apply, or you invite them. Review their drafts before anything is posted, and ask for changes if needed.</p>
+        </div>
+        <div class="step">
+          <span class="step__num">4</span>
+          <h3>Pay for what's delivered</h3>
+          <p>Posts are checked once live; creators are paid, bonuses follow results, and unused money comes back to you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="section section--tint" id="pricing">
+    <div class="wrap">
+      <p class="eyebrow">Pricing</p>
+      <h2>Simple packages. No subscription.</h2>
+      <p class="section__lead">
+        You pay per campaign: the creator money plus Trendors' service fee@if (feePct() > 0) { ({{ feePct() }}%) }. Creators keep 100% of their fee,
+        and money a campaign doesn't use comes back to your wallet.
+      </p>
+
+      @if (packages() === null) {
+        <div class="plans">
+          @for (i of [1, 2, 3]; track i) { <div class="plan plan--loading" aria-hidden="true"></div> }
+        </div>
+      } @else if (cards().length) {
+        <div class="plans">
+          @for (c of cards(); track c.key) {
+            <article class="plan">
+              <h3>{{ c.name }}</h3>
+              @if (c.description) { <p class="plan__desc">{{ c.description }}</p> }
+              <p class="plan__price">{{ c.price }}<small> per campaign</small></p>
+              <p class="plan__split">{{ c.creatorMoney }} for creators + {{ c.serviceFee }} service fee</p>
+              <ul class="plan__list">
+                <li><i class="ti ti-users" aria-hidden="true"></i> Up to {{ c.creators }} creators</li>
+                <li><i class="ti ti-coin" aria-hidden="true"></i> {{ c.perCreator }}</li>
+                @if (c.followers) { <li><i class="ti ti-chart-line" aria-hidden="true"></i> {{ c.followers }}</li> }
+                @if (c.bonus) { <li><i class="ti ti-trophy" aria-hidden="true"></i> {{ c.bonus }}</li> }
+                @for (f of c.features; track f) { <li><i class="ti ti-check" aria-hidden="true"></i> {{ f }}</li> }
+              </ul>
+              <a class="btn btn--primary btn--block" routerLink="/signup" [queryParams]="{ as: 'brand' }">Choose {{ c.name }}</a>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="plans__empty">
+          @if (packagesFailed()) { Prices couldn't load right now. } @else { Packages are being updated. }
+          <a routerLink="/signup" [queryParams]="{ as: 'brand' }">Create a free account</a> to see them, or email
+          <a href="mailto:info@trendors.app">info&#64;trendors.app</a>.
+        </p>
+      }
+      <p class="section__note">Prices are per campaign and include the service fee. Creating an account is free.</p>
+    </div>
+  </section>
+
+  <!-- Creators -->
+  <section class="section" id="creators">
+    <div class="wrap creators">
+      <div>
+        <p class="eyebrow">For creators</p>
+        <h2>Get paid for the posts you're good at</h2>
+        <p class="section__lead">Find campaigns from brands that fit your audience, agree the work before you post, and get paid to your own bank account.</p>
+        <a class="btn btn--primary btn--lg" routerLink="/signup" [queryParams]="{ as: 'creator' }">Join as a creator</a>
+      </div>
+      <ul class="perks">
+        <li><i class="ti ti-search" aria-hidden="true"></i><div><strong>Campaigns that fit you</strong><span>Matched to your platforms and follower count.</span></div></li>
+        <li><i class="ti ti-lock" aria-hidden="true"></i><div><strong>Money is set aside first</strong><span>The brand pays before you start, so the money is there when your work is approved.</span></div></li>
+        <li><i class="ti ti-heart-handshake" aria-hidden="true"></i><div><strong>Keep 100% of your fee</strong><span>Trendors never takes a cut of creator pay.</span></div></li>
+        <li><i class="ti ti-trophy" aria-hidden="true"></i><div><strong>Bonuses for results</strong><span>Earn more when your post performs.</span></div></li>
+        <li><i class="ti ti-building-bank" aria-hidden="true"></i><div><strong>Withdraw to your bank</strong><span>Any Nigerian bank account in your name.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--tint" id="faq">
+    <div class="wrap faq">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions, answered</h2>
+      @for (f of faqs; track f.q) {
+        <details>
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
+      }
+    </div>
+  </section>
+
+  <!-- Final call -->
+  <section class="cta">
+    <div class="wrap cta__inner">
+      <h2>Ready to run your first campaign?</h2>
+      <p>Creating an account is free. You only pay when you launch a campaign.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary btn--lg" routerLink="/signup" [queryParams]="{ as: 'brand' }">Start a campaign</a>
+        <a class="btn btn--light btn--lg" routerLink="/login">Log in</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <a class="brand" routerLink="/" aria-label="Trendors home">
+      <img src="trendors-mark.png" alt="" width="28" height="28" />
+      <span>Trendors</span>
+    </a>
+    <nav aria-label="Legal">
+      <a routerLink="/terms">Terms</a>
+      <a routerLink="/privacy">Privacy</a>
+      <a routerLink="/acceptable-use">Acceptable use</a>
+      <a href="mailto:info@trendors.app">info&#64;trendors.app</a>
+    </nav>
+    <p>© {{ year }} Trendors Limited</p>
+  </div>
+</footer>
