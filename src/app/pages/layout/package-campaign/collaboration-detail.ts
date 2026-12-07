@@ -109,6 +109,20 @@ export class CollaborationDetail implements OnInit {
     } catch { /* the header just stays generic */ }
   }
 
+  /** The creator edited their caption: read the post again for the brand's handle and hashtags. */
+  async recheckCaption(itemId: number) {
+    this.busy.set(`cap${itemId}`);
+    try {
+      const r = await this.api.recheckCaption(itemId);
+      this.toast.show(r.missing.length ? `Still missing ${r.missing.join(' ')}. It can take a minute for an edit to show; try again shortly.` : 'Thanks, your caption has everything from the brief.', r.missing.length ? 'error' : 'success', 5000);
+      await this.reload();
+    } catch (e: any) {
+      this.toast.show(errText(e), 'error', 5000);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
   async act(key: string, fn: () => Promise<unknown>, done: string) {
     this.busy.set(key);
     try {

@@ -1,0 +1,50 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { provideTestSettings } from '../../../core/testing/settings';
+import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { ToastService } from '../../../components/toast/toast.service';
+import { CollaborationDetail } from './collaboration-detail';
+
+const brief = { description: 'Show the sneakers', handles: { instagram: '@kicksco' }, hashtags: ['#ad', '#SneakerDrop'], link: null, promo_code: null, dos: null, donts: null, notes: null };
+const terms = { lines: [], brief, base_fee_total: 5000, reward_allocation: 5000, measurement_days: 3, revision_rounds: 2, cancellation_terms_version: 'v1', usage_rights: null, due_date: null, milestones: [], bonus_rule: null, brand_review_days: 3, auto_approval_days: 0, cure_period_days: 2, dispute_window_days: 14, cancel_earned_fee_policy: 'pay_earned' };
+const item = { id: 11, content_type: 'post', platform: 'instagram', unit: 1, base_fee: 5000, state: 'verified', fee_state: 'earned', revision_count: 0, due_at: null, draft_url: null, draft_note: null, post_url: 'https://instagram.com/p/x', approved_at: null, verified_at: null, window_ends_at: null, paid_at: null, caption_missing: ['#SneakerDrop'] };
+
+describe('CollaborationDetail: the brief and the caption check', () => {
+  const setup = async (as: 'creator' | 'brand') => {
+    const toast = { show: vi.fn() };
+    const api = {
+      terms: vi.fn(async () => [{ terms }]), content: vi.fn(async () => [item]), rewards: vi.fn(async () => null), disputes: vi.fn(async () => []),
+      mine: vi.fn(async () => []), roster: vi.fn(async () => []), history: vi.fn(async () => []), readings: vi.fn(async () => []),
+      recheckCaption: vi.fn(async () => ({ missing: [] })),
+    };
+    TestBed.configureTestingModule({
+      imports: [CollaborationDetail],
+      providers: [provideRouter([]), provideTestSettings(), { provide: PackageCampaignService, useValue: api }, { provide: ToastService, useValue: toast },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '5' }, queryParamMap: { get: (k: string) => (k === 'as' ? as : null) } } } }],
+    });
+    const f = TestBed.createComponent(CollaborationDetail);
+    f.detectChanges();
+    await f.componentInstance.reload();
+    f.detectChanges();
+    return { el: f.nativeElement as HTMLElement, api, toast };
+  };
+
+  it('shows the creator the brief, what the caption is missing, and a way to check again', async () => {
+    const { el, api, toast } = await setup('creator');
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('The brief');
+    expect(text).toContain('Instagram: @kicksco');
+    expect(text).toContain('Your caption is missing #SneakerDrop from the brief.');
+    const btn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Check my caption again')) as HTMLButtonElement;
+    btn.click();
+    await vi.waitFor(() => expect(api.recheckCaption).toHaveBeenCalledWith(11));
+    await vi.waitFor(() => expect(toast.show).toHaveBeenCalledWith('Thanks, your caption has everything from the brief.', 'success', 5000));
+  });
+
+  it('tells the brand without offering them the button', async () => {
+    const { el } = await setup('brand');
+    expect(el.textContent).toContain("We've asked the creator to add it.");
+    expect(el.textContent).not.toContain('Check my caption again');
+  });
+});

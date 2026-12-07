@@ -59,6 +59,16 @@
             </p>
             @if (i.draft_url) { <p class="note">Draft: <a [href]="i.draft_url" target="_blank" rel="noopener">{{ i.draft_url }}</a>@if (i.draft_note) { <br />{{ i.draft_note }} }</p> }
             @if (i.post_url) { <p class="note">Live post: <a [href]="i.post_url" target="_blank" rel="noopener">{{ i.post_url }}</a></p> }
+            @if (i.caption_missing?.length) {
+              <div class="note note--warn caption-missing" role="status">
+                @if (viewer === 'creator') {
+                  <span>Your caption is missing <strong>{{ i.caption_missing!.join(' ') }}</strong> from the brief. Edit the post's caption to add it, then check again.</span>
+                  <button class="btn btn--sm" type="button" (click)="recheckCaption(i.id)" [disabled]="busy() !== null">Check my caption again</button>
+                } @else {
+                  <span>The caption is missing <strong>{{ i.caption_missing!.join(' ') }}</strong> from your brief. We've asked the creator to add it.</span>
+                }
+              </div>
+            }
             @if (hasOpenDispute(i)) { <p class="note note--warn">There is an open dispute on this fee. Only that amount is held.</p> }
 
             <!-- Creator -->

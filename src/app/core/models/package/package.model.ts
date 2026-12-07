@@ -202,6 +202,8 @@ export interface ContentItem {
   state: ContentState; fee_state: string; revision_count: number; due_at: string | null;
   draft_url: string | null; draft_note: string | null; post_url: string | null;
   approved_at: string | null; verified_at: string | null; window_ends_at: string | null; paid_at: string | null;
+  /** What the post's caption is missing from the brief (brand handle, hashtags), from the last check. */
+  caption_missing?: string[] | null;
 }
 export interface WorkflowEvent { id: number; from_state: string; to_state: string; actor_type: string; reason: string | null; createdAt?: string }
 
