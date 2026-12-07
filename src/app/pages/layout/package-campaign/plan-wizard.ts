@@ -1,3 +1,4 @@
+import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule, Location } from '@angular/common';
 import { NICHE_SUGGESTIONS } from '../../../core/utils/niches';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -25,6 +26,8 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
+  // #ad from the start: paid posts must be labelled.
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '' },
   platforms: [], niches: [], audience_countries: [],
   follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
@@ -32,6 +35,8 @@ const blank = (): PlanForm => ({
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
   reward_milestones: [], bonus_rule: null,
 });
+
+type ChipList = 'niches' | 'audience_countries' | 'hash_tags';
 
 const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) : '');
 
@@ -43,7 +48,7 @@ const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) 
 @Component({
   selector: 'app-plan-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
   templateUrl: './plan-wizard.html',
   styleUrl: './package.shared.scss',
 })
@@ -71,6 +76,8 @@ export class PlanWizard implements OnInit {
   readonly label = label;
   readonly tone = tone;
   readonly naira = naira;
+  readonly hasBrief = hasBrief;
+  readonly autoAssign = this.platform.autoAssign;
 
   readonly step = signal(0);
   readonly packages = signal<PackageInfo[]>([]);
@@ -85,7 +92,7 @@ export class PlanWizard implements OnInit {
   readonly nicheSuggestions = NICHE_SUGGESTIONS;
   readonly objectiveChoices = OBJECTIVE_CHOICES;
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
-  draft = { niches: '', audience_countries: '' };
+  draft = { niches: '', audience_countries: '', hash_tags: '' };
   showUsage = false;
   bonusOn = false;
 
@@ -117,6 +124,11 @@ export class PlanWizard implements OnInit {
     this.summary.set(s);
     this.form = {
       name: s.name, product: s.product ?? '', description: s.brief ?? '', objectives: s.objectives ?? '', usage_rights: s.usageRights ?? '',
+      hash_tags: [...(s.briefDetails?.hashtags ?? [])], link: s.briefDetails?.link ?? '',
+      brief_details: {
+        handles: { ...(s.briefDetails?.handles ?? {}) }, dos: s.briefDetails?.dos ?? '', donts: s.briefDetails?.donts ?? '',
+        promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
+      },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: [...s.filters.niches], audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
       creators_count: s.creators, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
@@ -180,6 +192,8 @@ export class PlanWizard implements OnInit {
       ...(priced ? rest : all),
       creators_count: f.creators_count === null || (f.creators_count as any) === '' ? null : Number(f.creators_count),
       platform_priority: [...f.platforms],
+      // Only the handles for platforms still chosen, and only filled ones.
+      brief_details: { ...f.brief_details, handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
       start_date: f.start_date || (null as any),
       end_date: f.end_date || (null as any),
       ...manual,
@@ -224,19 +238,21 @@ export class PlanWizard implements OnInit {
 
   /* ------------------------------------------------------------- chip inputs */
 
-  private chipKey = (list: 'niches' | 'audience_countries') => list;
-  addChip(list: 'niches' | 'audience_countries', value: string) {
-    const v = value.trim();
+  private chipKey = (list: ChipList) => list;
+  addChip(list: ChipList, value: string) {
+    let v = value.trim();
+    if (list === 'hash_tags' && v) v = '#' + v.replace(/^#+/, '').replace(/\s+/g, '');
+    if (v === '#') v = '';
     const l = this.form[this.chipKey(list)];
     if (v && !l.some((x) => x.toLowerCase() === v.toLowerCase())) l.push(v);
     this.draft[list] = '';
   }
-  removeChip(list: 'niches' | 'audience_countries', i: number) { this.form[list].splice(i, 1); }
-  onChipKey(e: KeyboardEvent, list: 'niches' | 'audience_countries') {
+  removeChip(list: ChipList, i: number) { this.form[list].splice(i, 1); }
+  onChipKey(e: KeyboardEvent, list: ChipList) {
     if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); this.addChip(list, this.draft[list]); }
     else if (e.key === 'Backspace' && !this.draft[list] && this.form[list].length) this.form[list].pop();
   }
-  private flushDrafts() { (['niches', 'audience_countries'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
+  private flushDrafts() { (['niches', 'audience_countries', 'hash_tags'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
   addObjective(text: string) {
     const cur = this.form.objectives.trim();
     if (cur.toLowerCase().includes(text.toLowerCase())) return;

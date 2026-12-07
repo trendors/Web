@@ -1,3 +1,4 @@
+import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,11 +20,12 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
 @Component({
   selector: 'app-collaboration-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
   templateUrl: './collaboration-detail.html',
   styleUrl: './package.shared.scss',
 })
 export class CollaborationDetail implements OnInit {
+  readonly hasBrief = hasBrief;
   private readonly api = inject(PackageCampaignService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);

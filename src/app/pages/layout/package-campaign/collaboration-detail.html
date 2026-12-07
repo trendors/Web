@@ -17,6 +17,12 @@
     </div>
 
     @if (terms(); as t) {
+      @if (hasBrief(t.brief)) {
+        <section class="card">
+          <h2>The brief</h2>
+          <app-campaign-brief [brief]="t.brief!" />
+        </section>
+      }
       <section class="card">
         <h2>Accepted terms</h2>
         <dl class="kv">

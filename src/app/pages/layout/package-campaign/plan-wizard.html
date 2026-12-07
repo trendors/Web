@@ -59,7 +59,12 @@
         <h2>The brief</h2>
         <label class="f">Campaign name<input [(ngModel)]="form.name" maxlength="200" /></label>
         <label class="f">Brand, product or service<input [(ngModel)]="form.product" maxlength="200" /></label>
-        <label class="f">Brief for creators<small>Optional. What to say, show and avoid.</small><textarea [(ngModel)]="form.description"></textarea></label>
+        <label class="f">About the campaign<small>What you're promoting, who it's for, and how the post should feel. Creators read this first.</small>
+          <textarea class="tall" [(ngModel)]="form.description" maxlength="10000" placeholder="e.g. We're launching the Kicks Runner 2, a light everyday sneaker for young professionals in Lagos. Show it in real life: on the way to work, out with friends. Keep it natural, not an advert."></textarea></label>
+        <div class="row">
+          <label class="f">What to say or show <small>(optional)</small><textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
+          <label class="f">What to avoid <small>(optional)</small><textarea [(ngModel)]="form.brief_details.donts" maxlength="3000" placeholder="e.g. No other brands in shot, no price claims"></textarea></label>
+        </div>
         <div class="f"><span>Goal <small>(optional)</small></span>
           <div class="chips">
             @for (o of objectiveChoices; track o) {
@@ -68,6 +73,20 @@
           </div>
           <textarea [(ngModel)]="form.objectives" placeholder="Anything else you want creators to know about the goal"></textarea>
         </div>
+        <div class="f"><span>Hashtags</span>
+          <small>Creators add these to the post. Keep #ad so it's clearly labelled as paid.</small>
+          <div class="chips chips--field">
+            @for (t of form.hash_tags; track t; let i = $index) {
+              <span class="chip on">{{ t }} <button type="button" class="x" (click)="removeChip('hash_tags', i)" [attr.aria-label]="'Remove ' + t">×</button></span>
+            }
+            <input class="chip-input" [(ngModel)]="draft.hash_tags" (keydown)="onChipKey($event, 'hash_tags')" (blur)="addChip('hash_tags', draft.hash_tags)" placeholder="Add a hashtag and press Enter" />
+          </div>
+        </div>
+        <div class="row">
+          <label class="f">Link <small>(optional)</small><input [(ngModel)]="form.link" maxlength="500" placeholder="yourbrand.com/product" inputmode="url" /></label>
+          <label class="f">Promo code <small>(optional)</small><input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. KICKS10" /></label>
+        </div>
+        <label class="f">Anything else <small>(optional)</small><textarea [(ngModel)]="form.brief_details.notes" maxlength="3000" placeholder="Timing, tone, a post you liked, anything creators should know"></textarea></label>
         <div class="f"><span>When</span>
           <div class="row">
             <label class="f">Starts<input type="date" [(ngModel)]="form.start_date" /></label>
@@ -88,7 +107,11 @@
 
       <section class="card">
         <h2>Who can take part</h2>
-        <p class="note">Every filter you set is applied strictly. If no creator matches, we will tell you which filter to widen. Nothing is relaxed for you.</p>
+        @if (autoAssign()) {
+          <p class="note">Trendors picks the creators for your campaign. The topics below help us choose creators who post about them; we also look at how reliable creators are and how their posts actually perform.</p>
+        } @else {
+          <p class="note">Every filter you set is applied strictly. If no creator matches, we will tell you which filter to widen. Nothing is relaxed for you.</p>
+        }
 
         <div class="f"><span>Niches</span>
           <div class="chips">
@@ -124,6 +147,14 @@
               <button type="button" class="chip" [class.on]="form.platforms.includes(p)" [attr.aria-pressed]="form.platforms.includes(p)" [disabled]="platformLocked(p)" [attr.title]="platformLocked(p) ? 'Creators cannot connect ' + platformName(p) + ' yet' : null" (click)="togglePlatform(p)">{{ platformName(p) }}@if (platformLocked(p)) { <small> · coming soon</small> }</button>
             }
           </div>
+          @if (form.platforms.length) {
+            <div class="f" style="margin-top:16px"><span>Your handles</span>
+              <small>Creators tag you here, so your audience can find you. Leave one empty if you don't want to be tagged there.</small>
+              @for (p of form.platforms; track p) {
+                <label class="f handle">{{ platformName(p) }}<input [(ngModel)]="form.brief_details.handles[p]" maxlength="100" placeholder="@yourbrand" autocapitalize="off" autocomplete="off" /></label>
+              }
+            </div>
+          }
           @if (form.platforms.length > 1) {
             <div class="f" style="margin-top:16px"><span>Priority</span>
               <small>Put the platform you prefer first. Creators see it first, but can post on any of them.</small>
@@ -249,6 +280,14 @@
             <p class="note">Campaign bonus pool {{ naira(s.compensation.campaignBonusPool) }} when the campaign reaches {{ r.threshold.toLocaleString() }} {{ r.metric.replace('_', ' ') }}.</p>
           }
         </section>
+
+        @if (hasBrief(s.briefDetails)) {
+          <section class="card">
+            <h2>The brief creators get</h2>
+            <p class="note">Creators see this before they accept, and it becomes part of their agreed terms.</p>
+            <app-campaign-brief [brief]="s.briefDetails!" />
+          </section>
+        }
 
         <section class="card">
           <h2>What you pay</h2>

@@ -31,6 +31,9 @@
               </div>
               <p class="note">{{ r.product }} · {{ platformsText(r.platforms) }}@if (r.endsAt) { · ends {{ r.endsAt | date: 'mediumDate' }} }</p>
               @if (r.terms) { <app-campaign-terms [terms]="r.terms" /> }
+              @if (hasBrief(r.brief)) {
+                <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" /></details>
+              }
               @if (r.evaluation.eligible) {
                 <p class="hint">Why you fit:</p>
                 <div>@for (c of r.evaluation.checks; track c.key) {
@@ -82,6 +85,9 @@
                 </div>
                 @if (c.offer; as o) {
                   <p class="offer__line">{{ offerLine(o) }}@if (o.due_date) { · due {{ o.due_date | date: 'MMM d' }} }</p>
+                  @if (hasBrief(o.brief)) {
+                    <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" /></details>
+                  }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">
                       <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
