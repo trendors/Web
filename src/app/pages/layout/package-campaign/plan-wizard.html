@@ -110,20 +110,15 @@
         @if (autoAssign()) {
           <p class="note">Trendors picks the creators for your campaign. The topics below help us choose creators who post about them; we also look at how reliable creators are and how their posts actually perform.</p>
         } @else {
-          <p class="note">Every filter you set is applied strictly. If no creator matches, we will tell you which filter to widen. Nothing is relaxed for you.</p>
+          <p class="note">The follower range and platforms are applied strictly. Niches and audience countries are preferences: creators who match them come first, and nobody is shut out for missing them.</p>
         }
 
-        <div class="f"><span>Niches</span>
-          <div class="chips">
+        <div class="f"><span>Niches <small>(up to {{ maxCampaignNiches }}, optional)</small></span>
+          <div class="chips" role="group" aria-label="Niches">
             @for (n of nicheSuggestions; track n) {
-              @if (!form.niches.includes(n)) { <button type="button" class="chip" (click)="addChip('niches', n)">+ {{ n }}</button> }
+              <button type="button" class="chip" [class.on]="form.niches.includes(n)" [attr.aria-pressed]="form.niches.includes(n)"
+                [disabled]="!form.niches.includes(n) && form.niches.length >= maxCampaignNiches" (click)="toggleNiche(n)">{{ form.niches.includes(n) ? '✓ ' : '' }}{{ n }}</button>
             }
-          </div>
-          <div class="chips chips--field">
-            @for (n of form.niches; track n; let i = $index) {
-              <span class="chip on">{{ n }} <button type="button" class="x" (click)="removeChip('niches', i)" [attr.aria-label]="'Remove ' + n">×</button></span>
-            }
-            <input class="chip-input" [(ngModel)]="draft.niches" (keydown)="onChipKey($event, 'niches')" (blur)="addChip('niches', draft.niches)" placeholder="Add another and press Enter" />
           </div>
         </div>
 

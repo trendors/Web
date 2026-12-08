@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { NichesService } from '../../../core/services/creator/niches.service';
-import { MAX_NICHES, MAX_NICHE_LENGTH, NICHE_SUGGESTIONS } from '../../../core/utils/niches';
+import { MAX_NICHES, NICHES } from '../../../core/utils/niches';
 import { COUNTRY_SUGGESTIONS, MAX_AUDIENCE_COUNTRIES } from '../../../core/utils/countries';
 import { errText } from '../package-campaign/package-format';
 
@@ -28,7 +28,7 @@ export class Niches implements OnInit {
   @Input() embedded = false;
 
   readonly maxNiches = MAX_NICHES;
-  readonly maxLength = MAX_NICHE_LENGTH;
+  readonly niches = NICHES;
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -39,9 +39,6 @@ export class Niches implements OnInit {
   /** When added niches start to count for matching; null when nothing is waiting. */
   readonly nichesPendingFrom = signal<string | null>(null);
   readonly audiencePendingFrom = signal<string | null>(null);
-  draft = '';
-
-  readonly suggestions = computed(() => NICHE_SUGGESTIONS.filter((n) => !this.has(n)));
   readonly dirty = computed(() => this.key(this.selected()) !== this.key(this.saved()));
 
   /* Location: where the creator is based, and where their audience is. */
@@ -75,24 +72,14 @@ export class Niches implements OnInit {
   }
 
   private key = (list: string[]) => list.map((n) => n.toLowerCase()).sort().join('|');
-  private has(n: string) { return this.selected().some((x) => x.toLowerCase() === n.trim().toLowerCase()); }
+  has(n: string) { return this.selected().some((x) => x.toLowerCase() === n.toLowerCase()); }
 
-  add(value: string) {
-    const n = value.replace(/\s+/g, ' ').trim();
-    if (!n) return;
-    if (/[,<>]/.test(n)) { this.toast.show('A niche cannot contain commas or angle brackets.', 'error'); return; }
-    if (n.length > this.maxLength) { this.toast.show(`A niche can be at most ${this.maxLength} characters.`, 'error'); return; }
-    if (this.has(n)) { this.draft = ''; return; }
+  /** Pick or unpick a niche from the list; at most MAX_NICHES. */
+  toggle(n: string) {
+    if (this.has(n)) { this.selected.update((l) => l.filter((x) => x.toLowerCase() !== n.toLowerCase())); return; }
     if (this.selected().length >= this.maxNiches) { this.toast.show(`Choose at most ${this.maxNiches} niches.`, 'error'); return; }
     this.selected.update((l) => [...l, n]);
-    this.draft = '';
   }
-
-  onKey(e: KeyboardEvent) {
-    if (e.key === 'Enter') { e.preventDefault(); this.add(this.draft); }
-  }
-
-  remove(i: number) { this.selected.update((l) => l.filter((_, x) => x !== i)); }
 
   private cleanPlace(v: string) { return v.replace(/\s+/g, ' ').trim().slice(0, 60); }
 
@@ -140,7 +127,6 @@ export class Niches implements OnInit {
   }
 
   async save() {
-    this.add(this.draft);
     this.saving.set(true);
     try {
       const r = await this.api.save(this.selected());

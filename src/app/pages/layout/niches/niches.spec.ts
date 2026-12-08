@@ -7,7 +7,7 @@ import { ToastService } from '../../../components/toast/toast.service';
 describe('Niches & location', () => {
   const setup = async (loc: { location: string | null; audienceLocations: string[]; audiencePendingFrom?: string | null } = { location: null, audienceLocations: [] }) => {
     const api = {
-      load: vi.fn(async () => ({ niches: ['Beauty'], pendingFrom: null as string | null })),
+      load: vi.fn(async () => ({ niches: ['Beauty & skincare'], pendingFrom: null as string | null })),
       save: vi.fn(async (n: string[]) => ({ niches: n, pendingFrom: null as string | null })),
       loadLocation: vi.fn(async () => loc),
       saveLocation: vi.fn(async (v: any) => v),
@@ -32,8 +32,8 @@ describe('Niches & location', () => {
 
   it('says when added niches start to count, after saving', async () => {
     const { cmp, api, toast, fixture, el } = await setup();
-    api.save.mockResolvedValueOnce({ niches: ['Beauty', 'Food'], pendingFrom: '2026-12-05T10:00:00.000Z' });
-    cmp.add('Food');
+    api.save.mockResolvedValueOnce({ niches: ['Beauty & skincare', 'Food'], pendingFrom: '2026-12-05T10:00:00.000Z' });
+    cmp.toggle('Food');
     await cmp.save();
     fixture.detectChanges();
     expect(toast.show).toHaveBeenCalledWith('Saved. The niches you added count for matching from 5 Dec.', 'success');
@@ -43,6 +43,20 @@ describe('Niches & location', () => {
   it('shows a waiting audience change on load', async () => {
     const { el } = await setup({ location: 'London', audienceLocations: ['Nigeria', 'Ghana'], audiencePendingFrom: '2026-12-05T10:00:00.000Z' });
     expect(el.textContent).toContain('The audience countries you added count for matching from 5 Dec.');
+  });
+
+  it('niches come from the fixed list only: tap to pick or unpick, at most 3', async () => {
+    const { cmp, el, fixture, toast } = await setup();
+    expect(el.querySelector('input[name="niche"]')).toBeNull(); // nothing can be typed
+    cmp.toggle('Food'); cmp.toggle('Music');
+    expect(cmp.selected()).toEqual(['Beauty & skincare', 'Food', 'Music']);
+    cmp.toggle('Travel');
+    expect(toast.show).toHaveBeenCalledWith('Choose at most 3 niches.', 'error');
+    fixture.detectChanges();
+    const travel = [...el.querySelectorAll<HTMLButtonElement>('button.chip')].find((b) => b.textContent!.trim() === 'Travel')!;
+    expect(travel.disabled).toBe(true);
+    cmp.toggle('Food');
+    expect(cmp.selected()).toEqual(['Beauty & skincare', 'Music']);
   });
 
   it('saves the chosen base and audience countries', async () => {

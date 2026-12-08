@@ -12,7 +12,7 @@ export interface CreatorFacts {
 export function creatorSteps(f: CreatorFacts): Step[] {
   return [
     { id: 'x', title: 'Connect X, Instagram or Facebook', hint: 'Campaigns match on your platform and follower count.', link: '/home/profile', query: { tab: 'socials' }, done: f.xConnected },
-    { id: 'niches', title: 'Add your niches', hint: 'We only show campaigns that fit what you post about.', link: '/home/profile', query: { tab: 'niches' }, done: f.nichesCount > 0 },
+    { id: 'niches', title: 'Add your niches', hint: 'Campaigns that want your topics show first, and Trendors uses them when picking creators.', link: '/home/profile', query: { tab: 'niches' }, done: f.nichesCount > 0 },
     {
       id: 'apply',
       title: f.matchCount ? `See the ${f.matchCount} campaign${f.matchCount === 1 ? '' : 's'} you can apply for` : 'Browse campaigns you can apply for',
