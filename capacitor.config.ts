@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.trendors.app',
-  appName: 'trendors',
+  appName: 'Trendors',
   webDir: 'dist/trendors-web-frontend/browser'
 };
 
