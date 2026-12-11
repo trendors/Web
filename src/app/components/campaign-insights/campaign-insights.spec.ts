@@ -67,6 +67,7 @@ describe('CampaignInsightsPanel', () => {
     expect(t).toContain('On track · 67% delivered, 57% of time used');
     expect(t).toContain('2.5K'); // views
     expect(t).toContain('11.2%'); // engagement rate
+    expect(t).toContain('240 likes · 25 comments · 15 shares');
     expect(t).toContain('₦10,000'); // paid out
     expect(t).toContain('of ₦30,000 agreed');
     expect(t).toContain('9 days left');

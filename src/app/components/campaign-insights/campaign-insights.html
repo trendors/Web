@@ -41,7 +41,7 @@
       <article class="tile">
         <span class="tile__label">Engagement rate</span>
         <span class="tile__value">{{ measured() ? rate(d.performance.engagementRate) : '—' }}</span>
-        <span class="tile__sub">{{ compact(d.performance.engagement) }} likes, comments and shares</span>
+        <span class="tile__sub">{{ compact(d.performance.likes) }} likes · {{ compact(d.performance.comments) }} comments · {{ compact(d.performance.shares) }} shares</span>
       </article>
 
       <article class="tile">
