@@ -215,6 +215,16 @@ export class ViewCampaign implements OnInit, OnDestroy {
     return null;
   }
 
+  /** Every row says where the campaign stands: why it is not live, or else what its dates say. */
+  statusOf(campaign: Campaign): { label: string; tone: 'muted' | 'amber' | 'red' | 'green' | 'blue' } {
+    const chip = this.stateChip(campaign);
+    if (chip) return chip;
+    const phase = campaignPhase(campaign);
+    if (phase === 'ended') return { label: 'Ended', tone: 'muted' };
+    if (phase === 'upcoming') return { label: 'Starts soon', tone: 'blue' };
+    return { label: 'Live', tone: 'green' };
+  }
+
   getPlatforms(raw: unknown): string[] {
     const list = Array.isArray(raw) ? raw : [];
     const out: string[] = [];

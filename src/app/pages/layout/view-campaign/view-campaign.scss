@@ -187,7 +187,7 @@
   font-size: var(--fs-card-caption);
   font-weight: 600;
   color: var(--ink);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -392,8 +392,18 @@
     text-align: center;
   }
 }
-.kind-chip { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-dark); font-size: var(--fs-caption); font-weight: 600; vertical-align: middle; }
-.state-chip { margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: var(--fs-caption); font-weight: 600; vertical-align: middle;
+.campaign-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.kind-chip { padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-dark); font-size: var(--fs-caption); font-weight: 600; vertical-align: middle; }
+.state-chip { padding: 1px 8px; border-radius: 99px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap;
+  &--green { background: var(--success-soft); color: var(--success); }
+  &--blue { background: var(--info-soft); color: var(--info); }
   &--muted { background: var(--surface-2); color: var(--muted); }
   &--amber { background: var(--warning-soft); color: var(--warning); }
   &--red { background: var(--danger-soft); color: var(--danger); } }
+
+/* Phones: keep name, status, dates and the Active / Done counts; drop platform icons and the total. */
+@media (max-width: 768px) {
+  .campaign-meta .platform-icon { display: none; }
+  .campaign-meta .meta-item { margin-left: 0; }
+  .campaign-stat--total { display: none; }
+}
