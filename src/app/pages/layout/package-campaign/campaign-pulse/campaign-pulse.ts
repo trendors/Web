@@ -39,6 +39,18 @@ export class CampaignPulsePanel {
     return { paid: pct(m.paidToCreators), held: pct(held), free: pct(m.available), heldAmount: held, usedPct: Math.round(pct(m.paidToCreators + held)) };
   });
 
+  /** Engagement split into likes, comments and shares, with what each comment and share has cost. Null before anything is live, or from a server that does not send the split. */
+  readonly reactions = computed(() => {
+    const p = this.pulse();
+    const r = p.reach;
+    if (!this.started() || r.likes == null) return null;
+    return [
+      { icon: '❤️', label: 'likes', count: r.likes, cost: null },
+      { icon: '💬', label: 'comments', count: r.comments ?? 0, cost: p.money?.costPerComment ?? null },
+      { icon: '↗️', label: 'shares', count: r.shares ?? 0, cost: p.money?.costPerShare ?? null },
+    ];
+  });
+
   readonly needs = computed(() => {
     const n = this.pulse().needsYou;
     const out: string[] = [];

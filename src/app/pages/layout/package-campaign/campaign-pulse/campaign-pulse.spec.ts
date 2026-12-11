@@ -47,6 +47,23 @@ describe('CampaignPulsePanel', () => {
     expect(el.querySelectorAll('.tile')[3].textContent!.replace(/\s+/g, ' ')).toContain('₦3,214 including our fee');
   });
 
+  it('splits engagement into likes, comments and shares, with what a comment and a share cost', () => {
+    const p = pulse();
+    const { el } = render(pulse({ reach: { ...p.reach, likes: 1200, comments: 85, shares: 15 }, money: { ...p.money!, costPerComment: 164.71, costPerShare: 933.33 } }));
+    const cells = [...el.querySelectorAll('.reaction')].map((c) => c.textContent!.replace(/\s+/g, ''));
+    expect(cells).toEqual(['❤️1.2klikes', '💬85comments·₦165each', '↗️15shares·₦933each']);
+  });
+
+  it('shows the top post as likes, comments and shares when the server sends them', () => {
+    const { text } = render(pulse({ topPost: { ...pulse().topPost!, likes: 240, comments: 50, shares: 10 } }));
+    expect(text()).toContain('6k views · 240 likes · 50 comments · 10 shares');
+  });
+
+  it('leaves the split out when the server does not send it', () => {
+    const { el } = render(pulse());
+    expect(el.querySelector('.reactions')).toBeNull();
+  });
+
   it('shows the top post with a link to it', () => {
     const { el, text } = render(pulse());
     expect(text()).toContain('Ada Obi on X');

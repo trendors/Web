@@ -32,6 +32,20 @@
     </div>
   </div>
 
+  @if (reactions(); as r) {
+    <div class="reactions" aria-label="How people responded">
+      @for (x of r; track x.label) {
+        <div class="reaction">
+          <span class="reaction__icon" aria-hidden="true">{{ x.icon }}</span>
+          <div class="reaction__body">
+            <strong class="reaction__value" [title]="x.count.toLocaleString('en-US')">{{ compact(x.count) }}</strong>
+            <span class="tile__sub">{{ x.label }}@if (x.cost) { · <span [title]="naira(x.cost)">{{ nairaShort(x.cost) }}</span> each }</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
   @if (!started()) {
     <p class="pulse__empty">Your numbers appear here once the first post is verified live.</p>
   }
@@ -42,7 +56,7 @@
       <div class="top-post__body">
         <span class="tile__label">Top post</span>
         <strong>{{ t.creator }} on {{ platformName(t.platform) }}</strong>
-        <span class="tile__sub">{{ compact(t.views) }} views · {{ compact(t.engagements) }} engagements</span>
+        <span class="tile__sub">{{ compact(t.views) }} views · @if (t.likes != null) { {{ compact(t.likes) }} likes · {{ compact(t.comments ?? 0) }} comments · {{ compact(t.shares ?? 0) }} shares } @else { {{ compact(t.engagements) }} engagements }</span>
       </div>
       @if (t.url) { <a class="btn btn--sm" [href]="t.url" target="_blank" rel="noopener">View post</a> }
     </div>
