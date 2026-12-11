@@ -205,8 +205,11 @@ export class Opportunities implements OnInit {
   offerLine(o: OfferTerms): string {
     const posts = (o.lines ?? []).reduce((t, l) => t + (Number(l.quantity) || 0), 0);
     const where = o.platforms && o.platforms.length > 1 ? anyOfText(o.platforms) : [...new Set((o.lines ?? []).map((l) => platformName(l.platform)))].join(' and ');
-    const parts = [`${naira(o.base_fee_total)} base`];
-    if (Number(o.reward_allocation) > 0) parts.push(`up to ${naira(o.reward_allocation)} in rewards`);
+    const r = o.results;
+    const parts = r
+      ? [`${naira(o.base_fee_total)} once your video reaches ${Number(r.reach_line_views).toLocaleString()} views`, `plus ${naira(r.per_1k_views)} per 1,000 views, up to ${naira(Number(o.base_fee_total) + Number(o.reward_allocation))}`]
+      : [`${naira(o.base_fee_total)} base`];
+    if (!r && Number(o.reward_allocation) > 0) parts.push(`up to ${naira(o.reward_allocation)} in rewards`);
     if (posts) parts.push(`${posts} post${posts === 1 ? '' : 's'}${where ? ' on ' + where : ''}`);
     return parts.join(' · ');
   }

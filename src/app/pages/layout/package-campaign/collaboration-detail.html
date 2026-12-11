@@ -26,10 +26,18 @@
       <section class="card">
         <h2>Accepted terms</h2>
         <dl class="kv">
-          <div><dt>Base fees</dt><dd>{{ naira(t.base_fee_total) }}</dd></div>
-          <div><dt>Reward allocation</dt><dd>{{ naira(t.reward_allocation) }}</dd></div>
+          @if (t.results; as rt) {
+            <div><dt>Guaranteed minimum</dt><dd>{{ naira(t.base_fee_total) }} once the video reaches {{ rt.reach_line_views | number }} views</dd></div>
+            <div><dt>Results pay</dt><dd>{{ naira(rt.per_1k_views) }} per 1,000 views, {{ naira(rt.per_comment) }} per comment, {{ naira(rt.per_share) }} per share</dd></div>
+            <div><dt>Most it can come to</dt><dd>{{ naira(+t.base_fee_total + +t.reward_allocation) }}</dd></div>
+            <div><dt>Paid</dt><dd>{{ windowText(t) }} after the post is checked</dd></div>
+            @if (rt.holdback_pct > 0) { <div><dt>Kept back</dt><dd>{{ rt.holdback_pct }}% until day {{ rt.holdback_days }}</dd></div> }
+          } @else {
+            <div><dt>Base fees</dt><dd>{{ naira(t.base_fee_total) }}</dd></div>
+            <div><dt>Reward allocation</dt><dd>{{ naira(t.reward_allocation) }}</dd></div>
+            <div><dt>Results window</dt><dd>{{ windowText(t) }}</dd></div>
+          }
           <div><dt>Revision rounds</dt><dd>{{ t.revision_rounds }}</dd></div>
-          <div><dt>Results window</dt><dd>{{ windowText(t) }}</dd></div>
           <div><dt>Brand review within</dt><dd>{{ t.brand_review_days }} days</dd></div>
           <div><dt>Cure period</dt><dd>{{ t.cure_period_days }} days</dd></div>
           <div><dt>Dispute window</dt><dd>{{ t.dispute_window_days }} days</dd></div>
@@ -160,7 +168,40 @@
       </div>
     </section>
 
-    @if (rewards(); as r) {
+    @if (rewards()?.results; as res) {
+      <section class="card">
+        <h2>Results &amp; pay</h2>
+        @if (!res.decided && res.payAt) {
+          <p class="note">
+            <strong>Paid {{ res.payAt | date: 'EEE d MMM, h:mm a' }}</strong> ({{ timeLeft(res.payAt) }}).
+            @if (viewer === 'creator') { Keep your video up until then: a video that is taken down earns nothing. }
+            @else { The numbers are read from the platform then, and anything the creator doesn't earn comes back to your wallet. }
+          </p>
+        }
+        <dl class="kv">
+          <div><dt>Views</dt><dd>{{ res.numbers.views | number }}</dd></div>
+          <div><dt>Comments</dt><dd>{{ res.numbers.comments | number }}</dd></div>
+          <div><dt>Shares counted</dt><dd>{{ res.numbers.sharesCounted | number }}@if (res.numbers.shares > res.numbers.sharesCounted) { <small> of {{ res.numbers.shares | number }} (up to {{ res.terms.share_cap_pct }}% of views)</small> }</dd></div>
+        </dl>
+        <div class="item">
+          <div class="top">
+            <span>Reach line: {{ res.reachLine.views | number }} views → <strong>{{ naira(res.minimum.amount) }}</strong></span>
+            <span class="pill" [ngClass]="'pill--' + (res.minimum.state === 'paid' ? 'green' : res.minimum.state === 'missed' ? 'red' : res.reachLine.reached ? 'green' : 'amber')">{{ res.minimum.state === 'paid' ? 'Paid' : res.minimum.state === 'missed' ? 'Missed' : res.reachLine.reached ? 'Reached' : 'Not yet' }}</span>
+          </div>
+          <div class="bar"><i [style.width.%]="Math.min(100, (res.numbers.views / (res.reachLine.views || 1)) * 100)"></i></div>
+        </div>
+        <dl class="kv">
+          <div><dt>Results pay {{ res.decided ? '' : 'so far' }}</dt><dd>{{ naira(res.resultsPay.soFar) }}@if (res.resultsPay.capped) { <small> (the most it can be)</small> }</dd></div>
+          @if (res.keptBack; as k) {
+            <div><dt>Kept back</dt><dd>{{ naira(k.amount) }} · {{ k.state === 'held' ? 'paid ' + (k.releaseAt | date: 'd MMM') + ' if the video is still up' : k.state === 'paid' ? 'paid' : 'not paid: the video came down' }}</dd></div>
+          }
+          <div><dt>{{ res.decided ? 'Total earned' : 'Estimated total' }}</dt><dd><strong>{{ naira(res.estimatedTotal) }}</strong> of up to {{ naira(res.terms.maximum) }}</dd></div>
+        </dl>
+        @if (res.minimum.state === 'missed') {
+          <p class="hint">The video stayed up but had fewer than {{ res.reachLine.views | number }} views at the check, so the guaranteed minimum was not paid. Results pay still counts.</p>
+        }
+      </section>
+    } @else if (rewards(); as r) {
       <section class="card">
         <h2>Results &amp; rewards</h2>
         @if (nextWindow(); as next) {

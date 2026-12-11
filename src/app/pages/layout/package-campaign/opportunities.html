@@ -90,10 +90,18 @@
                   }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">
-                      <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
-                      <div><dt>Up to in rewards</dt><dd>{{ naira(o.reward_allocation) }}</dd></div>
+                      @if (o.results; as r) {
+                        <div><dt>Guaranteed</dt><dd>{{ naira(o.base_fee_total) }} once your video reaches {{ r.reach_line_views | number }} views</dd></div>
+                        <div><dt>Plus</dt><dd>{{ naira(r.per_1k_views) }} per 1,000 views, {{ naira(r.per_comment) }} per comment, {{ naira(r.per_share) }} per share (shares count up to {{ r.share_cap_pct }}% of views)</dd></div>
+                        <div><dt>Most you can earn</dt><dd>{{ naira(+o.base_fee_total + +o.reward_allocation) }}</dd></div>
+                        <div><dt>Paid</dt><dd>{{ windowText(o) }} after your post is checked</dd></div>
+                        @if (r.holdback_pct > 0) { <div><dt>Kept back</dt><dd>{{ r.holdback_pct }}% until day {{ r.holdback_days }}, paid if your video is still up</dd></div> }
+                      } @else {
+                        <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
+                        <div><dt>Up to in rewards</dt><dd>{{ naira(o.reward_allocation) }}</dd></div>
+                        <div><dt>Results window</dt><dd>{{ windowText(o) }}</dd></div>
+                      }
                       <div><dt>Revisions</dt><dd>{{ o.revision_rounds }} rounds</dd></div>
-                      <div><dt>Results window</dt><dd>{{ windowText(o) }}</dd></div>
                       <div><dt>Deadline</dt><dd>{{ o.due_date | date: 'mediumDate' }}</dd></div>
                       @if (c.offerExpiresAt) { <div><dt>Respond by</dt><dd>{{ c.offerExpiresAt | date: 'mediumDate' }}</dd></div> }
                     </dl>
@@ -104,7 +112,7 @@
                     }
                     @for (m of o.milestones; track m.id) { <p class="note">Reward: {{ m.metric === 'trending' ? 'your post trends' : (m.threshold | number) + ' ' + m.metric }} → {{ naira(m.amount) }} (cumulative)</p> }
                     @if (o.bonus_rule) { <p class="note">Campaign bonus shared if the whole campaign reaches {{ o.bonus_rule.threshold | number }} {{ o.bonus_rule.metric.replace('_', ' ') }}.</p> }
-                    <p class="hint">Brand review within {{ o.brand_review_days }} days{{ o.auto_approval_days > 0 ? ' (auto-approved after ' + o.auto_approval_days + ')' : '' }} · {{ o.cure_period_days }}-day cure period for late work · {{ o.dispute_window_days }}-day dispute window · cancellation terms <a href="/terms#cancellation" target="_blank" rel="noopener">{{ o.cancellation_terms_version }}</a>.{{ o.usage_rights ? ' Usage rights: ' + o.usage_rights : '' }} Rewards depend on verified results; nothing guarantees a post will trend.</p>
+                    <p class="hint">Brand review within {{ o.brand_review_days }} days{{ o.auto_approval_days > 0 ? ' (auto-approved after ' + o.auto_approval_days + ')' : '' }} · {{ o.cure_period_days }}-day cure period for late work · {{ o.dispute_window_days }}-day dispute window · cancellation terms <a href="/terms#cancellation" target="_blank" rel="noopener">{{ o.cancellation_terms_version }}</a>.{{ o.usage_rights ? ' Usage rights: ' + o.usage_rights : '' }} {{ o.results ? 'Views, comments and shares are read from the platform. Keep your video up until you are paid, or it earns nothing.' : 'Rewards depend on verified results; nothing guarantees a post will trend.' }}</p>
                     <label class="f">Reason if declining (optional)<input [(ngModel)]="declineReason[c.id]" /></label>
                   }
                 }

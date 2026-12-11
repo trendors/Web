@@ -25,6 +25,7 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
   styleUrl: './package.shared.scss',
 })
 export class CollaborationDetail implements OnInit {
+  readonly Math = Math;
   readonly hasBrief = hasBrief;
   private readonly api = inject(PackageCampaignService);
   private readonly route = inject(ActivatedRoute);

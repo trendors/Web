@@ -31,7 +31,8 @@ export class YourEarnings implements OnInit {
 
   readonly isBrand = computed(() => this.role() === 'brand');
   readonly earned = computed(() => (this.work()?.earnings.basePaid ?? 0) + (this.work()?.earnings.bonusPaid ?? 0));
-  readonly coming = computed(() => (this.work()?.earnings.baseComing ?? 0) + (this.work()?.earnings.bonusWaiting ?? 0));
+  readonly coming = computed(() => (this.work()?.earnings.baseComing ?? 0) + (this.work()?.earnings.bonusWaiting ?? 0) + (this.work()?.earnings.keptBack ?? 0));
+  readonly keptBack = computed(() => this.work()?.earnings.keptBack ?? 0);
   readonly nextCheck = computed(() => {
     const d = this.work()?.earnings.nextBonusCheck;
     return d ? timeLeft(d).replace(' left', '') : '';

@@ -12,6 +12,7 @@ import {
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { errText, label, naira, tone, anyOfText } from './package-format';
+import { clampCreators, earnings, hoursText, isResults, minimumText, places, ratesOf, ratesText } from '../../../core/utils/results-pay';
 
 const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review & pay'] as const;
 
@@ -275,6 +276,7 @@ export class PlanWizard implements OnInit {
   priceLine(): string {
     if (!this.priced()) return '';
     const f = this.fee();
+    if (this.results()) return `${this.creators()} creator${this.creators() === 1 ? '' : 's'} · up to ${naira(this.escrowMax())} held · creators are paid for their results and anything not earned comes back`;
     if (this.creators() > 0 && f.posts > 0) {
       return f.extra > 0
         ? `Up to ${naira(this.escrowMax())} held · ${naira(this.baseBudget())} base fees, the rest only if creators reach the milestone`
@@ -287,8 +289,30 @@ export class PlanWizard implements OnInit {
 
   pickPackage(p: PackageInfo) {
     this.form.package_key = p.key;
-    // The package decides how many creators the campaign pays for.
-    if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
+    // Base fee packages decide how many creators the campaign pays for; pay-for-results packages let the brand choose.
+    if (isResults(p)) this.form.creators_count = clampCreators(p, this.form.creators_count);
+    else if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
+  }
+
+  /* --------------------------------------------------------- pay for results */
+
+  results(p: PackageInfo | null = this.chosenPackage()) { return isResults(p); }
+  places(p: PackageInfo | null = this.chosenPackage()) { return p ? places(p) : { min: 1, max: 1 }; }
+  /** The brand changes how many creators; kept inside the package's range. */
+  setCreators(v: unknown) {
+    const p = this.chosenPackage();
+    if (p && isResults(p)) this.form.creators_count = clampCreators(p, v);
+  }
+  minimumText(p: PackageInfo) { return minimumText(ratesOf(p)); }
+  ratesText(p: PackageInfo) { return ratesText(ratesOf(p)); }
+  payoutText(p: PackageInfo | null = this.chosenPackage()) { return hoursText(p?.payout_hours ?? 48); }
+  /** What a typical video earns in this package, from the package's typical numbers. */
+  typicalPay(p: PackageInfo) { return p.typical ? earnings(ratesOf(p), p.typical).total : null; }
+  /** Rough cost to the brand per 1,000 views for a typical video (creator pay only). */
+  typicalCostPer1k(p: PackageInfo) { const t = this.typicalPay(p); return t && p.typical?.views ? Math.round((t / p.typical.views) * 1000) : null; }
+  keptText(p: PackageInfo | null = this.chosenPackage()) {
+    const pct = Number(p?.holdback_pct) || 0;
+    return pct > 0 ? `${pct}% of what a creator earns is kept until day ${p?.holdback_days ?? 30}, and paid only if the video is still up` : '';
   }
 
   range(p: PackageInfo) {
@@ -315,6 +339,8 @@ export class PlanWizard implements OnInit {
   /** How many creators a package pays for: the top of its range in whole places (the server decides the same way). */
   creatorsFor(p: PackageInfo | null = this.chosenPackage()): number {
     if (!p) return 0;
+    // Pay for results: the brand's choice for the chosen package; the smallest campaign on the other cards.
+    if (isResults(p)) return p.key === this.form.package_key ? clampCreators(p, this.form.creators_count) : places(p).min;
     const perPlace = Number(p.max_fee ?? p.base_fee) || 0;
     if (!(perPlace > 0)) return 0;
     return Math.max(1, p.max_budget != null ? Math.floor(Number(p.max_budget) / perPlace) : Math.ceil(Number(p.min_budget) / perPlace));

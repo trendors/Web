@@ -37,6 +37,24 @@ export interface PackageInfo {
   milestone_threshold: number | null;
   milestone_tiers?: { metric: string; threshold: number; share: number }[] | null;
   bonus_delay_hours: number | null;
+  /** 'results' = pay for results: base_fee is the guaranteed minimum (past the reach line), max_fee the most a creator can earn. */
+  pay_model?: 'results' | null;
+  reach_line_views?: number | null;
+  rate_per_1k_views?: number | string | null;
+  rate_per_comment?: number | string | null;
+  rate_per_share?: number | string | null;
+  share_cap_pct?: number | string | null;
+  payout_hours?: number | null;
+  holdback_pct?: number | string | null;
+  holdback_days?: number | null;
+  /** Typical numbers for one post in this package. */
+  typical?: { views: number; comments: number; shares: number } | null;
+}
+
+/** Pay-for-results terms every creator in a campaign gets. */
+export interface ResultsTerms {
+  reach_line_views: number; per_1k_views: number; per_comment: number; per_share: number; share_cap_pct: number;
+  results_cap: number; holdback_pct: number; holdback_days: number;
 }
 
 export interface Milestone { id: string; metric: string; threshold: number; amount: number }
@@ -100,6 +118,8 @@ export interface PlanSummary {
   /** Extra full places that unearned bonuses (kept for more creators) have opened so far. */
   extraPlaces?: number;
   platformPriority: string[];
+  /** Pay for results: the terms, minimum and maximum per creator, when it pays, and how many creators may be chosen. */
+  results?: (ResultsTerms & { minimum: number; maximum: number; payoutHours: number | null; places: { min: number; max: number } | null; typical: { views: number; comments: number; shares: number } | null }) | null;
   packageTerms: { baseFee: number; maxFee: number; milestoneMetric: string | null; milestoneThreshold: number | null; tiers?: { metric: string; threshold: number; share: number }[]; bonusDelayHours: number | null; platformsSelected: number } | null;
   product: string | null;
   objectives: string | null;
@@ -144,6 +164,8 @@ export interface OfferTerms {
   due_date: string | null;
   milestones: Milestone[];
   bonus_rule: BonusRule | null;
+  /** Pay for results: base_fee_total is the minimum (past the reach line), reward_allocation the most results pay can add. */
+  results?: ResultsTerms | null;
   brand_review_days: number;
   auto_approval_days: number;
   cure_period_days: number;
@@ -171,6 +193,8 @@ export interface TermsSummary {
   windowHours: number | null;
   revisions: number | null;
   dueDate: string | null;
+  /** Pay for results. */
+  results?: { minimum: number; maximum: number; reachLineViews: number; per1kViews: number; perComment: number; perShare: number; shareCapPct: number; payoutHours: number | null; keptBackPct: number; keptBackDays: number } | null;
 }
 /** What a campaign asks of creators; the package's follower floor is already included. */
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
@@ -214,6 +238,19 @@ export interface RewardsView {
   readings?: { itemId: number; automatic: boolean; latest: { views: number; likes: number; comments: number; shares: number; at: string } | null; inReview: boolean }[];
   windows: { itemId: number; endsAt: string; msLeft: number }[];
   rewards: { id: number; milestone_id: string; amount: number | string; kind: string; state: string }[];
+  /** Pay for results: the numbers so far, the reach line, and what is (or will be) paid when. */
+  results?: ResultsView | null;
+}
+export interface ResultsView {
+  terms: ResultsTerms & { minimum: number; maximum: number };
+  numbers: { views: number; comments: number; shares: number; sharesCounted: number };
+  reachLine: { views: number; reached: boolean };
+  payAt: string | null;
+  decided: boolean;
+  minimum: { amount: number; state: 'paid' | 'missed' | 'waiting' };
+  resultsPay: { soFar: number; capped: boolean; paid: number };
+  keptBack: { amount: number; state: string; releaseAt: string } | null;
+  estimatedTotal: number;
 }
 export interface Dispute { id: number; content_item_id: number | null; reward_id: number | null; opened_by: string; amount: number | string; reason: string; status: string; to_creator: number | string | null; to_brand: number | string | null; resolution_note: string | null; collaboration_id?: number }
 
@@ -223,7 +260,7 @@ export interface Need { key: string; kind: 'offer' | 'draft' | 'revision' | 'pub
 /** A creator's home: what needs them now, and what they have earned or are waiting on. */
 export interface MyWork {
   needsYou: Need[];
-  earnings: { basePaid: number; baseComing: number; bonusPaid: number; bonusWaiting: number; nextBonusCheck: string | null };
+  earnings: { basePaid: number; baseComing: number; bonusPaid: number; bonusWaiting: number; nextBonusCheck: string | null; keptBack?: number; reachLineMissed?: number };
 }
 
 /** A package campaign at a glance, for its brand. Only verified readings count. */
