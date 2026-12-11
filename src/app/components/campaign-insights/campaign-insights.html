@@ -41,7 +41,7 @@
       <article class="tile">
         <span class="tile__label">Engagement rate</span>
         <span class="tile__value">{{ measured() ? rate(d.performance.engagementRate) : '—' }}</span>
-        <span class="tile__sub">{{ compact(d.performance.likes) }} likes · {{ compact(d.performance.comments) }} comments · {{ compact(d.performance.shares) }} shares</span>
+        <span class="tile__sub">{{ compact(d.performance.engagement) }} likes, comments and shares</span>
       </article>
 
       <article class="tile">
@@ -50,6 +50,19 @@
         <span class="tile__sub">of {{ naira(d.spend.agreed) }} agreed@if (d.spend.budget) { · budget {{ naira(d.spend.budget) }} }</span>
       </article>
     </div>
+
+    @if (measured()) {
+      <div class="tiles reactions" aria-label="How people responded">
+        @for (x of reactions(); track x.label) {
+          <article class="tile">
+            <span class="tile__label"><span aria-hidden="true">{{ x.icon }}</span> {{ x.label }}</span>
+            <span class="tile__value">{{ compact(x.count) }}</span>
+            <span class="tile__sub">{{ x.rate }} of views</span>
+            <span class="tile__sub">@if (x.cost) { {{ naira(x.cost) }} each } @else { cost once creators are paid }</span>
+          </article>
+        }
+      </div>
+    }
 
     <!-- What needs the brand -->
     <div class="attention" aria-label="Needs your attention">

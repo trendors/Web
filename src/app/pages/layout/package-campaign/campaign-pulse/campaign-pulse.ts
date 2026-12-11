@@ -3,6 +3,13 @@ import { Component, computed, input, output } from '@angular/core';
 import { CampaignPulse } from '../../../../core/models/package/package.model';
 import { compact, naira, nairaShort, platformName } from '../package-format';
 
+/** "17.1%", "0.21%", "<0.01%": enough digits to tell small rates apart. */
+function rateText(pct: number) {
+  if (pct <= 0) return '0%';
+  if (pct < 0.01) return '<0.01%';
+  return `${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%`;
+}
+
 /**
  * The top of a package campaign's page: how far it has reached, how people respond, what a result
  * costs, the best post, the next milestone, and anything waiting on the brand.
@@ -39,15 +46,17 @@ export class CampaignPulsePanel {
     return { paid: pct(m.paidToCreators), held: pct(held), free: pct(m.available), heldAmount: held, usedPct: Math.round(pct(m.paidToCreators + held)) };
   });
 
-  /** Engagement split into likes, comments and shares, with what each comment and share has cost. Null before anything is live, or from a server that does not send the split. */
+  /** Likes, comments and shares, each with its count, what one has cost, and how often viewers did it. Null before anything is live, or from a server that does not send the split. */
   readonly reactions = computed(() => {
     const p = this.pulse();
     const r = p.reach;
     if (!this.started() || r.likes == null) return null;
+    const rate = (n: number) => (r.views > 0 ? rateText((n / r.views) * 100) : null);
+    const m = p.money;
     return [
-      { icon: '❤️', label: 'likes', count: r.likes, cost: null },
-      { icon: '💬', label: 'comments', count: r.comments ?? 0, cost: p.money?.costPerComment ?? null },
-      { icon: '↗️', label: 'shares', count: r.shares ?? 0, cost: p.money?.costPerShare ?? null },
+      { icon: '❤️', label: 'Likes', count: r.likes, cost: m?.costPerLike ?? null, rate: rate(r.likes) },
+      { icon: '💬', label: 'Comments', count: r.comments ?? 0, cost: m?.costPerComment ?? null, rate: rate(r.comments ?? 0) },
+      { icon: '↗️', label: 'Shares', count: r.shares ?? 0, cost: m?.costPerShare ?? null, rate: rate(r.shares ?? 0) },
     ];
   });
 

@@ -18,11 +18,7 @@
 .bar--accent span { background: var(--accent); }
 
 .reactions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.reaction { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-.reaction__icon { font-size: 1.25rem; }
-.reaction__body { display: flex; flex-direction: column; min-width: 0; }
-.reaction__value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) { .reactions { gap: 6px; } .reaction { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; } }
+@media (max-width: 480px) { .reactions { gap: 6px; } .reaction { padding: 10px 8px; } }
 
 .top-post { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--warning-soft); }
 .top-post__badge { font-size: 1.6rem; }

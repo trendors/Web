@@ -35,12 +35,11 @@
   @if (reactions(); as r) {
     <div class="reactions" aria-label="How people responded">
       @for (x of r; track x.label) {
-        <div class="reaction">
-          <span class="reaction__icon" aria-hidden="true">{{ x.icon }}</span>
-          <div class="reaction__body">
-            <strong class="reaction__value" [title]="x.count.toLocaleString('en-US')">{{ compact(x.count) }}</strong>
-            <span class="tile__sub">{{ x.label }}@if (x.cost) { · <span [title]="naira(x.cost)">{{ nairaShort(x.cost) }}</span> each }</span>
-          </div>
+        <div class="tile reaction">
+          <span class="tile__label"><span aria-hidden="true">{{ x.icon }}</span> {{ x.label }}</span>
+          <strong class="tile__value" [title]="x.count.toLocaleString('en-US')">{{ compact(x.count) }}</strong>
+          <span class="tile__sub">@if (x.rate) { {{ x.rate }} of views } @else { – }</span>
+          <span class="tile__sub">@if (x.cost) { <span [title]="naira(x.cost)">{{ nairaShort(x.cost) }}</span> each } @else { cost once creators are paid }</span>
         </div>
       }
     </div>

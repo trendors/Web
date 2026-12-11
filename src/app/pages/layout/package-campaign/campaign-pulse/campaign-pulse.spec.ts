@@ -47,11 +47,19 @@ describe('CampaignPulsePanel', () => {
     expect(el.querySelectorAll('.tile')[3].textContent!.replace(/\s+/g, ' ')).toContain('₦3,214 including our fee');
   });
 
-  it('splits engagement into likes, comments and shares, with what a comment and a share cost', () => {
+  it('gives likes, comments and shares each its count, rate and cost', () => {
     const p = pulse();
-    const { el } = render(pulse({ reach: { ...p.reach, likes: 1200, comments: 85, shares: 15 }, money: { ...p.money!, costPerComment: 164.71, costPerShare: 933.33 } }));
-    const cells = [...el.querySelectorAll('.reaction')].map((c) => c.textContent!.replace(/\s+/g, ''));
-    expect(cells).toEqual(['❤️1.2klikes', '💬85comments·₦165each', '↗️15shares·₦933each']);
+    const { el } = render(pulse({ reach: { ...p.reach, likes: 1200, comments: 85, shares: 15 }, money: { ...p.money!, costPerLike: 12.5, costPerComment: 164.71, costPerShare: 933.33 } }));
+    const cells = [...el.querySelectorAll('.reaction')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
+    expect(cells[0]).toMatch(/Likes ?1.2k 17.1% of views ₦13 each/);
+    expect(cells[1]).toMatch(/Comments ?85 1.2% of views ₦165 each/);
+    expect(cells[2]).toMatch(/Shares ?15 0.21% of views ₦933 each/);
+  });
+
+  it('says a cost comes once creators are paid', () => {
+    const p = pulse();
+    const { el } = render(pulse({ reach: { ...p.reach, likes: 10, comments: 0, shares: 0 }, money: null }));
+    expect(el.querySelectorAll('.reaction')[2].textContent).toContain('cost once creators are paid');
   });
 
   it('shows the top post as likes, comments and shares when the server sends them', () => {

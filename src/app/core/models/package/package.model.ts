@@ -267,7 +267,7 @@ export interface MyWork {
 export interface CampaignPulse {
   reach: { views: number; engagements: number; likes?: number; comments?: number; shares?: number; engagementRate: number | null; viewsLast24h: number; automaticPosts: number; reportedPosts: number; updatedAt: string | null };
   posts: { live: number; promised: number };
-  money: { funded: number; paidToCreators: number; reserved: number; bonusPool: number; available: number; returned: number; costPer1000Views: number | null; costPer1000ViewsWithFee?: number | null; costPerEngagement: number | null; costPerComment?: number | null; costPerShare?: number | null } | null;
+  money: { funded: number; paidToCreators: number; reserved: number; bonusPool: number; available: number; returned: number; costPer1000Views: number | null; costPer1000ViewsWithFee?: number | null; costPerEngagement: number | null; costPerLike?: number | null; costPerComment?: number | null; costPerShare?: number | null } | null;
   topPost: { itemId: number; collaborationId: number; creator: string; platform: string; url: string | null; views: number; engagements: number; likes?: number; comments?: number; shares?: number } | null;
   milestones: { reached: number; total: number; next: { creator: string; metric: string; threshold: number; current: number; progress: number; amount: number } | null };
   needsYou: { draftsToReview: number; applicants: number; offersWaiting: number };
