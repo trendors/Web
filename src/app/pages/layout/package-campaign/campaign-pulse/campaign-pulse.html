@@ -15,7 +15,8 @@
     <div class="tile">
       <span class="tile__label">Engagement</span>
       <strong class="tile__value">{{ p.reach.engagementRate !== null ? p.reach.engagementRate + '%' : '–' }}</strong>
-      <span class="tile__sub">{{ compact(p.reach.engagements) }} likes, comments and shares</span>
+      @if (reactions()) { <span class="tile__sub">{{ compact(p.reach.engagements) }} in total · split below</span> }
+      @else { <span class="tile__sub">{{ compact(p.reach.engagements) }} likes, comments and shares</span> }
     </div>
     <div class="tile">
       <span class="tile__label">Posts live</span>
@@ -91,6 +92,7 @@
         <li><i class="dot dot--paid"></i>Paid {{ naira(p.money!.paidToCreators) }}</li>
         <li><i class="dot dot--held"></i>Held for creators {{ naira(b.heldAmount) }}</li>
         <li><i class="dot"></i>Free {{ naira(p.money!.available) }}</li>
+        @if (p.money!.returned > 0) { <li><i class="dot dot--returned"></i>Returned to you {{ naira(p.money!.returned) }}</li> }
       </ul>
       @if (onTheWay() > 0) { <p class="tile__sub">{{ naira(onTheWay()) }} is on its way to creators.@if (nextCheck()) { Next bonus is decided in {{ nextCheck() }}. }</p> }
       <p class="tile__sub">Anything not earned is returned to your wallet when the campaign settles.</p>
