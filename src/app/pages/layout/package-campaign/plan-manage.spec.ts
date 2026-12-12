@@ -43,6 +43,10 @@ describe('PlanManage: Trendors assigns the creators', () => {
     expect(text).toContain('1 creator applied to your campaign, so they are considered first.');
     expect(text).not.toContain('Find creators');
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Select')).toBe(false);
+    // The applicant is still visible, read-only, so the brand knows who applied and that nothing is asked of them.
+    expect(text).toContain('Applications (1)');
+    expect(text).toContain('Chidi');
+    expect(text).toContain('Waiting for an offer');
   });
 
   it('lets the brand ask for a different creator', async () => {

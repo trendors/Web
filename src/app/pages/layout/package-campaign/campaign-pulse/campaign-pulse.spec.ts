@@ -110,6 +110,15 @@ describe('CampaignPulsePanel', () => {
     expect(opened).toEqual(['creators']);
   });
 
+  it('asks nothing about applications or offers when Trendors picks the creators', () => {
+    const { el } = render(pulse({ needsYou: { draftsToReview: 0, applicants: 1, offersWaiting: 2 } }), { managed: true });
+    expect(el.querySelector('.needs')).toBeNull();
+    TestBed.resetTestingModule();
+    const again = render(pulse({ needsYou: { draftsToReview: 1, applicants: 1, offersWaiting: 0 } }), { managed: true });
+    expect(again.text()).toContain('1 draft to review');
+    expect(again.text()).not.toContain('application');
+  });
+
   it('is honest about where the numbers come from', () => {
     expect(render(pulse()).text()).toContain('1 post is read straight from the platform; 1 from screenshots our team checked.');
   });

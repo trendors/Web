@@ -27,6 +27,8 @@ export class CampaignPulsePanel {
   readonly onTheWay = input(0);
   /** When the next bonus is decided, as "3 days". */
   readonly nextCheck = input('');
+  /** Trendors picks the creators: applications and offers are not the brand's to answer. */
+  readonly managed = input(false);
   /** Go to the tab that holds what needs the brand. */
   readonly openTab = output<'creators'>();
 
@@ -64,8 +66,10 @@ export class CampaignPulsePanel {
     const n = this.pulse().needsYou;
     const out: string[] = [];
     if (n.draftsToReview) out.push(`${n.draftsToReview} draft${n.draftsToReview === 1 ? '' : 's'} to review`);
-    if (n.applicants) out.push(`${n.applicants} application${n.applicants === 1 ? '' : 's'} to answer`);
-    if (n.offersWaiting) out.push(`${n.offersWaiting} offer${n.offersWaiting === 1 ? '' : 's'} waiting on creators`);
+    if (!this.managed()) {
+      if (n.applicants) out.push(`${n.applicants} application${n.applicants === 1 ? '' : 's'} to answer`);
+      if (n.offersWaiting) out.push(`${n.offersWaiting} offer${n.offersWaiting === 1 ? '' : 's'} waiting on creators`);
+    }
     return out;
   });
 

@@ -70,7 +70,7 @@
     </section>
 
     @if (pulse(); as p) {
-      <app-campaign-pulse [pulse]="p" [onTheWay]="onTheWay()" [nextCheck]="nextCheck()" (openTab)="tab.set($event)" />
+      <app-campaign-pulse [pulse]="p" [onTheWay]="onTheWay()" [nextCheck]="nextCheck()" [managed]="autoAssign()" (openTab)="tab.set($event)" />
     } @else if (money(); as m) {
       <section class="card">
         <h2>Money so far</h2>
@@ -98,6 +98,20 @@
             <strong>Trendors is finding creators for you: {{ working().length }} of {{ c.creators ?? 0 }} places filled.</strong>
             <span>We offer your campaign to creators who fit it, ranked by their record on Trendors and how their posts perform. Each has {{ offerHours() }} hours to accept, and the first to accept fill the places. You review every draft before anything is posted@if (swapsPerPlace() > 0) {, and you can ask for a different creator before work starts}.</span>
             @if (applicants().length) { <span>{{ applicants().length }} creator{{ applicants().length === 1 ? '' : 's' }} applied to your campaign, so they are considered first.</span> }
+          </section>
+        }
+        @if (applicants().length && autoAssign()) {
+          <section class="card">
+            <h2>Applications ({{ applicants().length }})</h2>
+            <p class="note">Nothing to do here: Trendors offers these creators a place first, as long as they still fit the package and have room for another campaign.</p>
+            <div class="list">
+              @for (r of applicants(); track r.id) {
+                <div class="item">
+                  <div class="top"><strong>{{ r.name }}</strong><span class="pill">Waiting for an offer</span></div>
+                  @if (r.pitch) { <p class="note">{{ r.pitch }}</p> }
+                </div>
+              }
+            </div>
           </section>
         }
         @if (applicants().length && !autoAssign()) {
