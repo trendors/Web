@@ -14,7 +14,7 @@ import { UserAction } from '../../../store/user/user.action';
 import { UserService } from '../../../core/services/users/user.service';
 import { ToastService } from '../../../components/toast/toast.service';
 import { MetaConnection, MetaConnectOption, MetaPlatform } from '../../../core/models/users/user.model';
-import { CHECKLIST, FixCard, fixFor, TRUST } from './meta-guide';
+import { CHECKLIST, CHECKLIST_INSTAGRAM_VIA_PAGE, FixCard, fixFor, TRUST, TRUST_INSTAGRAM_VIA_PAGE } from './meta-guide';
 import { AccountClaim, SocialAccount, SocialAccountsService } from '../../../core/services/creator/social-accounts.service';
 
 /** Platforms an account can be added to with a bio code. */
@@ -77,7 +77,11 @@ export class SocialVerify {
   /** The guide shown under a platform's row: the checklist before signing in, or how to fix what went wrong. */
   metaGuide = signal<{ platform: MetaPlatform; mode: 'checklist' } | { platform: MetaPlatform; mode: 'fix'; fix: FixCard } | null>(null);
   protected readonly checklist = CHECKLIST;
-  protected readonly trust = TRUST;
+  /** How Instagram signs in on this server: with Instagram itself, or through the Facebook Page it is linked to (newer Meta apps). */
+  readonly instagramVia = signal<'instagram' | 'facebook' | null>(null);
+  /** The checklist and the "what Trendors can see" panel, for how this platform signs in here. */
+  checklistFor(p: MetaPlatform) { return p === 'instagram' && this.instagramVia() === 'facebook' ? CHECKLIST_INSTAGRAM_VIA_PAGE : CHECKLIST[p]; }
+  trustFor(p: MetaPlatform) { return p === 'instagram' && this.instagramVia() === 'facebook' ? TRUST_INSTAGRAM_VIA_PAGE : TRUST[p]; }
   private metaListener: ((event: MessageEvent) => void) | null = null;
   private metaPopupTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -316,7 +320,11 @@ export class SocialVerify {
 
   loadMetaConnections(): void {
     this.users.metaConnections().subscribe({
-      next: (res) => this.metaConnections.set(res?.data ?? []),
+      next: (res) => {
+        this.metaConnections.set(res?.data ?? []);
+        const via = (res as { instagramVia?: unknown } | null)?.instagramVia;
+        this.instagramVia.set(via === 'instagram' || via === 'facebook' ? via : null);
+      },
       error: () => this.metaConnections.set([]),
     });
   }
@@ -436,7 +444,7 @@ export class SocialVerify {
       } else if (data.type === 'meta-choose' && Array.isArray(data.options) && typeof data.choice === 'string') {
         this.metaChoice.set({ platform, options: data.options, choice: data.choice });
       } else {
-        const fix = fixFor(platform, data.reason, data.missing);
+        const fix = fixFor(platform, data.reason, data.missing, this.instagramVia());
         this.metaGuide.set(fix ? { platform, mode: 'fix', fix } : null);
       }
     };

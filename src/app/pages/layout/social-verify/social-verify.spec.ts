@@ -91,6 +91,17 @@ describe('SocialVerify', () => {
       expect(component.metaChoice()).toBeNull();
     });
 
+    it('when the server connects Instagram through Facebook, the checklist asks for the linked Page and names Facebook', () => {
+      TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/user/meta/connections'))
+        .flush({ error: false, message: 'ok', data: [], instagramVia: 'facebook' });
+      component.startMeta('instagram');
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('My Instagram is linked to a Facebook Page I manage');
+      expect(text).toContain('check these 3 things');
+      expect(fixture.nativeElement.querySelector('.meta-trust').textContent).toContain("Facebook's own page");
+    });
+
     it('shows the checklist and trust panel before opening the sign-in', () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(fakePopup());
       vi.spyOn(TestBed.inject(UserService), 'metaConnectUrl').mockReturnValue(of({ url: loginUrl }));

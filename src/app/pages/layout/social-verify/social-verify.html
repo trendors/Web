@@ -104,9 +104,9 @@
     @if (g.platform === p.id) {
     <div class="meta-guide" [class.meta-guide-fix]="g.mode === 'fix'">
       @if (g.mode === 'checklist') {
-      <div class="meta-guide-title">Before you connect {{ p.label }}, check these {{ checklist[p.id].length }} things</div>
+      <div class="meta-guide-title">Before you connect {{ p.label }}, check these {{ checklistFor(p.id).length }} things</div>
       <ol class="meta-checklist">
-        @for (item of checklist[p.id]; track item.label) {
+        @for (item of checklistFor(p.id); track item.label) {
         <li>
           <details>
             <summary><span class="meta-check-label">{{ item.label }}</span> <span class="meta-how">How?</span></summary>
@@ -118,7 +118,7 @@
         }
       </ol>
 
-      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trust[p.id] }" />
+      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trustFor(p.id) }" />
 
       <div class="meta-guide-actions">
         <button class="btn-connect btn-primary" type="button" (click)="continueMeta()">I'm ready, continue with {{ p.label }}</button>
@@ -133,7 +133,7 @@
         @for (step of g.fix.steps; track step) { <li>{{ step }}</li> }
       </ol>
       @if (g.fix.check) { <p class="meta-check">✓ <strong>Check:</strong> {{ g.fix.check }}</p> }
-      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trust[p.id] }" />
+      <ng-container [ngTemplateOutlet]="trustPanel" [ngTemplateOutletContext]="{ $implicit: trustFor(p.id) }" />
       <div class="meta-guide-actions">
         <button class="btn-connect btn-primary" type="button" (click)="continueMeta()">Try again</button>
         <button class="btn-bio" type="button" (click)="useBioCode(p.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Use a bio code instead</span></button>
