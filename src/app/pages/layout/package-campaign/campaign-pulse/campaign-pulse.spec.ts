@@ -31,7 +31,8 @@ describe('CampaignPulsePanel', () => {
     expect(tiles[1]).toContain('5.71%');
     expect(tiles[2]).toContain('2 of 3');
     expect(tiles[3]).toContain('₦2,143');
-    expect(text()).toContain('Updated 2h ago');
+    expect(text()).toContain('Last read 2h ago');
+    expect(text()).toContain('Not live numbers.');
   });
 
   it('keeps a large cost short enough for its tile, with the exact amount on hover', () => {

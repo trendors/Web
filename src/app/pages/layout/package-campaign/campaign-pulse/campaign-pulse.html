@@ -2,8 +2,9 @@
 <section class="card pulse">
   <div class="pulse__head">
     <h2>Campaign pulse</h2>
-    @if (p.reach.updatedAt) { <span class="pulse__updated">Updated {{ ago(p.reach.updatedAt) }}</span> }
+    @if (p.reach.updatedAt) { <span class="pulse__updated">Last read {{ ago(p.reach.updatedAt) }}</span> }
   </div>
+  <p class="pulse__notlive"><span aria-hidden="true">ⓘ</span> Not live numbers. Each post is read from the platform when it is confirmed live, again 24 hours later, and a final time 48 hours after posting. The platform may show higher numbers by now.</p>
 
   <div class="tiles">
     <div class="tile tile--hero">

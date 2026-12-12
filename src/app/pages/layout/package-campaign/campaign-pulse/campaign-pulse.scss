@@ -2,6 +2,7 @@
 .pulse__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; h2 { margin: 0; } }
 .pulse__updated, .pulse__foot { font-size: var(--fs-caption); color: var(--muted); }
 .pulse__foot { margin: 0; }
+.pulse__notlive { margin: -4px 0 12px; font-size: var(--fs-caption); line-height: 1.45; color: var(--muted); }
 .pulse__empty { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: var(--fs-secondary); }
 
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

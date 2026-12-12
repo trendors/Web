@@ -183,6 +183,11 @@
           <div><dt>Comments</dt><dd>{{ res.numbers.comments | number }}</dd></div>
           <div><dt>Shares counted</dt><dd>{{ res.numbers.sharesCounted | number }}@if (res.numbers.shares > res.numbers.sharesCounted) { <small> of {{ res.numbers.shares | number }} (up to {{ res.terms.share_cap_pct }}% of views)</small> }</dd></div>
         </dl>
+        @if (res.decided) {
+          <p class="hint">These are the numbers from the final reading, which decided the pay.</p>
+        } @else {
+          <p class="hint">ⓘ Not live numbers: the video is read when it is confirmed live, 24 hours later, and at payout. @if (viewer === 'creator') { The platform may already show more. What counts is the reading at payout, so keep the video up. } @else { The platform may already show more. }</p>
+        }
         <div class="item">
           <div class="top">
             <span>Reach line: {{ res.reachLine.views | number }} views → <strong>{{ naira(res.minimum.amount) }}</strong></span>
