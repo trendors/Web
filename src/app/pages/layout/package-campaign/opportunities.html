@@ -142,7 +142,8 @@
 
       @if (pending().length) {
         <section class="card">
-          <h2>Waiting for brands ({{ pending().length }})</h2>
+          <h2>{{ autoAssign() ? 'Waiting for an offer' : 'Waiting for brands' }} ({{ pending().length }})</h2>
+          @if (autoAssign()) { <p class="note">Trendors offers open places to applicants first. If you get an offer, it shows above: accept it within {{ offerHours() }} hours to take the place.</p> }
           <ul class="rows">
             @for (c of pending(); track c.id) {
               <li class="row-line">

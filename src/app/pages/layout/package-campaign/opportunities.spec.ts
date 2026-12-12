@@ -233,7 +233,7 @@ describe('Opportunities: Find campaigns and My work', () => {
       await settle(); f.detectChanges();
       expect(text(f)).toContain('Needs your answer (1)');
       expect(text(f)).toContain('Campaign 1');
-      expect(text(f)).toContain('Waiting for brands (1)');
+      expect(text(f)).toContain('Waiting for an offer (1)');
       expect(text(f)).not.toContain('Campaign 2');
     });
 
@@ -319,7 +319,7 @@ describe('Opportunities: Find campaigns and My work', () => {
       const { f } = setup('requests', { mine: [collab(5, 'applied')] });
       await settle(); f.detectChanges();
       expect(text(f)).not.toContain('Needs your answer');
-      expect(text(f)).toContain('Waiting for brands (1)');
+      expect(text(f)).toContain('Waiting for an offer (1)');
     });
   });
 
