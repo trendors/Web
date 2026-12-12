@@ -22,6 +22,13 @@
   } @else {
     @if (tab() === 'discover') {
       @if (found(); as d) {
+        @if (atLimit(); as lim) {
+          <section class="card limit" role="status">
+            <strong>You have {{ lim.active }} campaigns in progress, the most you can have at once.</strong>
+            <p class="note">Finish one to apply to more. Trendors keeps this limit so every creator has time to do their best work and meet deadlines. You can still look around and read the briefs.</p>
+            <button class="btn btn--sm" type="button" (click)="tab.set('progress')">See your campaigns in progress</button>
+          </section>
+        }
         <div class="list">
           @for (r of shownCampaigns(); track r.campaignId) {
             <div class="card" [id]="'campaign-' + r.campaignId" [class.focused]="focusId() === r.campaignId">
@@ -41,9 +48,13 @@
                     @if (fixFor(c); as fix) { <a class="link check__fix" routerLink="/home/profile" [queryParams]="{ tab: fix.tab }">{{ fix.label }} →</a> }
                   </div>
                 }</div>
-                <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" /></label>
-                <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply' }}</button>
-                <p class="hint">Applying does not reserve anything. You will see the full terms before you accept.</p>
+                @if (atLimit(); as lim) {
+                  <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
+                } @else {
+                  <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" /></label>
+                  <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply' }}</button>
+                  <p class="hint">Applying does not reserve anything. You will see the full terms before you accept.</p>
+                }
               } @else {
                 <p class="hint">How you match:</p>
                 <div>@for (c of whyChecks(r); track c.key) {
@@ -54,6 +65,8 @@
                 @if (r.blockedBy) {
                   <p class="note note--bad">{{ r.blockedBy }}</p>
                   @if (blockedByPlatform(r)) { <a class="btn btn--sm" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Connect an account</a> }
+                } @else if (atLimit(); as lim) {
+                  <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
                 } @else {
                   <p class="note">You can still apply. The brand will see which of their preferences you don't meet, and decides.</p>
                   <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" placeholder="Tell the brand why you are a good fit anyway" /></label>

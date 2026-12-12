@@ -199,7 +199,11 @@ export interface TermsSummary {
 /** What a campaign asks of creators; the package's follower floor is already included. */
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
 export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
-export interface Discover { eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number }
+export interface Discover {
+  eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number;
+  /** Set when the creator already has the most campaigns in progress at once: applying is refused until one finishes. */
+  atLimit?: { active: number; max: number } | null;
+}
 /** A connected social account: where, which handle, and how many follow it. */
 /** `updatedAt`: when the follower count was last read from the platform. */
 export interface CreatorAccount { platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null; /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio' }

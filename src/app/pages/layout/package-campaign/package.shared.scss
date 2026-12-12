@@ -204,3 +204,7 @@ textarea.tall { min-height: 140px; }
   &[open] summary { margin-bottom: 10px; } }
 
 .caption-missing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+/* The creator is at the limit of campaigns in progress: said once, at the top of Find campaigns. */
+.card.limit { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-left: 4px solid var(--warning); background: var(--warning-soft);
+  .note { margin: 0; } }

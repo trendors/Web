@@ -138,6 +138,27 @@ describe('Opportunities: Find campaigns and My work', () => {
       expect(card.querySelector('a')!.textContent).toContain('Connect an account');
     });
 
+    it('tells a creator at the limit before they apply, and shows no Apply button, while they can still look around', async () => {
+      const good = row(41, { evaluation: { eligible: true, score: 90, failed: [], checks: [chk('platform', true, 'Connected on instagram')] } });
+      const { f } = setup('discover', { discover: { ...discover([row(31)]), eligible: [good], atLimit: { active: 3, max: 3 } } });
+      await settle(); f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('.limit')!.textContent).toContain('You have 3 campaigns in progress, the most you can have at once.');
+      for (const id of [41, 31]) {
+        const card = el.querySelector(`#campaign-${id}`) as HTMLElement;
+        expect(card.textContent).toContain('Finish one of your 3 campaigns in progress to apply.');
+        expect(Array.from(card.querySelectorAll('button')).some((b) => /Apply/.test(b.textContent!))).toBe(false);
+        expect(card.querySelector('input')).toBeNull();
+      }
+      expect(el.querySelector('#campaign-41')!.textContent).toContain('Juice'); // still readable
+    });
+
+    it('shows no limit notice while the creator has room', async () => {
+      const { f } = setup('discover', { discover: { ...discover([row(31)]), atLimit: null } });
+      await settle(); f.detectChanges();
+      expect((f.nativeElement as HTMLElement).querySelector('.limit')).toBeNull();
+    });
+
     const fit = (id: number, score: number) => row(id, { evaluation: { eligible: true, score, failed: [], checks: [chk('platform', true, 'Connected on instagram')] } });
     const missing = (id: number, n: number, score = 50) => row(id, { evaluation: { eligible: false, score, failed: [], checks: Array.from({ length: n }, (_, k) => chk(`k${k}`, false, `miss ${k}`)) } });
     const ids = (f: any) => Array.from((f.nativeElement as HTMLElement).querySelectorAll('.list > .card[id]')).map((e) => Number(e.id.replace('campaign-', '')));

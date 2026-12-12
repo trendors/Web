@@ -52,6 +52,8 @@ export class Opportunities implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly error = signal('');
   readonly found = signal<Discover | null>(null);
+  /** The creator is at the limit of campaigns in progress: they can look, but not apply, until one finishes. */
+  readonly atLimit = computed(() => this.found()?.atLimit ?? null);
   readonly mine = signal<MyCollab[]>([]);
   /** How many campaigns Find campaigns shows; "Show more" adds a page. */
   readonly shown = signal(PAGE);
