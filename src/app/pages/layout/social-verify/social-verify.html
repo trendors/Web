@@ -240,8 +240,15 @@
         </div>
         @if (c.status === 'pending') {
           <ol class="bio-steps">
-            <li>Copy this code: <code class="bio-code">{{ c.code }}</code> <button type="button" class="link-refresh" (click)="copyCode(c.code)">Copy</button></li>
-            <li>Add it anywhere in {{ c.where }} and save. <a [href]="c.profileUrl" target="_blank" rel="noopener">Open your profile</a></li>
+            <li>Copy your code:
+              <div class="bio-code-box">
+                <code class="bio-code bio-code--big">{{ c.code }}</code>
+                <button type="button" class="btn-connect bio-copy" (click)="copyCode(c.code)">Copy</button>
+              </div>
+            </li>
+            <li>Add it anywhere in {{ c.where }} and save. <a [href]="c.profileUrl" target="_blank" rel="noopener">Open {{ c.platform === 'facebook' ? 'your Page' : 'your profile' }}</a>
+              @if (c.platform === 'facebook') { <span class="bio-warn">Put it on the Page, not on your personal profile. Switch to the Page first (tap your photo → choose the Page), then edit its intro.</span> }
+            </li>
             <li>Come back and tap the button below. Keep the code there until your account shows as added; then you can remove it.</li>
           </ol>
           <div class="bio-actions">
@@ -266,8 +273,16 @@
           </select>
         </label>
         <label>{{ claimPlatform === 'facebook' ? 'Page username (from facebook.com/…)' : 'Username' }}
-          <input [(ngModel)]="claimHandle" name="claimHandle" maxlength="100" [placeholder]="claimPlatform === 'facebook' ? 'e.g. adaeatsng' : 'e.g. @ada_eats'" (keydown.enter)="startClaim()" />
+          <input [(ngModel)]="claimHandle" name="claimHandle" maxlength="200" [placeholder]="claimPlatform === 'facebook' ? 'e.g. adaeatsng or facebook.com/adaeatsng' : 'e.g. @ada_eats'" (keydown.enter)="startClaim()" />
         </label>
+        @if (claimPlatform === 'facebook') {
+          <div class="bio-fb-help">
+            <strong>Facebook Pages only, not personal profiles.</strong>
+            <span>A Page is the public account you post to as a creator or brand. It shows "Page" under its name and has a Follow button, while a personal profile has "Add friend".</span>
+            <span>To find its username: switch to your Page (tap your photo → choose the Page), open it, and copy the link. It looks like facebook.com/<b>adaeatsng</b>.</span>
+            <span>No Page yet? Create one at facebook.com/pages/create first.</span>
+          </div>
+        }
         <div class="bio-actions">
           <button class="btn-connect" type="button" (click)="startClaim()" [disabled]="claimBusy() || !claimHandle.trim()">{{ claimBusy() ? 'Starting…' : 'Get my code' }}</button>
           <button class="link-refresh" type="button" (click)="claimOpen.set(false)">Cancel</button>
