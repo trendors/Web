@@ -185,7 +185,8 @@
           <div class="list">
             @for (r of working(); track r.id) {
               <div class="item">
-                <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
+                <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button>@if (r.deliveredBeforeLeaving) { <span class="pill pill--amber">Left after posting</span> } @else { <span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span> }</div>
+                @if (r.deliveredBeforeLeaving) { <p class="note">Their post went live and was paid, then they left. The place counts as filled; the results pay they gave up comes back to you.</p> }
                 <div class="btns">
                   <a class="btn btn--sm" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }">Review content &amp; results</a>
                   @if (autoAssign() && swapsPerPlace() > 0 && r.state === 'active' && c.lifecycle === 'active') {

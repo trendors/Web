@@ -175,7 +175,7 @@ export interface OfferTerms {
 
 export type CollabState = 'applied' | 'invited' | 'selected' | 'active' | 'completed' | 'declined' | 'not_selected' | 'expired' | 'withdrawn' | 'cancelled';
 
-export interface RosterRow { id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
+export interface RosterRow { id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; /** Left after their post went live: they delivered, so they still fill a place. */ deliveredBeforeLeaving?: boolean; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface MyCollab { id: number; state: CollabState; source: string; campaignId: number; campaign: string; /** The brand's name. */ brand?: string | null; offer: OfferTerms | null; offerExpiresAt: string | null; acceptedAt: string | null; /** When they applied or were invited. */ createdAt?: string | null }
 
 /** `unset`: failed only because the creator has not filled that part of the profile in, so doing so may fix it. */

@@ -17,10 +17,11 @@ const summary = {
 const row = (id: number, state: string, name: string) => ({ id, state, name, source: 'invitation', pitch: null, userId: id, outsideFilters: false, offer: { base_fee_total: 5000, reward_allocation: 5000 }, offerExpiresAt: null });
 
 describe('PlanManage: Trendors assigns the creators', () => {
-  const setup = async (settings: Record<string, unknown> = {}) => {
+  const setupWith = (rows: any[]) => setup({}, rows);
+  const setup = async (settings: Record<string, unknown> = {}, rows?: any[]) => {
     const api = {
       review: vi.fn(async () => summary), history: vi.fn(async () => []),
-      roster: vi.fn(async () => [row(1, 'active', 'Amaka'), row(2, 'invited', 'Bisi'), row(3, 'applied', 'Chidi')]),
+      roster: vi.fn(async () => rows ?? [row(1, 'active', 'Amaka'), row(2, 'invited', 'Bisi'), row(3, 'applied', 'Chidi')]),
       money: vi.fn(async () => null), pulse: vi.fn(async () => null), swap: vi.fn(async () => ({ swapped: true, remaining: 1 })),
       select: vi.fn(), matches: vi.fn(),
     };
@@ -58,6 +59,15 @@ describe('PlanManage: Trendors assigns the creators', () => {
     const panel = el.querySelector('app-creator-summary');
     expect(panel).toBeTruthy();
     expect(fixture.componentInstance.viewing()).toBe(3);
+  });
+
+  it('counts a creator who left after posting as filling a place, and says what happened', async () => {
+    TestBed.resetTestingModule();
+    const { el } = await setupWith([row(1, 'active', 'Amaka'), { ...row(4, 'withdrawn', 'Zainab'), deliveredBeforeLeaving: true }, row(5, 'withdrawn', 'Gone')]);
+    const text = el.textContent ?? '';
+    expect(text).toContain('Trendors is finding creators for you: 2 of 2 places filled.');
+    expect(text).toContain('Left after posting');
+    expect(text).toContain('The place counts as filled');
   });
 
   it('lets the brand ask for a different creator', async () => {

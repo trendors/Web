@@ -68,8 +68,9 @@ export class PlanManage implements OnInit {
 
   readonly applicants = computed(() => this.roster().filter((r) => r.state === 'applied'));
   readonly offers = computed(() => this.roster().filter((r) => r.state === 'invited' || r.state === 'selected'));
-  readonly working = computed(() => this.roster().filter((r) => r.state === 'active' || r.state === 'completed'));
-  readonly others = computed(() => this.roster().filter((r) => !['applied', 'invited', 'selected', 'active', 'completed'].includes(r.state)));
+  /** Who fills a place: working, finished, or left after their post went live (they delivered). */
+  readonly working = computed(() => this.roster().filter((r) => r.state === 'active' || r.state === 'completed' || !!r.deliveredBeforeLeaving));
+  readonly others = computed(() => this.roster().filter((r) => !['applied', 'invited', 'selected', 'active', 'completed'].includes(r.state) && !r.deliveredBeforeLeaving));
   readonly live = computed(() => ['active', 'closing', 'disputed'].includes(this.s()?.lifecycle ?? ''));
 
   ngOnInit() { this.reload(); }
