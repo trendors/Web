@@ -172,11 +172,19 @@
       <section class="card">
         <h2>Results &amp; pay</h2>
         @if (!res.decided && res.payAt) {
-          <p class="note">
-            <strong>Paid {{ res.payAt | date: 'EEE d MMM, h:mm a' }}</strong> ({{ timeLeft(res.payAt) }}).
-            @if (viewer === 'creator') { Keep your video up until then: a video that is taken down earns nothing. }
-            @else { The numbers are read from the platform then, and anything the creator doesn't earn comes back to your wallet. }
-          </p>
+          @if (payTimePassed(res.payAt)) {
+            <p class="note">
+              <strong>Checking the final numbers.</strong>
+              The Trendors team is confirming this post's numbers by hand, because they could not be read automatically. This usually takes less than a day.
+              @if (viewer === 'creator') { Keep your video up until your pay shows here. } @else { Anything the creator doesn't earn comes back to your wallet once it is decided. }
+            </p>
+          } @else {
+            <p class="note">
+              <strong>Paid {{ res.payAt | date: 'EEE d MMM, h:mm a' }}</strong> ({{ timeLeft(res.payAt) }}).
+              @if (viewer === 'creator') { Keep your video up until then: a video that is taken down earns nothing. }
+              @else { The numbers are read from the platform then, and anything the creator doesn't earn comes back to your wallet. }
+            </p>
+          }
         }
         <dl class="kv">
           <div><dt>Views</dt><dd>{{ res.numbers.views | number }}</dd></div>

@@ -212,6 +212,8 @@ export class CollaborationDetail implements OnInit {
   canDispute(i: ContentItem) { return this.isActive() && !['paid', 'disputed', 'released'].includes(i.fee_state) && i.state !== 'cancelled'; }
   hasOpenDispute(i: ContentItem) { return this.disputes().some((d) => d.content_item_id === i.id && d.status === 'open'); }
   windowLeft(i: ContentItem) { return timeLeft(i.window_ends_at); }
+  /** The payout check runs hourly; well past its time and still undecided, a person is reading the post. */
+  payTimePassed(iso: string | null | undefined) { return !!iso && Date.now() - new Date(iso).getTime() > 2 * 3_600_000; }
   /** The platform reads this post's numbers for us (X), with the latest reading if there is one. */
   reading(i: ContentItem) { return (this.rewards()?.readings ?? []).find((r) => r.itemId === i.id) ?? null; }
   readonly anyOfText = anyOfText;
