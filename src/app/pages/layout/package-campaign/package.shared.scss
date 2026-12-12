@@ -208,3 +208,7 @@ textarea.tall { min-height: 140px; }
 /* The creator is at the limit of campaigns in progress: said once, at the top of Find campaigns. */
 .card.limit { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-left: 4px solid var(--warning); background: var(--warning-soft);
   .note { margin: 0; } }
+
+/* A creator's name that opens their profile and record. */
+.name-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong, var(--border)); text-underline-offset: 3px;
+  &:hover, &:focus-visible { color: var(--accent); text-decoration-color: currentColor; } }

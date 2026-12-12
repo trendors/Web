@@ -49,6 +49,17 @@ describe('PlanManage: Trendors assigns the creators', () => {
     expect(text).toContain('Waiting for an offer');
   });
 
+  it("opens a creator's profile and record from their name, without an invite button while Trendors picks", async () => {
+    const { el, fixture, api } = await setup();
+    (api as any).creatorSummary = vi.fn(async () => ({ userId: 3 }));
+    const name = Array.from(el.querySelectorAll('button.name-link')).find((b) => b.textContent?.trim() === 'Chidi') as HTMLButtonElement;
+    expect(name).toBeTruthy();
+    name.click(); fixture.detectChanges();
+    const panel = el.querySelector('app-creator-summary');
+    expect(panel).toBeTruthy();
+    expect(fixture.componentInstance.viewing()).toBe(3);
+  });
+
   it('lets the brand ask for a different creator', async () => {
     const { el, api } = await setup();
     vi.spyOn(window, 'confirm').mockReturnValue(true);

@@ -206,18 +206,33 @@ export interface Discover {
 }
 /** A connected social account: where, which handle, and how many follow it. */
 /** `updatedAt`: when the follower count was last read from the platform. */
-export interface CreatorAccount { platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null; /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio' }
+export interface CreatorAccount {
+  platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null;
+  /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio';
+  /** From their recent videos: what a video usually gets, and videos in the last 60 days. */ usualViews?: number | null; recentVideos?: number | null;
+}
 export interface CreatorMatch { userId: number; name: string; displayName?: string; score: number; checks: Check[]; accounts?: CreatorAccount[]; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface Matches { considered: number; total: number; matches: CreatorMatch[]; excludedBy?: Record<string, number>; suggestion?: string }
 /** A creator found by name or handle; `eligible` is false when they miss one of the campaign's filters. */
 export interface CreatorSearchHit extends CreatorMatch { eligible: boolean; /** Set when the package's follower range rules them out: they cannot be invited. */ packageProblem?: string | null }
 export interface CreatorSearch { query: string; results: CreatorSearchHit[] }
+/** A creator's record on Trendors, as a brand sees it. Fields after `cancelled` come from newer servers. */
+export interface CreatorRecord {
+  completed: number; active: number; cancelled: number;
+  dropped?: number; completionRate?: number | null;
+  offersAnswered?: number; offersIgnored?: number; offersDeclined?: number;
+  results?: { posts: number; views: number; likes: number; comments: number; shares: number; avgViews: number | null; engagementRate: number | null };
+  /** Latest accepted campaigns. Another brand's campaign is named only by its package. */
+  recent?: { state: string; at: string; title: string; yours: boolean; views: number }[];
+  /** Whether they can take an offer now: full at the limit of campaigns in progress, or paused after dropping work. */
+  availability?: { active: number; maxActive: number; full: boolean; offersPausedUntil: string | null };
+}
 export interface CreatorSummary {
   userId: number; name: string; displayName: string; headline: string | null; bio: string | null; location: string | null;
   niches: string[]; audience: { locations: string[]; gender: string | null; ageRange: string | null }; engagementRate: string | null;
   accounts: CreatorAccount[]; totalFollowers: number;
   fit: { score: number; eligible: boolean; checks: Check[] };
-  record: { completed: number; active: number; cancelled: number };
+  record: CreatorRecord;
   onThisCampaign: { collaborationId: number; state: string } | null;
   /** Set when the package's follower range rules them out: they cannot be invited. */
   packageProblem?: string | null;
