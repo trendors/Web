@@ -272,14 +272,14 @@
             @for (p of claimable(); track p.id) { <option [value]="p.id">{{ p.label }}</option> }
           </select>
         </label>
-        <label>{{ claimPlatform === 'facebook' ? 'Page username (from facebook.com/…)' : 'Username' }}
-          <input [(ngModel)]="claimHandle" name="claimHandle" maxlength="200" [placeholder]="claimPlatform === 'facebook' ? 'e.g. adaeatsng or facebook.com/adaeatsng' : 'e.g. @ada_eats'" (keydown.enter)="startClaim()" />
+        <label>{{ claimPlatform === 'facebook' ? 'Link to your Facebook Page' : 'Username' }}
+          <input [(ngModel)]="claimHandle" name="claimHandle" maxlength="200" [placeholder]="claimPlatform === 'facebook' ? 'e.g. facebook.com/adaeatsng or facebook.com/profile.php?id=…' : 'e.g. @ada_eats'" (keydown.enter)="startClaim()" />
         </label>
         @if (claimPlatform === 'facebook') {
           <div class="bio-fb-help">
             <strong>Facebook Pages only, not personal profiles.</strong>
             <span>A Page is the public account you post to as a creator or brand. It shows "Page" under its name and has a Follow button, while a personal profile has "Add friend".</span>
-            <span>To find its username: switch to your Page (tap your photo → choose the Page), open it, and copy the link. It looks like facebook.com/<b>adaeatsng</b>.</span>
+            <span>Switch to your Page first (tap your photo → choose the Page), open it and copy the link from your browser. Either kind of link works: facebook.com/adaeatsng or facebook.com/profile.php?id=…</span>
             <span>No Page yet? Create one at facebook.com/pages/create first.</span>
           </div>
         }

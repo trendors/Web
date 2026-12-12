@@ -98,7 +98,16 @@ export class SocialVerify {
   }
 
   /** Bio checks to show: the open ones, and recent decisions the creator should see. */
-  openClaims() { return this.claims().filter((c) => c.kind === 'add' && ['pending', 'submitted', 'rejected'].includes(c.status)); }
+  /** Only each platform's latest check: an older rejected or replaced one is history, not something to act on. */
+  openClaims() {
+    const latest = new Map<string, AccountClaim>();
+    for (const c of this.claims()) {
+      if (c.kind !== 'add') continue;
+      const had = latest.get(c.platform);
+      if (!had || c.id > had.id) latest.set(c.platform, c);
+    }
+    return [...latest.values()].filter((c) => ['pending', 'submitted', 'rejected'].includes(c.status)).sort((a, b) => b.id - a.id);
+  }
   /** Platforms that can still be added with a bio code (not on the profile already). */
   claimable() { return this.claimPlatforms.filter((p) => !this.followersOf(p.id)); }
   /** An X account added with a bio code counts as connected even though it was not signed in. */
