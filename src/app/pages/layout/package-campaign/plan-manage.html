@@ -2,7 +2,7 @@
   @if (loading()) {
     <div class="card"><p class="empty">Loading…</p></div>
   } @else if (error()) {
-    <div class="card"><p class="note note--bad">{{ error() }}</p><a class="btn" routerLink="/home/view-campaign">Back</a></div>
+    <div class="card"><p class="note note--bad">{{ error() }}</p><a class="btn-back" routerLink="/home/view-campaign" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></a></div>
   } @else if (s(); as c) {
     <div class="pc__head">
       <div>

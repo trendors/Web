@@ -14,22 +14,12 @@
         <div>
           <div class="empty-title">Could not load metrics</div>
           <p>{{ error() }}</p>
-          <button type="button" class="back-button" (click)="goBack()">
-            <span class="back-icon">←</span>
-            <span>Back to influencers</span>
-          </button>
+          <button type="button" class="btn-back" (click)="goBack()" aria-label="Back to influencers" title="Back to influencers"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
         </div>
       </div>
     } @else if (header(); as h) {
     <!-- Back -->
-    <button
-      type="button"
-      class="back-button"
-      (click)="goBack()"
-    >
-      <span class="back-icon">←</span>
-      <span>Back to influencers</span>
-    </button>
+    <button type="button" class="btn-back" (click)="goBack()" aria-label="Back to influencers" title="Back to influencers"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
 
 
     <!-- Influencer summary -->
@@ -130,10 +120,7 @@
         <div>
           <div class="empty-title">Influencer not found</div>
           <p>This influencer has no data for this campaign yet.</p>
-          <button type="button" class="back-button" (click)="goBack()">
-            <span class="back-icon">←</span>
-            <span>Back to influencers</span>
-          </button>
+          <button type="button" class="btn-back" (click)="goBack()" aria-label="Back to influencers" title="Back to influencers"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
         </div>
       </div>
     }

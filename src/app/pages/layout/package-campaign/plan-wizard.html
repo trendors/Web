@@ -1,10 +1,12 @@
 <div class="pc">
   <div class="pc__head">
-    <div>
-      <h1>{{ campaignId() ? 'Edit campaign' : 'New package campaign' }}</h1>
-      <p>Pick a package, describe the work and set what creators earn. Nothing is charged until you review and pay.</p>
+    <div class="title-with-back">
+      <a class="btn-back" routerLink="/home/view-campaign" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></a>
+      <div>
+        <h1>{{ campaignId() ? 'Edit campaign' : 'New package campaign' }}</h1>
+        <p>Pick a package, describe the work and set what creators earn. Nothing is charged until you review and pay.</p>
+      </div>
     </div>
-    <a class="btn" routerLink="/home/view-campaign">Back to campaigns</a>
   </div>
 
   @if (loading()) {
@@ -385,14 +387,14 @@
 
     @if (step() < steps.length - 1) {
       <div class="spread">
-        <button class="btn" type="button" (click)="go(step() - 1)" [disabled]="step() === 0 || busy() !== null">Back</button>
+        <button class="btn-back" type="button" (click)="go(step() - 1)" [disabled]="step() === 0 || busy() !== null" aria-label="Previous step" title="Previous step"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
         <div class="row row--tight">
           <button class="btn" type="button" (click)="saveAndExit()" [disabled]="busy() !== null">Save &amp; exit</button>
           <button class="btn btn--primary" type="button" (click)="next()" [disabled]="busy() !== null">{{ busy() === 'save' ? 'Saving…' : 'Save & continue' }}</button>
         </div>
       </div>
     } @else if (summary()?.lifecycle === 'draft') {
-      <button class="link" type="button" (click)="go(step() - 1)">Back</button>
+      <button class="btn-back" type="button" (click)="go(step() - 1)" aria-label="Previous step" title="Previous step"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
     }
   }
 </div>

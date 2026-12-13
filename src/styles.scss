@@ -844,3 +844,27 @@ select.ui-input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Back: a round arrow button, the same on every page. The words live in aria-label and title. */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  &:hover { border-color: var(--border-hover); background: var(--hover-tint); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+/* A page title with its back arrow on the left. */
+.title-with-back { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }

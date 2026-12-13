@@ -3,16 +3,18 @@
     <div class="card"><p class="empty">Loading…</p></div>
   } @else if (error()) {
     <div class="card"><p class="note note--bad">{{ error() }}</p>
-      <a class="btn" [routerLink]="viewer === 'brand' && campaignId ? ['/home/plan', campaignId] : ['/home/opportunities']">Back</a></div>
+      <a class="btn-back" [routerLink]="viewer === 'brand' && campaignId ? ['/home/plan', campaignId] : ['/home/opportunities']" aria-label="Back" title="Back"><i class="ti ti-arrow-left" aria-hidden="true"></i></a></div>
   } @else {
     <div class="pc__head">
-      <div>
-        <h1>{{ viewer === 'brand' ? (who().name || 'Creator') : (who().campaign || 'Collaboration') }}</h1>
-        <p>{{ viewer === 'brand' ? 'Review content and results' : 'Your content, deadlines and earnings' }}</p>
+      <div class="title-with-back">
+        <a class="btn-back" [routerLink]="viewer === 'brand' && campaignId ? ['/home/plan', campaignId] : ['/home/opportunities']" [attr.aria-label]="viewer === 'brand' ? 'Back to the campaign' : 'Back to my campaigns'" [title]="viewer === 'brand' ? 'Back to the campaign' : 'Back to my campaigns'"><i class="ti ti-arrow-left" aria-hidden="true"></i></a>
+        <div>
+          <h1>{{ viewer === 'brand' ? (who().name || 'Creator') : (who().campaign || 'Collaboration') }}</h1>
+          <p>{{ viewer === 'brand' ? 'Review content and results' : 'Your content, deadlines and earnings' }}</p>
+        </div>
       </div>
       <div class="row row--tight">
         @if (who().state) { <span class="pill" [ngClass]="'pill--' + tone(who().state)">{{ label(who().state) }}</span> }
-        <a class="btn btn--sm" [routerLink]="viewer === 'brand' && campaignId ? ['/home/plan', campaignId] : ['/home/opportunities']">Back</a>
       </div>
     </div>
 
