@@ -180,6 +180,8 @@ export class Opportunities implements OnInit {
 
   needs() { const all = this.work$()?.needsYou ?? []; return this.showAllNeeds() ? all : all.slice(0, 5); }
   moreNeeds() { return Math.max(0, (this.work$()?.needsYou.length ?? 0) - 5); }
+  /** How many to-dos a campaign has, for its row under Your campaigns. */
+  tasksFor(collaborationId: number) { return (this.work$()?.needsYou ?? []).filter((n) => n.collaborationId === collaborationId && n.kind !== 'offer').length; }
   needLink(n: { collaborationId: number; kind: string }) { return n.kind === 'offer' ? null : ['/home/collaboration', n.collaborationId]; }
   hasEarnings() { const e = this.work$()?.earnings; return !!e && (e.basePaid + e.baseComing + e.bonusPaid + e.bonusWaiting) > 0; }
   windowText(o: { measurement_hours?: number | null; measurement_days: number | null }) {

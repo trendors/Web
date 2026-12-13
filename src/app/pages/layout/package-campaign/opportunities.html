@@ -168,34 +168,56 @@
     }
 
     @if (tab() === 'progress') {
-      <section class="card">
-        <h2>Needs you now</h2>
-        @for (n of needs(); track n.key) {
-          <div class="item">
-            <div class="top">
-              <div><strong>{{ n.campaign }}</strong><div class="note">{{ n.label }}</div></div>
-              <div class="row row--tight">
-                @if (n.dueAt) { <span class="pill" [ngClass]="n.overdue ? 'pill--red' : 'pill--blue'">{{ n.overdue ? 'Overdue · ' : 'Due ' }}{{ n.dueAt | date: 'mediumDate' }}</span> }
-                @if (needLink(n); as link) { <a class="btn btn--sm btn--primary" [routerLink]="link" [queryParams]="{ as: 'creator' }">Open</a> }
-                @else { <button class="link" type="button" (click)="openOffers()">See the offer in Requests</button> }
-              </div>
-            </div>
-          </div>
-        } @empty {
+      <!-- One card per section, one tappable row per thing: no boxes inside boxes. -->
+      <section class="card list-card">
+        <div class="list-head"><h2>To do</h2>@if ((work$()?.needsYou?.length ?? 0) > 0) { <span class="count">{{ work$()!.needsYou.length }}</span> }</div>
+        @if (needs().length) {
+          <ul class="tap-list">
+            @for (n of needs(); track n.key) {
+              <li>
+                @if (needLink(n); as link) {
+                  <a class="tap-row" [class.tap-row--late]="n.overdue" [routerLink]="link" [queryParams]="{ as: 'creator' }">
+                    <span class="tap-row__main"><strong>{{ n.label }}</strong><span class="tap-row__sub">{{ n.campaign }}</span></span>
+                    @if (n.dueAt) { <span class="tap-row__due" [class.late]="n.overdue">{{ n.overdue ? 'Overdue · ' : 'Due ' }}{{ n.dueAt | date: 'd MMM' }}</span> }
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <button class="tap-row" type="button" (click)="openOffers()">
+                    <span class="tap-row__main"><strong>{{ n.label }}</strong><span class="tap-row__sub">{{ n.campaign }} · See the offer in Requests</span></span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (moreNeeds() > 0 && !showAllNeeds()) { <button class="link list-more" type="button" (click)="showAllNeeds.set(true)">Show {{ moreNeeds() }} more</button> }
+        } @else {
           <p class="empty">You are all caught up. New tasks will appear here.</p>
         }
-        @if (moreNeeds() > 0 && !showAllNeeds()) { <button class="link" type="button" (click)="showAllNeeds.set(true)">Show {{ moreNeeds() }} more</button> }
       </section>
 
-      <section class="card">
-        <h2>Active work</h2>
-        @for (c of work(); track c.id) {
-          <div class="item"><div class="top"><strong>{{ c.campaign }}</strong><span class="pill" [ngClass]="'pill--' + tone(c.state)">{{ label(c.state) }}</span></div>
-            <a class="btn btn--sm" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }">Open tasks &amp; earnings</a></div>
-        } @empty { <p class="empty">Nothing in progress. Accepted offers show up here.</p> }
+      <section class="card list-card">
+        <h2>Your campaigns</h2>
+        @if (work().length) {
+          <ul class="tap-list">
+            @for (c of work(); track c.id) {
+              <li>
+                <a class="tap-row" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }" [attr.aria-label]="'Open ' + c.campaign + ': tasks and earnings'">
+                  <span class="tap-row__main">
+                    <strong>{{ c.campaign }}</strong>
+                    <span class="tap-row__sub">@if (tasksFor(c.id); as t) { <span class="todo">{{ t }} to do</span> } @else { Nothing to do right now }</span>
+                  </span>
+                  <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Nothing in progress. Accepted offers show up here.</p>
+        }
       </section>
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Accepted campaigns outside packages: post and get paid.</p>
         <app-applications-invites [embedded]="true" stage="progress" (loaded)="legacyItems.set($event)" />

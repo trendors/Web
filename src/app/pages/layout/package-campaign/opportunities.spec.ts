@@ -323,6 +323,21 @@ describe('Opportunities: Find campaigns and My work', () => {
     });
   });
 
+  it('In progress is flat: one row per task and per campaign, each row the link, no boxes inside boxes', async () => {
+    const { f } = setup('progress', {
+      mine: [collab(2, 'active'), collab(3, 'active')],
+      work: { needsYou: [{ key: 'item-9', kind: 'revision', campaign: 'Campaign 2', label: 'Update your TikTok draft: changes requested', collaborationId: 2, dueAt: '2026-11-09T00:00:00Z', overdue: true }] },
+    });
+    await settle(); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const rows = Array.from(el.querySelectorAll('.tap-row')).map((r) => (r.textContent ?? '').replace(/\s+/g, ' ').trim());
+    const flat = rows.map((r) => r.replace(/\s+/g, ''));
+    expect(flat).toEqual(['UpdateyourTikTokdraft:changesrequestedCampaign2Overdue·9Nov', 'Campaign21todo', 'Campaign3Nothingtodorightnow']);
+    expect(el.querySelector('.tap-row--late')).not.toBeNull();
+    expect(el.querySelectorAll('.card .item').length).toBe(0);
+    expect(el.textContent).not.toContain('Open tasks & earnings');
+  });
+
   it('sends a waiting offer in Needs you to Requests', async () => {
       const { f, c } = setup('progress', { work: { needsYou: [{ key: 'o1', kind: 'offer', campaign: 'Campaign 1', label: 'Answer the offer', collaborationId: 1 }] } });
       await settle(); f.detectChanges();

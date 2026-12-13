@@ -117,7 +117,36 @@ textarea.tall { min-height: 140px; }
 .chip .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; margin-left: 4px; color: inherit; }
 
 .tab-hint { margin: 0; }
-.card.legacy app-applications-invites { display: block; margin-top: 8px; }
+.card.legacy app-applications-invites, .plain-section.legacy app-applications-invites { display: block; margin-top: 8px; }
+/* A section without a card around it: for content that brings its own cards. */
+.plain-section { display: flex; flex-direction: column; gap: 6px;
+  h2 { margin: 0; font-size: var(--fs-card-title); font-weight: 700; color: var(--text); }
+}
+
+/* A card that is a list: rows run edge to edge, split by a line, and the whole row is the tap target. */
+.list-card { padding-bottom: 0; overflow: hidden;
+  > .empty, > .list-more { margin-bottom: 14px; }
+}
+.list-head { display: flex; align-items: center; gap: 8px; }
+.count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent);
+  font-size: var(--fs-caption); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.tap-list { list-style: none; margin: 0 -16px; padding: 0; }
+.tap-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border);
+  background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+  &:hover { background: var(--hover-tint); }
+  &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  > .ti-chevron-right { color: var(--muted); font-size: 1.1rem; flex: 0 0 auto; }
+}
+/* Overdue: a red edge on the row, so it stands out without another box. */
+.tap-row--late { box-shadow: inset 3px 0 0 var(--danger); }
+.tap-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  strong { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+}
+.tap-row__sub { font-size: var(--fs-caption); color: var(--muted); overflow-wrap: anywhere; }
+.tap-row__due { font-size: var(--fs-caption); color: var(--muted); white-space: nowrap; flex: 0 0 auto;
+  &.late { color: var(--danger); font-weight: 600; }
+}
+.todo { color: var(--warning); font-weight: 600; }
 .find-form { display: flex; gap: 8px; align-items: center; }
 .find-input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 .followers { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
