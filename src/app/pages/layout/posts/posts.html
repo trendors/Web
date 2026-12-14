@@ -1,3 +1,6 @@
+@if (showBrandHome()) {
+<app-brand-home />
+} @else {
 <app-get-started />
 
 <div class="feed-controls">
@@ -148,6 +151,8 @@
           </button>
 
           @if (post.campaign?.access === 'application') {
+            <!-- A brand cannot apply to another brand's campaign: no Apply or terms button for them. -->
+            @if (!isBrand()) {
             @if (post.campaign?.is_package) {
               @if (packageStatus(post); as status) {
                 @if (status.tab) {
@@ -172,6 +177,7 @@
               <button type="button" class="ui-btn sm apply-btn" (click)="applyToCampaign(post)">
                 Apply
               </button>
+            }
             }
           } @else {
             <button type="button" class="action-btn" aria-label="Share post" (click)="openShareMenu(post)">
@@ -305,3 +311,4 @@
     </div>
   }
 </div>
+}

@@ -143,7 +143,7 @@ describe('ViewCampaign', () => {
     store.refreshState();
     await fixture.whenStable();
     fixture.detectChanges();
-    const chips = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.campaign-name')).map((n) => n.querySelector('.kind-chip')?.textContent?.trim() ?? null);
+    const chips = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.campaign-tags')).map((n) => n.querySelector('.kind-chip')?.textContent?.trim() ?? null);
     expect(chips).toEqual([null, 'Package', 'Share']);
   });
 
@@ -156,6 +156,11 @@ describe('ViewCampaign', () => {
     expect(component.stateChip(c({ lifecycle: 'completed' }))?.label).toBe('Ended');
     expect(component.stateChip(c({ lifecycle: 'active', status: 'paused' }))?.label).toBe('Paused');
     expect(component.stateChip(c({ lifecycle: 'active', payment_status: 'paid' }))).toBeNull();
+    // A live campaign still says so, and the dates decide the rest.
+    expect(component.statusOf(c({ lifecycle: 'active', payment_status: 'paid', start_date: '2000-01-01', end_date: '2999-01-01' })).label).toBe('Live');
+    expect(component.statusOf(c({ lifecycle: 'active', payment_status: 'paid', start_date: '2999-01-01', end_date: '2999-02-01' })).label).toBe('Starts soon');
+    expect(component.statusOf(c({ lifecycle: 'active', payment_status: 'paid', start_date: '2000-01-01', end_date: '2000-02-01' })).label).toBe('Ended');
+    expect(component.statusOf(c({ lifecycle: 'draft' })).label).toBe('Draft');
   });
 
   it('does not count a campaign that is not live as active, whatever its dates', () => {
@@ -171,7 +176,7 @@ describe('ViewCampaign', () => {
     store.refreshState();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.campaign-name .state-chip')?.textContent?.trim()).toBe('Awaiting payment');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.campaign-tags .state-chip')?.textContent?.trim()).toBe('Awaiting payment');
   });
 
   it('opens a package campaign on its own management page', () => {

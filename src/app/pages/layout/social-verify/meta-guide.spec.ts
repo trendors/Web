@@ -1,4 +1,4 @@
-import { CHECKLIST, fixFor, PERMISSION_WORDS, TRUST } from './meta-guide';
+import { CHECKLIST, CHECKLIST_INSTAGRAM_VIA_PAGE, fixFor, PERMISSION_WORDS, TRUST, TRUST_INSTAGRAM_VIA_PAGE } from './meta-guide';
 
 describe('meta guide', () => {
   it('has a fix for every reason the API reports, except a cancelled sign-in', () => {
@@ -35,5 +35,30 @@ describe('meta guide', () => {
     for (const p of ['pages_show_list', 'pages_read_engagement', 'pages_read_user_content', 'instagram_business_basic', 'instagram_business_manage_insights']) expect(PERMISSION_WORDS[p]).toBeTruthy();
     expect(CHECKLIST.instagram).toHaveLength(2);
     expect(CHECKLIST.facebook).toHaveLength(2);
+  });
+
+  describe('Instagram through its Facebook Page (newer Meta apps)', () => {
+    it('asks for a Page linked to the Instagram account before signing in, on Facebook', () => {
+      expect(CHECKLIST_INSTAGRAM_VIA_PAGE.map((c) => c.label)).toEqual([
+        'My Instagram is a Professional account (Creator or Business)',
+        'My Instagram is linked to a Facebook Page I manage',
+        'When Facebook asks, I will select that Page',
+      ]);
+      expect(TRUST_INSTAGRAM_VIA_PAGE.cannot[0]).toContain("Facebook's own page");
+    });
+
+    it('explains how to link Instagram to a Page when none of the shared Pages has one', () => {
+      const fix = fixFor('instagram', 'no_instagram_on_page', undefined, 'facebook')!;
+      expect(fix.title).toBe('None of your Pages has an Instagram account linked');
+      expect(fix.steps.join(' ')).toContain('Edit profile');
+      expect(fix.steps[fix.steps.length - 1]).toContain('connect Instagram again');
+    });
+
+    it('sends a switched-off permission back to Facebook settings, in plain words', () => {
+      const fix = fixFor('instagram', 'permissions_missing', ['instagram_basic'], 'facebook')!;
+      expect(fix.why).toBe('Trendors needs to see your Instagram profile and posts.');
+      expect(fix.steps.join(' ')).toContain('Business integrations');
+      expect(PERMISSION_WORDS['instagram_manage_insights']).toBeTruthy();
+    });
   });
 });

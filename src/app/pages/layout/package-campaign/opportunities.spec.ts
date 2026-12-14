@@ -138,6 +138,27 @@ describe('Opportunities: Find campaigns and My work', () => {
       expect(card.querySelector('a')!.textContent).toContain('Connect an account');
     });
 
+    it('tells a creator at the limit before they apply, and shows no Apply button, while they can still look around', async () => {
+      const good = row(41, { evaluation: { eligible: true, score: 90, failed: [], checks: [chk('platform', true, 'Connected on instagram')] } });
+      const { f } = setup('discover', { discover: { ...discover([row(31)]), eligible: [good], atLimit: { active: 3, max: 3 } } });
+      await settle(); f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('.limit')!.textContent).toContain('You have 3 campaigns in progress, the most you can have at once.');
+      for (const id of [41, 31]) {
+        const card = el.querySelector(`#campaign-${id}`) as HTMLElement;
+        expect(card.textContent).toContain('Finish one of your 3 campaigns in progress to apply.');
+        expect(Array.from(card.querySelectorAll('button')).some((b) => /Apply/.test(b.textContent!))).toBe(false);
+        expect(card.querySelector('input')).toBeNull();
+      }
+      expect(el.querySelector('#campaign-41')!.textContent).toContain('Juice'); // still readable
+    });
+
+    it('shows no limit notice while the creator has room', async () => {
+      const { f } = setup('discover', { discover: { ...discover([row(31)]), atLimit: null } });
+      await settle(); f.detectChanges();
+      expect((f.nativeElement as HTMLElement).querySelector('.limit')).toBeNull();
+    });
+
     const fit = (id: number, score: number) => row(id, { evaluation: { eligible: true, score, failed: [], checks: [chk('platform', true, 'Connected on instagram')] } });
     const missing = (id: number, n: number, score = 50) => row(id, { evaluation: { eligible: false, score, failed: [], checks: Array.from({ length: n }, (_, k) => chk(`k${k}`, false, `miss ${k}`)) } });
     const ids = (f: any) => Array.from((f.nativeElement as HTMLElement).querySelectorAll('.list > .card[id]')).map((e) => Number(e.id.replace('campaign-', '')));
@@ -212,7 +233,7 @@ describe('Opportunities: Find campaigns and My work', () => {
       await settle(); f.detectChanges();
       expect(text(f)).toContain('Needs your answer (1)');
       expect(text(f)).toContain('Campaign 1');
-      expect(text(f)).toContain('Waiting for brands (1)');
+      expect(text(f)).toContain('Waiting for an offer (1)');
       expect(text(f)).not.toContain('Campaign 2');
     });
 
@@ -298,8 +319,36 @@ describe('Opportunities: Find campaigns and My work', () => {
       const { f } = setup('requests', { mine: [collab(5, 'applied')] });
       await settle(); f.detectChanges();
       expect(text(f)).not.toContain('Needs your answer');
-      expect(text(f)).toContain('Waiting for brands (1)');
+      expect(text(f)).toContain('Waiting for an offer (1)');
     });
+  });
+
+  it('In progress is flat: one row per task and per campaign, each row the link, no boxes inside boxes', async () => {
+    const { f } = setup('progress', {
+      mine: [collab(2, 'active'), collab(3, 'active')],
+      work: { needsYou: [{ key: 'item-9', kind: 'revision', campaign: 'Campaign 2', label: 'Update your TikTok draft: changes requested', collaborationId: 2, dueAt: '2026-11-09T00:00:00Z', overdue: true }] },
+    });
+    await settle(); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const rows = Array.from(el.querySelectorAll('.tap-row')).map((r) => (r.textContent ?? '').replace(/\s+/g, ' ').trim());
+    const flat = rows.map((r) => r.replace(/\s+/g, ''));
+    expect(flat).toEqual(['UpdateyourTikTokdraft:changesrequestedCampaign2Overdue·9Nov', 'Campaign21todo', 'Campaign3Nothingtodorightnow']);
+    expect(el.querySelector('.tap-row--late')).not.toBeNull();
+    expect(el.querySelectorAll('.card .item').length).toBe(0);
+    expect(el.textContent).not.toContain('Open tasks & earnings');
+  });
+
+  it('Done is flat too: finished work opens its tasks and earnings; other endings are plain rows', async () => {
+    const { f } = setup('done', { mine: [collab(4, 'completed'), collab(5, 'withdrawn')] });
+    await settle(); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const link = el.querySelector('a.tap-row') as HTMLAnchorElement;
+    expect(link.textContent).toContain('Campaign 4');
+    expect(link.getAttribute('href')).toContain('/home/collaboration/4');
+    const plain = el.querySelector('.tap-row--static')!;
+    expect(plain.textContent).toContain('Campaign 5');
+    expect(plain.querySelector('.ti-chevron-right')).toBeNull();
+    expect(el.querySelectorAll('.card .item').length).toBe(0);
   });
 
   it('sends a waiting offer in Needs you to Requests', async () => {

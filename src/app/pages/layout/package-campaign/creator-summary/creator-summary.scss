@@ -46,3 +46,22 @@
 
 /* How fresh a follower count is. */
 .cs__fresh { font-size: var(--fs-secondary); color: var(--muted); margin-left: 6px; }
+
+.cs__avail { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: var(--fs-secondary); font-weight: 600; background: var(--success-soft); color: var(--success); }
+.cs__avail--full { background: var(--warning-soft); color: var(--warning); }
+.cs__avail--paused { background: var(--danger-soft); color: var(--danger); }
+.cs__usual { grid-column: 1 / -1; font-size: var(--fs-caption); color: var(--muted); }
+.cs__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--space-2);
+  > div { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+  strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  span { font-size: var(--fs-caption); color: var(--muted); line-height: 1.25; } }
+.cs__stat--bad strong { color: var(--danger); }
+@media (max-width: 420px) { .cs__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cs__recent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--border); &:first-child { border-top: 0; } }
+  .cs__muted { grid-column: 1 / -1; font-size: var(--fs-caption); } }
+.cs__recent-title { font-weight: 600; overflow-wrap: anywhere; }
+.cs__pill { padding: 1px 8px; border-radius: 99px; font-size: var(--fs-caption); font-weight: 600; background: var(--surface-2); color: var(--text2); white-space: nowrap;
+  &[data-state='completed'] { background: var(--success-soft); color: var(--success); }
+  &[data-state='active'] { background: var(--info-soft); color: var(--info); }
+  &[data-state='withdrawn'], &[data-state='cancelled'], &[data-state='disputed'] { background: var(--danger-soft); color: var(--danger); } }

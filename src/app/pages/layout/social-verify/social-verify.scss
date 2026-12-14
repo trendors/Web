@@ -686,7 +686,14 @@
 .bio-claim--bad { border-color: #fecaca; }
 .bio-claim__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bio-steps { margin: 8px 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
-.bio-code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.04em; background: #f3f4f6; padding: 1px 6px; border-radius: 4px; }
+.bio-code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.04em; background: var(--surface-2); color: var(--text); padding: 1px 6px; border-radius: 4px; }
+/* The code to copy: large, high contrast in both themes, with its Copy button beside it. */
+.bio-code-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+.bio-code--big { font-size: 20px; letter-spacing: 0.12em; padding: 8px 14px; border: 2px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); color: var(--text); user-select: all; }
+.bio-copy { height: 36px; }
+.bio-warn { display: block; margin-top: 4px; font-size: 12.5px; color: var(--warning); }
+.bio-fb-help { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.5; color: var(--text2); background: var(--info-soft); border-radius: 8px; padding: 10px 12px; }
+.bio-fb-help strong { color: var(--text); }
 .bio-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bio-note { font-size: 12.5px; color: var(--muted, #6b7280); margin: 6px 0 0; }
 .bio-form { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
@@ -736,3 +743,8 @@
   .platform-right { width: 100%; justify-content: flex-start; padding-left: 48px; }
   .btn-bio:not(.bio-link) { width: 100%; justify-content: center; }
 }
+
+/* "Sign in instead" on an account added with a bio code: the step we want them to take, so it is the filled button. */
+.btn-connect.btn-signin { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* Readable in dark mode too. */
+.bio-chip { background: var(--info-soft); color: var(--info); }

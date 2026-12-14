@@ -17,6 +17,13 @@ const BOX: PlotBox = { width: 640, height: 240, left: 48, right: 16, top: 12, bo
  * attention, results over time, results by platform or format, spend, and who
  * is performing. Each chart has a table twin, so no value depends on hover.
  */
+/** "17.1%", "0.21%", "<0.01%": enough digits to tell small rates apart. */
+function rateText(pct: number) {
+  if (pct <= 0) return '0%';
+  if (pct < 0.01) return '<0.01%';
+  return `${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%`;
+}
+
 @Component({
   selector: 'app-campaign-insights',
   standalone: true,
@@ -84,6 +91,20 @@ export class CampaignInsightsPanel implements OnChanges {
   /* ------------------------------------------------------------- headline */
 
   readonly measured = computed(() => (this.data()?.performance.posts ?? 0) > 0);
+
+  /** Likes, comments and shares, each with its count, how often viewers did it, and what one cost from what was paid out. */
+  readonly reactions = computed(() => {
+    const d = this.data();
+    if (!d) return [];
+    const { views, likes, comments, shares } = d.performance;
+    const paid = d.spend.paidOut;
+    const one = (icon: string, label: string, count: number) => ({
+      icon, label, count,
+      rate: views > 0 ? rateText((count / views) * 100) : '–',
+      cost: paid > 0 && count > 0 ? Math.round(paid / count) : null,
+    });
+    return [one('❤️', 'Likes', likes), one('💬', 'Comments', comments), one('↗️', 'Shares', shares)];
+  });
 
   readonly paceLabel = computed(() => {
     switch (this.data()?.delivery.pace) {

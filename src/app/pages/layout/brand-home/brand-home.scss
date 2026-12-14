@@ -1,0 +1,63 @@
+/* A brand's Home: one card per section, one tappable row per thing (no boxes inside boxes). */
+.bh { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px; }
+
+.bh__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  h1 { margin: 0; font-size: var(--fs-page-title); color: var(--text); }
+  p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-secondary); }
+}
+.bh__new { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--fs-secondary); text-decoration: none;
+  &:hover { background: var(--accent-dark); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+
+.bh-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 16px 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px;
+  h2 { margin: 0; font-size: var(--fs-card-title); font-weight: 700; color: var(--text); }
+}
+.bh-card__head { display: flex; align-items: center; gap: 8px;
+  .bh-link { margin-left: auto; }
+}
+.bh-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent);
+  font-size: var(--fs-caption); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.bh-empty { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-secondary); }
+.bh-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: var(--fs-secondary); font-weight: 600; cursor: pointer; text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+.bh-list { list-style: none; margin: 0 -16px; padding: 0; }
+.bh-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 14px 16px; border-top: 1px solid var(--border);
+  color: inherit; text-decoration: none;
+  &:hover { background: var(--hover-tint); }
+  &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  > .ti-chevron-right { color: var(--muted); font-size: 1.1rem; flex: 0 0 auto; }
+}
+.bh-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  strong { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+}
+.bh-row__sub { font-size: var(--fs-caption); color: var(--muted); overflow-wrap: anywhere; }
+.bh-stage { font-weight: 600; }
+.bh-stage--green { color: var(--success); }
+.bh-stage--amber { color: var(--warning); }
+.bh-stage--blue { color: var(--info); }
+
+/* A live campaign's numbers: small, on one line where it fits. */
+.bh-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: var(--fs-caption); color: var(--muted);
+  b { color: var(--text); font-weight: 600; }
+}
+
+.bh-explore { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 12px;
+  color: inherit; text-decoration: none;
+  > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; strong { font-weight: 600; color: var(--text); } }
+  > .ti-sparkles { color: var(--accent); font-size: 1.25rem; }
+  > .ti-chevron-right { color: var(--muted); }
+  &:hover { border-color: var(--border-hover); background: var(--hover-tint); }
+}
+
+/* "Show 2 more" / "See all 7 campaigns": the list's last row, quieter than the rows above. */
+.bh-more { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 -16px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border);
+  background: none; color: var(--accent); font: inherit; font-size: var(--fs-secondary); font-weight: 600; cursor: pointer; text-decoration: none;
+  &:hover { background: var(--hover-tint); }
+  &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+}
+.bh-total { margin-left: auto; font-size: var(--fs-caption); color: var(--muted); }

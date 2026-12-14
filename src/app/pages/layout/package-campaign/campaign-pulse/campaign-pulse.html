@@ -2,8 +2,9 @@
 <section class="card pulse">
   <div class="pulse__head">
     <h2>Campaign pulse</h2>
-    @if (p.reach.updatedAt) { <span class="pulse__updated">Updated {{ ago(p.reach.updatedAt) }}</span> }
+    @if (p.reach.updatedAt) { <span class="pulse__updated">Last read {{ ago(p.reach.updatedAt) }}</span> }
   </div>
+  <p class="pulse__notlive"><span aria-hidden="true">ⓘ</span> Not live numbers. Each post is read from the platform when it is confirmed live, again 24 hours later, and a final time 48 hours after posting. The platform may show higher numbers by now.</p>
 
   <div class="tiles">
     <div class="tile tile--hero">
@@ -15,7 +16,8 @@
     <div class="tile">
       <span class="tile__label">Engagement</span>
       <strong class="tile__value">{{ p.reach.engagementRate !== null ? p.reach.engagementRate + '%' : '–' }}</strong>
-      <span class="tile__sub">{{ compact(p.reach.engagements) }} likes, comments and shares</span>
+      @if (reactions()) { <span class="tile__sub">{{ compact(p.reach.engagements) }} in total · split below</span> }
+      @else { <span class="tile__sub">{{ compact(p.reach.engagements) }} likes, comments and shares</span> }
     </div>
     <div class="tile">
       <span class="tile__label">Posts live</span>
@@ -32,6 +34,19 @@
     </div>
   </div>
 
+  @if (reactions(); as r) {
+    <div class="reactions" aria-label="How people responded">
+      @for (x of r; track x.label) {
+        <div class="tile reaction">
+          <span class="tile__label"><span aria-hidden="true">{{ x.icon }}</span> {{ x.label }}</span>
+          <strong class="tile__value" [title]="x.count.toLocaleString('en-US')">{{ compact(x.count) }}</strong>
+          <span class="tile__sub">@if (x.rate) { {{ x.rate }} of views } @else { – }</span>
+          <span class="tile__sub">@if (x.cost) { <span [title]="naira(x.cost)">{{ nairaShort(x.cost) }}</span> each } @else { cost once creators are paid }</span>
+        </div>
+      }
+    </div>
+  }
+
   @if (!started()) {
     <p class="pulse__empty">Your numbers appear here once the first post is verified live.</p>
   }
@@ -42,7 +57,7 @@
       <div class="top-post__body">
         <span class="tile__label">Top post</span>
         <strong>{{ t.creator }} on {{ platformName(t.platform) }}</strong>
-        <span class="tile__sub">{{ compact(t.views) }} views · {{ compact(t.engagements) }} engagements</span>
+        <span class="tile__sub">{{ compact(t.views) }} views · @if (t.likes != null) { {{ compact(t.likes) }} likes · {{ compact(t.comments ?? 0) }} comments · {{ compact(t.shares ?? 0) }} shares } @else { {{ compact(t.engagements) }} engagements }</span>
       </div>
       @if (t.url) { <a class="btn btn--sm" [href]="t.url" target="_blank" rel="noopener">View post</a> }
     </div>
@@ -78,6 +93,7 @@
         <li><i class="dot dot--paid"></i>Paid {{ naira(p.money!.paidToCreators) }}</li>
         <li><i class="dot dot--held"></i>Held for creators {{ naira(b.heldAmount) }}</li>
         <li><i class="dot"></i>Free {{ naira(p.money!.available) }}</li>
+        @if (p.money!.returned > 0) { <li><i class="dot dot--returned"></i>Returned to you {{ naira(p.money!.returned) }}</li> }
       </ul>
       @if (onTheWay() > 0) { <p class="tile__sub">{{ naira(onTheWay()) }} is on its way to creators.@if (nextCheck()) { Next bonus is decided in {{ nextCheck() }}. }</p> }
       <p class="tile__sub">Anything not earned is returned to your wallet when the campaign settles.</p>

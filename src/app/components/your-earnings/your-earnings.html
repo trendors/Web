@@ -35,7 +35,10 @@
     </div>
 
     @if (nextCheck()) {
-      <p class="earnings__hint">Next bonus decided in {{ nextCheck() }}</p>
+      <p class="earnings__hint">Next payment check in {{ nextCheck() }}</p>
+    }
+    @if (keptBack() > 0) {
+      <p class="earnings__hint">{{ naira(keptBack()) }} of that is kept until your videos have stayed up long enough.</p>
     }
 
     <div class="earnings__divider"></div>

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">trendors</string>
-    <string name="title_activity_main">trendors</string>
+    <string name="app_name">Trendors</string>
+    <string name="title_activity_main">Trendors</string>
     <string name="package_name">com.trendors.app</string>
     <string name="custom_url_scheme">com.trendors.app</string>
 </resources>

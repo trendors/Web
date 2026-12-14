@@ -16,6 +16,16 @@
       </div>
     </header>
 
+    @if (s.record.availability; as av) {
+      @if (av.offersPausedUntil) {
+        <p class="cs__avail cs__avail--paused">No new offers until {{ av.offersPausedUntil | date: 'mediumDate' }}: they dropped accepted work.</p>
+      } @else if (av.full) {
+        <p class="cs__avail cs__avail--full">Full: {{ av.active }} of {{ av.maxActive }} campaigns in progress. They can take an offer once one finishes.</p>
+      } @else {
+        <p class="cs__avail">Can take an offer now · {{ av.active }} of {{ av.maxActive }} campaigns in progress</p>
+      }
+    }
+
     <section class="cs__fit" [class.cs__fit--out]="!s.fit.eligible">
       <div class="cs__fit-top">
         <strong class="cs__score">Fit {{ s.fit.score }}%</strong>
@@ -39,6 +49,7 @@
               <span class="cs__handle">@if (a.handle) { &#64;{{ a.handle }} }@if (a.verified) { <span class="cs__verified" title="Verified account">✓</span> }</span>
               <strong class="cs__count">{{ compact(a.followers) }}</strong>
               @if (updatedAgo(a.updatedAt); as ago) { <span class="cs__fresh">updated {{ ago }}</span> }
+              @if (a.usualViews != null) { <span class="cs__usual">Videos usually get ~{{ compact(a.usualViews) }} views@if (a.recentVideos != null) { · {{ a.recentVideos }} video{{ a.recentVideos === 1 ? '' : 's' }} in 60 days }</span> }
               @if (a.via === 'bio') { <span class="cs__fresh" title="The creator proved this account is theirs with a code in its bio; Trendors checked the follower count. Posts on it are checked by a person.">· checked by Trendors</span> }
             </li>
           }
@@ -66,12 +77,49 @@
 
     <section>
       <h3>On Trendors</h3>
+      <div class="cs__stats">
+        <div><strong>{{ s.record.completed }}</strong><span>Completed</span></div>
+        <div><strong>{{ s.record.active }}</strong><span>In progress</span></div>
+        <div><strong>{{ s.record.completionRate != null ? s.record.completionRate + '%' : '–' }}</strong><span>Finish what they accept</span></div>
+        <div [class.cs__stat--bad]="(s.record.dropped ?? 0) > 0"><strong>{{ s.record.dropped ?? 0 }}</strong><span>Dropped</span></div>
+      </div>
       <dl class="cs__kv">
-        <div><dt>Campaigns completed</dt><dd>{{ s.record.completed }}</dd></div>
-        <div><dt>In progress</dt><dd>{{ s.record.active }}</dd></div>
+        @if (s.record.offersAnswered != null) { <div><dt>Offers answered</dt><dd>{{ s.record.offersAnswered }}@if (s.record.offersIgnored) { · {{ s.record.offersIgnored }} left to lapse }</dd></div> }
         @if (s.record.cancelled) { <div><dt>Cancelled or disputed</dt><dd>{{ s.record.cancelled }}</dd></div> }
       </dl>
     </section>
+
+    @if (s.record.results; as r) {
+      <section>
+        <h3>Results on Trendors</h3>
+        @if (r.posts) {
+          <div class="cs__stats">
+            <div><strong>{{ r.posts }}</strong><span>Verified posts</span></div>
+            <div><strong>{{ compact(r.avgViews ?? 0) }}</strong><span>Views per post</span></div>
+            <div><strong>{{ r.engagementRate != null ? r.engagementRate + '%' : '–' }}</strong><span>Engagement</span></div>
+            <div><strong>{{ compact(r.views) }}</strong><span>Total views</span></div>
+          </div>
+          <p class="cs__muted">❤️ {{ compact(r.likes) }} likes · 💬 {{ compact(r.comments) }} comments · ↗️ {{ compact(r.shares) }} shares</p>
+        } @else {
+          <p class="cs__muted">No verified posts on Trendors yet.</p>
+        }
+      </section>
+    }
+
+    @if (s.record.recent?.length) {
+      <section>
+        <h3>Latest campaigns</h3>
+        <ul class="cs__recent-list">
+          @for (c of s.record.recent!; track $index) {
+            <li>
+              <span class="cs__recent-title">{{ c.title }}@if (c.yours) { <span class="cs__muted"> (yours)</span> }</span>
+              <span class="cs__pill" [attr.data-state]="c.state">{{ label(c.state) }}</span>
+              <span class="cs__muted">@if (c.views) { {{ compact(c.views) }} views · }{{ c.at | date: 'MMM y' }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
 
     <footer class="cs__foot">
       @if (onCampaign(s)) {

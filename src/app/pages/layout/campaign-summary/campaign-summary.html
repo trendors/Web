@@ -1,8 +1,5 @@
 
-  <a class="back-link" (click)="goBack()">
-      <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Back to campaigns
-    </a>
+  <button type="button" class="btn-back" (click)="goBack()" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
 
 <div class="pag">
 @if (data$ | async; as data) {
@@ -723,7 +720,7 @@
       <p>Loading campaign…</p>
     } @else {
       <p>Campaign not found. It may have been deleted or you navigated here directly.</p>
-      <button class="btn btn-ghost" (click)="goBack()">Back to Campaigns</button>
+      <button class="btn-back" type="button" (click)="goBack()" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
     }
   </main>
 }

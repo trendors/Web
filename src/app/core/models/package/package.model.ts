@@ -37,6 +37,24 @@ export interface PackageInfo {
   milestone_threshold: number | null;
   milestone_tiers?: { metric: string; threshold: number; share: number }[] | null;
   bonus_delay_hours: number | null;
+  /** 'results' = pay for results: base_fee is the guaranteed minimum (past the reach line), max_fee the most a creator can earn. */
+  pay_model?: 'results' | null;
+  reach_line_views?: number | null;
+  rate_per_1k_views?: number | string | null;
+  rate_per_comment?: number | string | null;
+  rate_per_share?: number | string | null;
+  share_cap_pct?: number | string | null;
+  payout_hours?: number | null;
+  holdback_pct?: number | string | null;
+  holdback_days?: number | null;
+  /** Typical numbers for one post in this package. */
+  typical?: { views: number; comments: number; shares: number } | null;
+}
+
+/** Pay-for-results terms every creator in a campaign gets. */
+export interface ResultsTerms {
+  reach_line_views: number; per_1k_views: number; per_comment: number; per_share: number; share_cap_pct: number;
+  results_cap: number; holdback_pct: number; holdback_days: number;
 }
 
 export interface Milestone { id: string; metric: string; threshold: number; amount: number }
@@ -100,6 +118,8 @@ export interface PlanSummary {
   /** Extra full places that unearned bonuses (kept for more creators) have opened so far. */
   extraPlaces?: number;
   platformPriority: string[];
+  /** Pay for results: the terms, minimum and maximum per creator, when it pays, and how many creators may be chosen. */
+  results?: (ResultsTerms & { minimum: number; maximum: number; payoutHours: number | null; places: { min: number; max: number } | null; typical: { views: number; comments: number; shares: number } | null }) | null;
   packageTerms: { baseFee: number; maxFee: number; milestoneMetric: string | null; milestoneThreshold: number | null; tiers?: { metric: string; threshold: number; share: number }[]; bonusDelayHours: number | null; platformsSelected: number } | null;
   product: string | null;
   objectives: string | null;
@@ -144,6 +164,8 @@ export interface OfferTerms {
   due_date: string | null;
   milestones: Milestone[];
   bonus_rule: BonusRule | null;
+  /** Pay for results: base_fee_total is the minimum (past the reach line), reward_allocation the most results pay can add. */
+  results?: ResultsTerms | null;
   brand_review_days: number;
   auto_approval_days: number;
   cure_period_days: number;
@@ -153,7 +175,10 @@ export interface OfferTerms {
 
 export type CollabState = 'applied' | 'invited' | 'selected' | 'active' | 'completed' | 'declined' | 'not_selected' | 'expired' | 'withdrawn' | 'cancelled';
 
-export interface RosterRow { id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
+/** How far a working creator has got, in one step (see the server's roster-progress). */
+export type ProgressStep = 'starting' | 'drafting' | 'draft_overdue' | 'review' | 'changes' | 'posting' | 'checking' | 'not_accepted' | 'live' | 'done';
+export interface RosterProgress { step: ProgressStep; platform: string | null; date: string | null }
+export interface RosterRow { /** Working creators only: their step, and whether they can still be swapped (before any draft). */ progress?: RosterProgress; canSwap?: boolean; id: number; state: CollabState; source: string; pitch: string | null; userId: number; name: string; /** Left after their post went live: they delivered, so they still fill a place. */ deliveredBeforeLeaving?: boolean; outsideFilters: boolean; /** For applicants outside the filters: which ones they miss. */ missed?: string[]; offer: OfferTerms | null; offerExpiresAt: string | null; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface MyCollab { id: number; state: CollabState; source: string; campaignId: number; campaign: string; /** The brand's name. */ brand?: string | null; offer: OfferTerms | null; offerExpiresAt: string | null; acceptedAt: string | null; /** When they applied or were invited. */ createdAt?: string | null }
 
 /** `unset`: failed only because the creator has not filled that part of the profile in, so doing so may fix it. */
@@ -171,25 +196,46 @@ export interface TermsSummary {
   windowHours: number | null;
   revisions: number | null;
   dueDate: string | null;
+  /** Pay for results. */
+  results?: { minimum: number; maximum: number; reachLineViews: number; per1kViews: number; perComment: number; perShare: number; shareCapPct: number; payoutHours: number | null; keptBackPct: number; keptBackDays: number } | null;
 }
 /** What a campaign asks of creators; the package's follower floor is already included. */
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
 export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
-export interface Discover { eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number }
+export interface Discover {
+  eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number;
+  /** Set when the creator already has the most campaigns in progress at once: applying is refused until one finishes. */
+  atLimit?: { active: number; max: number } | null;
+}
 /** A connected social account: where, which handle, and how many follow it. */
 /** `updatedAt`: when the follower count was last read from the platform. */
-export interface CreatorAccount { platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null; /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio' }
+export interface CreatorAccount {
+  platform: string; handle: string | null; followers: number; verified: boolean; updatedAt?: string | null;
+  /** 'bio': added with a bio code and checked by Trendors, not signed in. */ via?: 'bio';
+  /** From their recent videos: what a video usually gets, and videos in the last 60 days. */ usualViews?: number | null; recentVideos?: number | null;
+}
 export interface CreatorMatch { userId: number; name: string; displayName?: string; score: number; checks: Check[]; accounts?: CreatorAccount[]; /** Recent edits to what they match on ("Changed niches 3 days ago"), so the brand can look closer. */ recentChanges?: string[] }
 export interface Matches { considered: number; total: number; matches: CreatorMatch[]; excludedBy?: Record<string, number>; suggestion?: string }
 /** A creator found by name or handle; `eligible` is false when they miss one of the campaign's filters. */
 export interface CreatorSearchHit extends CreatorMatch { eligible: boolean; /** Set when the package's follower range rules them out: they cannot be invited. */ packageProblem?: string | null }
 export interface CreatorSearch { query: string; results: CreatorSearchHit[] }
+/** A creator's record on Trendors, as a brand sees it. Fields after `cancelled` come from newer servers. */
+export interface CreatorRecord {
+  completed: number; active: number; cancelled: number;
+  dropped?: number; completionRate?: number | null;
+  offersAnswered?: number; offersIgnored?: number; offersDeclined?: number;
+  results?: { posts: number; views: number; likes: number; comments: number; shares: number; avgViews: number | null; engagementRate: number | null };
+  /** Latest accepted campaigns. Another brand's campaign is named only by its package. */
+  recent?: { state: string; at: string; title: string; yours: boolean; views: number }[];
+  /** Whether they can take an offer now: full at the limit of campaigns in progress, or paused after dropping work. */
+  availability?: { active: number; maxActive: number; full: boolean; offersPausedUntil: string | null };
+}
 export interface CreatorSummary {
   userId: number; name: string; displayName: string; headline: string | null; bio: string | null; location: string | null;
   niches: string[]; audience: { locations: string[]; gender: string | null; ageRange: string | null }; engagementRate: string | null;
   accounts: CreatorAccount[]; totalFollowers: number;
   fit: { score: number; eligible: boolean; checks: Check[] };
-  record: { completed: number; active: number; cancelled: number };
+  record: CreatorRecord;
   onThisCampaign: { collaborationId: number; state: string } | null;
   /** Set when the package's follower range rules them out: they cannot be invited. */
   packageProblem?: string | null;
@@ -214,6 +260,19 @@ export interface RewardsView {
   readings?: { itemId: number; automatic: boolean; latest: { views: number; likes: number; comments: number; shares: number; at: string } | null; inReview: boolean }[];
   windows: { itemId: number; endsAt: string; msLeft: number }[];
   rewards: { id: number; milestone_id: string; amount: number | string; kind: string; state: string }[];
+  /** Pay for results: the numbers so far, the reach line, and what is (or will be) paid when. */
+  results?: ResultsView | null;
+}
+export interface ResultsView {
+  terms: ResultsTerms & { minimum: number; maximum: number };
+  numbers: { views: number; comments: number; shares: number; sharesCounted: number };
+  reachLine: { views: number; reached: boolean };
+  payAt: string | null;
+  decided: boolean;
+  minimum: { amount: number; state: 'paid' | 'missed' | 'waiting' };
+  resultsPay: { soFar: number; capped: boolean; paid: number };
+  keptBack: { amount: number; state: string; releaseAt: string } | null;
+  estimatedTotal: number;
 }
 export interface Dispute { id: number; content_item_id: number | null; reward_id: number | null; opened_by: string; amount: number | string; reason: string; status: string; to_creator: number | string | null; to_brand: number | string | null; resolution_note: string | null; collaboration_id?: number }
 
@@ -223,15 +282,25 @@ export interface Need { key: string; kind: 'offer' | 'draft' | 'revision' | 'pub
 /** A creator's home: what needs them now, and what they have earned or are waiting on. */
 export interface MyWork {
   needsYou: Need[];
-  earnings: { basePaid: number; baseComing: number; bonusPaid: number; bonusWaiting: number; nextBonusCheck: string | null };
+  earnings: { basePaid: number; baseComing: number; bonusPaid: number; bonusWaiting: number; nextBonusCheck: string | null; keptBack?: number; reachLineMissed?: number };
 }
+
+/** A brand's Home: the steps only they can take, and each open package campaign at a glance. */
+export interface BrandHomeNeed { key: string; kind: 'finish' | 'pay' | 'drafts' | 'applicants'; campaignId: number; campaign: string; label: string; count: number }
+export interface BrandHomeCampaign {
+  campaignId: number; name: string; lifecycle: string; endDate: string | null;
+  places: number; filled: number;
+  /** Null until the campaign is live. */
+  views: number | null; postsLive: number | null; postsPromised: number | null; spent: number | null; funded: number | null;
+}
+export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCampaign[] }
 
 /** A package campaign at a glance, for its brand. Only verified readings count. */
 export interface CampaignPulse {
-  reach: { views: number; engagements: number; engagementRate: number | null; viewsLast24h: number; automaticPosts: number; reportedPosts: number; updatedAt: string | null };
+  reach: { views: number; engagements: number; likes?: number; comments?: number; shares?: number; engagementRate: number | null; viewsLast24h: number; automaticPosts: number; reportedPosts: number; updatedAt: string | null };
   posts: { live: number; promised: number };
-  money: { funded: number; paidToCreators: number; reserved: number; bonusPool: number; available: number; returned: number; costPer1000Views: number | null; costPer1000ViewsWithFee?: number | null; costPerEngagement: number | null } | null;
-  topPost: { itemId: number; collaborationId: number; creator: string; platform: string; url: string | null; views: number; engagements: number } | null;
+  money: { funded: number; paidToCreators: number; reserved: number; bonusPool: number; available: number; returned: number; costPer1000Views: number | null; costPer1000ViewsWithFee?: number | null; costPerEngagement: number | null; costPerLike?: number | null; costPerComment?: number | null; costPerShare?: number | null } | null;
+  topPost: { itemId: number; collaborationId: number; creator: string; platform: string; url: string | null; views: number; engagements: number; likes?: number; comments?: number; shares?: number } | null;
   milestones: { reached: number; total: number; next: { creator: string; metric: string; threshold: number; current: number; progress: number; amount: number } | null };
   needsYou: { draftsToReview: number; applicants: number; offersWaiting: number };
 }

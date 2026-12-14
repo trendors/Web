@@ -14,12 +14,14 @@
       <div class="info">
         <div class="brand">{{ app.brand }} · APPLICATION</div>
         <div class="title">{{ app.campaignTitle }}</div>
-        <div class="meta">{{ app.tier }} tier · {{ app.platform }}</div>
+        @if (metaOf(app); as meta) { <div class="meta">{{ meta }}</div> }
       </div>
+      @if (app.payout > 0) {
       <div class="right">
         <div class="amt">₦{{ app.payout.toLocaleString() }}</div>
         <div class="amt-lbl">payout</div>
       </div>
+      }
     </div>
     <span class="badge" [ngClass]="statusClass(app.status)">{{ statusLabel(app.status) }}</span>
     <div class="deadline" [class.urgent]="isUrgent(app)" *ngIf="app.deadline">

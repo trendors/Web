@@ -25,4 +25,12 @@ describe('home page pricing', () => {
   it('shows creator money only while the fee rate is unknown', () => {
     expect(priceCards([pkg()], 0)[0].price).toBe('₦150,000');
   });
+
+  it('pay for results: from the smallest campaign, with the minimum, rates and a typical video', () => {
+    const [c] = priceCards([pkg({ key: 'growth', name: 'Growth', min_budget: 200000, max_budget: null, base_fee: 20000, max_fee: 100000, milestone_metric: null, milestone_threshold: null, bonus_delay_hours: null,
+      pay_model: 'results', reach_line_views: 900, rate_per_1k_views: 2000, rate_per_comment: 30, rate_per_share: 60, share_cap_pct: 5, payout_hours: 48, typical: { views: 12000, comments: 80, shares: 40 } })], 10);
+    expect(c.creators).toBe(2);
+    expect(c.price).toBe('From ₦220,000');
+    expect(c.bonus).toBe('₦20,000 guaranteed once the video reaches 900 views, plus ₦2,000 per 1,000 views, ₦30 per comment, ₦60 per share · a typical video earns about ₦48,800');
+  });
 });

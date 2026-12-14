@@ -31,7 +31,8 @@ describe('CampaignPulsePanel', () => {
     expect(tiles[1]).toContain('5.71%');
     expect(tiles[2]).toContain('2 of 3');
     expect(tiles[3]).toContain('₦2,143');
-    expect(text()).toContain('Updated 2h ago');
+    expect(text()).toContain('Last read 2h ago');
+    expect(text()).toContain('Not live numbers.');
   });
 
   it('keeps a large cost short enough for its tile, with the exact amount on hover', () => {
@@ -45,6 +46,31 @@ describe('CampaignPulsePanel', () => {
   it('shows the true cost with our fee beside the creator cost', () => {
     const { el } = render(pulse({ money: { ...pulse().money!, costPer1000ViewsWithFee: 3214.29 } }));
     expect(el.querySelectorAll('.tile')[3].textContent!.replace(/\s+/g, ' ')).toContain('₦3,214 including our fee');
+  });
+
+  it('gives likes, comments and shares each its count, rate and cost', () => {
+    const p = pulse();
+    const { el } = render(pulse({ reach: { ...p.reach, likes: 1200, comments: 85, shares: 15 }, money: { ...p.money!, costPerLike: 12.5, costPerComment: 164.71, costPerShare: 933.33 } }));
+    const cells = [...el.querySelectorAll('.reaction')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
+    expect(cells[0]).toMatch(/Likes ?1.2k 17.1% of views ₦13 each/);
+    expect(cells[1]).toMatch(/Comments ?85 1.2% of views ₦165 each/);
+    expect(cells[2]).toMatch(/Shares ?15 0.21% of views ₦933 each/);
+  });
+
+  it('says a cost comes once creators are paid', () => {
+    const p = pulse();
+    const { el } = render(pulse({ reach: { ...p.reach, likes: 10, comments: 0, shares: 0 }, money: null }));
+    expect(el.querySelectorAll('.reaction')[2].textContent).toContain('cost once creators are paid');
+  });
+
+  it('shows the top post as likes, comments and shares when the server sends them', () => {
+    const { text } = render(pulse({ topPost: { ...pulse().topPost!, likes: 240, comments: 50, shares: 10 } }));
+    expect(text()).toContain('6k views · 240 likes · 50 comments · 10 shares');
+  });
+
+  it('leaves the split out when the server does not send it', () => {
+    const { el } = render(pulse());
+    expect(el.querySelector('.reactions')).toBeNull();
   });
 
   it('shows the top post with a link to it', () => {
@@ -83,6 +109,15 @@ describe('CampaignPulsePanel', () => {
     f.componentInstance.openTab.subscribe((t) => opened.push(t));
     (el.querySelector('.needs__chip') as HTMLButtonElement).click();
     expect(opened).toEqual(['creators']);
+  });
+
+  it('asks nothing about applications or offers when Trendors picks the creators', () => {
+    const { el } = render(pulse({ needsYou: { draftsToReview: 0, applicants: 1, offersWaiting: 2 } }), { managed: true });
+    expect(el.querySelector('.needs')).toBeNull();
+    TestBed.resetTestingModule();
+    const again = render(pulse({ needsYou: { draftsToReview: 1, applicants: 1, offersWaiting: 0 } }), { managed: true });
+    expect(again.text()).toContain('1 draft to review');
+    expect(again.text()).not.toContain('application');
   });
 
   it('is honest about where the numbers come from', () => {

@@ -56,6 +56,31 @@ describe('SocialVerify: adding an account with a bio code', () => {
     expect(text()).toContain('Add it anywhere in your Instagram bio (Edit profile → Bio) and save.');
   });
 
+  it('Facebook: says it must be a Page, not a personal profile, before the code is given', async () => {
+    const { f, c, text } = await setup();
+    c.useBioCode('facebook');
+    f.detectChanges();
+    expect(text()).toContain('Facebook Pages only, not personal profiles.');
+  });
+
+  it('Facebook: with the code, says to put it on the Page and shows the code large', async () => {
+    const after = await setup({ claims: [claim({ platform: 'facebook', handle: 'adaeatsng', where: "your Facebook Page's intro (Page → Edit → Intro or About)" })] });
+    expect(after.text()).toContain('Put it on the Page, not on your personal profile.');
+    expect(after.text()).toContain('Open your Page');
+    expect(after.el.querySelector('.bio-code--big')!.textContent).toBe('TRD-4F7KQ');
+  });
+
+  it('shows only the latest check per platform, not every old rejection', async () => {
+    const { c, el } = await setup({ claims: [
+      claim({ id: 9, platform: 'facebook', status: 'rejected', reason: 'Third try' }),
+      claim({ id: 7, platform: 'facebook', status: 'rejected', reason: 'Second try' }),
+      claim({ id: 5, platform: 'facebook', status: 'rejected', reason: 'First try' }),
+      claim({ id: 4, platform: 'instagram', status: 'pending' }),
+    ] });
+    expect(c.openClaims().map((x) => x.id)).toEqual([9, 4]);
+    expect(el.querySelectorAll('.bio-claim').length).toBe(2);
+  });
+
   it('after "I\'ve added the code" it waits for Trendors to check', async () => {
     const { f, c, api, toast, text } = await setup({ claims: [claim()] });
     await c.submitClaim(c.openClaims()[0]);

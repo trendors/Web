@@ -26,36 +26,18 @@
 
     <section class="card">
       <h2>Your niches <small>({{ selected().length }} of {{ maxNiches }})</small></h2>
-      <p class="note">Pick the {{ maxNiches }} topics you post about most. Campaigns are matched on these and on how your posts actually perform, so ticking topics you don't post about won't help.</p>
-      @if (selected().length > maxNiches) { <p class="note note--warn" role="alert">You have {{ selected().length }} niches. Remove some so you have at most {{ maxNiches }}; until then only your first {{ maxNiches }} count.</p> }
-      @if (selected().length) {
-        <div class="chips">
-          @for (n of selected(); track n; let i = $index) {
-            <span class="chip on">{{ n }} <button type="button" class="x" (click)="remove(i)" [attr.aria-label]="'Remove ' + n">×</button></span>
-          }
-        </div>
-      } @else {
-        <p class="hint">Pick from the list below or add your own.</p>
-      }
-
-      @if (suggestions().length) {
-        <div>
-          <p class="hint">Suggestions</p>
-          <div class="chips">
-            @for (n of suggestions(); track n) {
-              <button type="button" class="chip" (click)="add(n)">+ {{ n }}</button>
-            }
-          </div>
-        </div>
-      }
-
-      <label class="f">Add your own
-        <input [(ngModel)]="draft" name="niche" [attr.maxlength]="maxLength" (keydown)="onKey($event)" (blur)="add(draft)" placeholder="e.g. Street wear, then press Enter" />
-      </label>
+      <p class="note">Pick up to {{ maxNiches }} topics you post about most. A niche helps you rank higher for campaigns that ask for it; it never hides other campaigns. Brands pick from the same list.</p>
+      <div class="chips" role="group" aria-label="Niches">
+        @for (n of niches; track n) {
+          <button type="button" class="chip" [class.on]="has(n)" [attr.aria-pressed]="has(n)"
+            [disabled]="!has(n) && selected().length >= maxNiches" (click)="toggle(n)">{{ has(n) ? '✓ ' : '' }}{{ n }}</button>
+        }
+      </div>
+      @if (selected().length >= maxNiches) { <p class="hint">That's {{ maxNiches }}. Tap one to remove it before picking another.</p> }
     </section>
 
     <div class="row row--end">
-      <button class="btn btn--primary" type="button" (click)="save()" [disabled]="saving() || (!dirty() && !draft.trim())">{{ saving() ? 'Saving…' : 'Save niches' }}</button>
+      <button class="btn btn--primary" type="button" (click)="save()" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save niches' }}</button>
     </div>
 
     @if (audience().length === 0) {

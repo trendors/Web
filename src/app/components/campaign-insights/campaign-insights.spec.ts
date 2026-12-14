@@ -67,6 +67,10 @@ describe('CampaignInsightsPanel', () => {
     expect(t).toContain('On track · 67% delivered, 57% of time used');
     expect(t).toContain('2.5K'); // views
     expect(t).toContain('11.2%'); // engagement rate
+    const cells = [...el.querySelectorAll('.reactions .tile')].map((c) => (c.textContent ?? '').replace(/\s+/g, ''));
+    expect(cells[0]).toContain('Likes2409.6%ofviews₦42each'); // ₦10,000 / 240
+    expect(cells[1]).toContain('Comments251.0%ofviews₦400each');
+    expect(cells[2]).toContain('Shares150.60%ofviews₦667each');
     expect(t).toContain('₦10,000'); // paid out
     expect(t).toContain('of ₦30,000 agreed');
     expect(t).toContain('9 days left');

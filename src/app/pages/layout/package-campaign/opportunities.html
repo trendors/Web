@@ -22,6 +22,13 @@
   } @else {
     @if (tab() === 'discover') {
       @if (found(); as d) {
+        @if (atLimit(); as lim) {
+          <section class="card limit" role="status">
+            <strong>You have {{ lim.active }} campaigns in progress, the most you can have at once.</strong>
+            <p class="note">Finish one to apply to more. Trendors keeps this limit so every creator has time to do their best work and meet deadlines. You can still look around and read the briefs.</p>
+            <button class="btn btn--sm" type="button" (click)="tab.set('progress')">See your campaigns in progress</button>
+          </section>
+        }
         <div class="list">
           @for (r of shownCampaigns(); track r.campaignId) {
             <div class="card" [id]="'campaign-' + r.campaignId" [class.focused]="focusId() === r.campaignId">
@@ -41,9 +48,13 @@
                     @if (fixFor(c); as fix) { <a class="link check__fix" routerLink="/home/profile" [queryParams]="{ tab: fix.tab }">{{ fix.label }} →</a> }
                   </div>
                 }</div>
-                <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" /></label>
-                <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply' }}</button>
-                <p class="hint">Applying does not reserve anything. You will see the full terms before you accept.</p>
+                @if (atLimit(); as lim) {
+                  <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
+                } @else {
+                  <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" /></label>
+                  <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply' }}</button>
+                  <p class="hint">Applying does not reserve anything. You will see the full terms before you accept.</p>
+                }
               } @else {
                 <p class="hint">How you match:</p>
                 <div>@for (c of whyChecks(r); track c.key) {
@@ -54,6 +65,8 @@
                 @if (r.blockedBy) {
                   <p class="note note--bad">{{ r.blockedBy }}</p>
                   @if (blockedByPlatform(r)) { <a class="btn btn--sm" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Connect an account</a> }
+                } @else if (atLimit(); as lim) {
+                  <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
                 } @else {
                   <p class="note">You can still apply. The brand will see which of their preferences you don't meet, and decides.</p>
                   <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" placeholder="Tell the brand why you are a good fit anyway" /></label>
@@ -90,10 +103,18 @@
                   }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">
-                      <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
-                      <div><dt>Up to in rewards</dt><dd>{{ naira(o.reward_allocation) }}</dd></div>
+                      @if (o.results; as r) {
+                        <div><dt>Guaranteed</dt><dd>{{ naira(o.base_fee_total) }} once your video reaches {{ r.reach_line_views | number }} views</dd></div>
+                        <div><dt>Plus</dt><dd>{{ naira(r.per_1k_views) }} per 1,000 views, {{ naira(r.per_comment) }} per comment, {{ naira(r.per_share) }} per share (shares count up to {{ r.share_cap_pct }}% of views)</dd></div>
+                        <div><dt>Most you can earn</dt><dd>{{ naira(+o.base_fee_total + +o.reward_allocation) }}</dd></div>
+                        <div><dt>Paid</dt><dd>{{ windowText(o) }} after your post is checked</dd></div>
+                        @if (r.holdback_pct > 0) { <div><dt>Kept back</dt><dd>{{ r.holdback_pct }}% until day {{ r.holdback_days }}, paid if your video is still up</dd></div> }
+                      } @else {
+                        <div><dt>Base fee</dt><dd>{{ naira(o.base_fee_total) }}</dd></div>
+                        <div><dt>Up to in rewards</dt><dd>{{ naira(o.reward_allocation) }}</dd></div>
+                        <div><dt>Results window</dt><dd>{{ windowText(o) }}</dd></div>
+                      }
                       <div><dt>Revisions</dt><dd>{{ o.revision_rounds }} rounds</dd></div>
-                      <div><dt>Results window</dt><dd>{{ windowText(o) }}</dd></div>
                       <div><dt>Deadline</dt><dd>{{ o.due_date | date: 'mediumDate' }}</dd></div>
                       @if (c.offerExpiresAt) { <div><dt>Respond by</dt><dd>{{ c.offerExpiresAt | date: 'mediumDate' }}</dd></div> }
                     </dl>
@@ -104,7 +125,7 @@
                     }
                     @for (m of o.milestones; track m.id) { <p class="note">Reward: {{ m.metric === 'trending' ? 'your post trends' : (m.threshold | number) + ' ' + m.metric }} → {{ naira(m.amount) }} (cumulative)</p> }
                     @if (o.bonus_rule) { <p class="note">Campaign bonus shared if the whole campaign reaches {{ o.bonus_rule.threshold | number }} {{ o.bonus_rule.metric.replace('_', ' ') }}.</p> }
-                    <p class="hint">Brand review within {{ o.brand_review_days }} days{{ o.auto_approval_days > 0 ? ' (auto-approved after ' + o.auto_approval_days + ')' : '' }} · {{ o.cure_period_days }}-day cure period for late work · {{ o.dispute_window_days }}-day dispute window · cancellation terms <a href="/terms#cancellation" target="_blank" rel="noopener">{{ o.cancellation_terms_version }}</a>.{{ o.usage_rights ? ' Usage rights: ' + o.usage_rights : '' }} Rewards depend on verified results; nothing guarantees a post will trend.</p>
+                    <p class="hint">Brand review within {{ o.brand_review_days }} days{{ o.auto_approval_days > 0 ? ' (auto-approved after ' + o.auto_approval_days + ')' : '' }} · {{ o.cure_period_days }}-day cure period for late work · {{ o.dispute_window_days }}-day dispute window · cancellation terms <a href="/terms#cancellation" target="_blank" rel="noopener">{{ o.cancellation_terms_version }}</a>.{{ o.usage_rights ? ' Usage rights: ' + o.usage_rights : '' }} {{ o.results ? 'Views, comments and shares are read from the platform. Keep your video up until you are paid, or it earns nothing.' : 'Rewards depend on verified results; nothing guarantees a post will trend.' }}</p>
                     <label class="f">Reason if declining (optional)<input [(ngModel)]="declineReason[c.id]" /></label>
                   }
                 }
@@ -121,7 +142,8 @@
 
       @if (pending().length) {
         <section class="card">
-          <h2>Waiting for brands ({{ pending().length }})</h2>
+          <h2>{{ autoAssign() ? 'Waiting for an offer' : 'Waiting for brands' }} ({{ pending().length }})</h2>
+          @if (autoAssign()) { <p class="note">Trendors offers open places to applicants first. If you get an offer, it shows above: accept it within {{ offerHours() }} hours to take the place.</p> }
           <ul class="rows">
             @for (c of pending(); track c.id) {
               <li class="row-line">
@@ -134,7 +156,7 @@
         </section>
       }
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Invites and applications for campaigns outside packages.</p>
         <app-applications-invites [embedded]="true" stage="requests" (loaded)="legacyItems.set($event)" />
@@ -146,34 +168,56 @@
     }
 
     @if (tab() === 'progress') {
-      <section class="card">
-        <h2>Needs you now</h2>
-        @for (n of needs(); track n.key) {
-          <div class="item">
-            <div class="top">
-              <div><strong>{{ n.campaign }}</strong><div class="note">{{ n.label }}</div></div>
-              <div class="row row--tight">
-                @if (n.dueAt) { <span class="pill" [ngClass]="n.overdue ? 'pill--red' : 'pill--blue'">{{ n.overdue ? 'Overdue · ' : 'Due ' }}{{ n.dueAt | date: 'mediumDate' }}</span> }
-                @if (needLink(n); as link) { <a class="btn btn--sm btn--primary" [routerLink]="link" [queryParams]="{ as: 'creator' }">Open</a> }
-                @else { <button class="link" type="button" (click)="openOffers()">See the offer in Requests</button> }
-              </div>
-            </div>
-          </div>
-        } @empty {
+      <!-- One card per section, one tappable row per thing: no boxes inside boxes. -->
+      <section class="card list-card">
+        <div class="list-head"><h2>To do</h2>@if ((work$()?.needsYou?.length ?? 0) > 0) { <span class="count">{{ work$()!.needsYou.length }}</span> }</div>
+        @if (needs().length) {
+          <ul class="tap-list">
+            @for (n of needs(); track n.key) {
+              <li>
+                @if (needLink(n); as link) {
+                  <a class="tap-row" [class.tap-row--late]="n.overdue" [routerLink]="link" [queryParams]="{ as: 'creator' }">
+                    <span class="tap-row__main"><strong>{{ n.label }}</strong><span class="tap-row__sub">{{ n.campaign }}</span></span>
+                    @if (n.dueAt) { <span class="tap-row__due" [class.late]="n.overdue">{{ n.overdue ? 'Overdue · ' : 'Due ' }}{{ n.dueAt | date: 'd MMM' }}</span> }
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <button class="tap-row" type="button" (click)="openOffers()">
+                    <span class="tap-row__main"><strong>{{ n.label }}</strong><span class="tap-row__sub">{{ n.campaign }} · See the offer in Requests</span></span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (moreNeeds() > 0 && !showAllNeeds()) { <button class="link list-more" type="button" (click)="showAllNeeds.set(true)">Show {{ moreNeeds() }} more</button> }
+        } @else {
           <p class="empty">You are all caught up. New tasks will appear here.</p>
         }
-        @if (moreNeeds() > 0 && !showAllNeeds()) { <button class="link" type="button" (click)="showAllNeeds.set(true)">Show {{ moreNeeds() }} more</button> }
       </section>
 
-      <section class="card">
-        <h2>Active work</h2>
-        @for (c of work(); track c.id) {
-          <div class="item"><div class="top"><strong>{{ c.campaign }}</strong><span class="pill" [ngClass]="'pill--' + tone(c.state)">{{ label(c.state) }}</span></div>
-            <a class="btn btn--sm" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }">Open tasks &amp; earnings</a></div>
-        } @empty { <p class="empty">Nothing in progress. Accepted offers show up here.</p> }
+      <section class="card list-card">
+        <h2>Your campaigns</h2>
+        @if (work().length) {
+          <ul class="tap-list">
+            @for (c of work(); track c.id) {
+              <li>
+                <a class="tap-row" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }" [attr.aria-label]="'Open ' + c.campaign + ': tasks and earnings'">
+                  <span class="tap-row__main">
+                    <strong>{{ c.campaign }}</strong>
+                    <span class="tap-row__sub">@if (tasksFor(c.id); as t) { <span class="todo">{{ t }} to do</span> } @else { Nothing to do right now }</span>
+                  </span>
+                  <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Nothing in progress. Accepted offers show up here.</p>
+        }
       </section>
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Accepted campaigns outside packages: post and get paid.</p>
         <app-applications-invites [embedded]="true" stage="progress" (loaded)="legacyItems.set($event)" />
@@ -197,16 +241,31 @@
     }
 
     @if (tab() === 'done') {
-      <section class="card">
+      <section class="card list-card">
         <h2>Done</h2>
-        @for (c of done(); track c.id) {
-          <div class="item"><div class="top"><span>{{ c.campaign }}</span><span class="pill" [ngClass]="'pill--' + tone(c.state)">{{ label(c.state) }}</span></div>
-            @if (c.state === 'completed') { <a class="btn btn--sm" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }">View tasks &amp; earnings</a> }
-          </div>
-        } @empty { <p class="empty">Finished and closed campaigns will show up here.</p> }
+        @if (done().length) {
+          <ul class="tap-list">
+            @for (c of done(); track c.id) {
+              <li>
+                @if (c.state === 'completed') {
+                  <a class="tap-row" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }" [attr.aria-label]="'Open ' + c.campaign + ': tasks and earnings'">
+                    <span class="tap-row__main"><strong>{{ c.campaign }}</strong><span class="tap-row__sub done-state" [ngClass]="'done-state--' + tone(c.state)">{{ label(c.state) }} · see tasks and earnings</span></span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <div class="tap-row tap-row--static">
+                    <span class="tap-row__main"><strong>{{ c.campaign }}</strong><span class="tap-row__sub done-state" [ngClass]="'done-state--' + tone(c.state)">{{ label(c.state) }}</span></span>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Finished and closed campaigns will show up here.</p>
+        }
       </section>
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Paid and declined campaigns outside packages.</p>
         <app-applications-invites [embedded]="true" stage="done" (loaded)="legacyItems.set($event)" />

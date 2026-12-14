@@ -1,10 +1,12 @@
 <div class="pc">
   <div class="pc__head">
-    <div>
-      <h1>{{ campaignId() ? 'Edit campaign' : 'New package campaign' }}</h1>
-      <p>Pick a package, describe the work and set what creators earn. Nothing is charged until you review and pay.</p>
+    <div class="title-with-back">
+      <a class="btn-back" routerLink="/home/view-campaign" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></a>
+      <div>
+        <h1>{{ campaignId() ? 'Edit campaign' : 'New package campaign' }}</h1>
+        <p>Pick a package, describe the work and set what creators earn. Nothing is charged until you review and pay.</p>
+      </div>
     </div>
-    <a class="btn" routerLink="/home/view-campaign">Back to campaigns</a>
   </div>
 
   @if (loading()) {
@@ -28,7 +30,7 @@
         <ul class="promise">
           <li><i class="ti ti-shield-check" aria-hidden="true"></i> Your money is held safely. Creators are paid only for work you approve and that is checked as posted.</li>
           <li><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Money you don't use comes back to you when the campaign closes.</li>
-          <li><i class="ti ti-target-arrow" aria-hidden="true"></i> Bonuses are paid only when a post reaches its target.</li>
+          <li><i class="ti ti-target-arrow" aria-hidden="true"></i> Creators earn more only from verified results: views, comments and shares read from the platform.</li>
           <li><i class="ti ti-heart-handshake" aria-hidden="true"></i> Creators keep 100% of their fee. Trendors' service fee is added on top, never taken from their pay.</li>
         </ul>
         <p class="note">Ranges and follower bands are guidelines, not a promise of who will take part or what results you will get.</p>
@@ -36,11 +38,15 @@
           @for (p of packages(); track p.id) {
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
-              <span class="rng">{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
+              <span class="rng">{{ results(p) ? 'From ' : '' }}{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
               @if (perCreator(p) && packageFee(p) > 0) {
                 <small class="fee breakdown">{{ naira(packageCreatorTotal(p)) }} for creators + {{ naira(packageFee(p)) }} service fee ({{ feePct() }}%)</small>
               }
-              @if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
+              @if (results(p)) {
+                <small class="fee">{{ places(p).min }}+ creators · each earns {{ naira(p.base_fee) }} – {{ naira(p.max_fee) }} · unused money comes back</small>
+                <small class="results-line">{{ minimumText(p) }}, plus {{ ratesText(p) }}</small>
+                @if (typicalPay(p); as t) { <small class="results-line">A typical video earns about {{ naira(t) }} (about {{ naira(typicalCostPer1k(p)) }} per 1,000 views)</small> }
+              } @else if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
               @if (p.features?.length) { <ul>@for (f of p.features; track f) { <li>{{ f }}</li> }</ul> }
@@ -110,20 +116,15 @@
         @if (autoAssign()) {
           <p class="note">Trendors picks the creators for your campaign. The topics below help us choose creators who post about them; we also look at how reliable creators are and how their posts actually perform.</p>
         } @else {
-          <p class="note">Every filter you set is applied strictly. If no creator matches, we will tell you which filter to widen. Nothing is relaxed for you.</p>
+          <p class="note">The follower range and platforms are applied strictly. Niches and audience countries are preferences: creators who match them come first, and nobody is shut out for missing them.</p>
         }
 
-        <div class="f"><span>Niches</span>
-          <div class="chips">
+        <div class="f"><span>Niches <small>(up to {{ maxCampaignNiches }}, optional)</small></span>
+          <div class="chips" role="group" aria-label="Niches">
             @for (n of nicheSuggestions; track n) {
-              @if (!form.niches.includes(n)) { <button type="button" class="chip" (click)="addChip('niches', n)">+ {{ n }}</button> }
+              <button type="button" class="chip" [class.on]="form.niches.includes(n)" [attr.aria-pressed]="form.niches.includes(n)"
+                [disabled]="!form.niches.includes(n) && form.niches.length >= maxCampaignNiches" (click)="toggleNiche(n)">{{ form.niches.includes(n) ? '✓ ' : '' }}{{ n }}</button>
             }
-          </div>
-          <div class="chips chips--field">
-            @for (n of form.niches; track n; let i = $index) {
-              <span class="chip on">{{ n }} <button type="button" class="x" (click)="removeChip('niches', i)" [attr.aria-label]="'Remove ' + n">×</button></span>
-            }
-            <input class="chip-input" [(ngModel)]="draft.niches" (keydown)="onChipKey($event, 'niches')" (blur)="addChip('niches', draft.niches)" placeholder="Add another and press Enter" />
           </div>
         </div>
 
@@ -171,6 +172,20 @@
           }
         </section>
 
+        @if (results()) {
+          <section class="card">
+            <h2>How creators are paid</h2>
+            <dl class="kv">
+              <div><dt>Guaranteed minimum</dt><dd>{{ naira(fee().base) }} once the video reaches {{ chosenPackage()!.reach_line_views?.toLocaleString() }} views</dd></div>
+              <div><dt>Plus, for results</dt><dd>{{ ratesText(chosenPackage()!) }}</dd></div>
+              <div><dt>Most one creator can earn</dt><dd>{{ naira(fee().max) }}</dd></div>
+              <div><dt>When</dt><dd>{{ payoutText() }} after the video is checked as posted</dd></div>
+              @if (typicalPay(chosenPackage()!); as t) { <div><dt>A typical video earns</dt><dd>about {{ naira(t) }}</dd></div> }
+            </dl>
+            <p class="note">One video per creator, on any selected platform. Views, comments and shares are read from the platform, never typed in. Likes earn nothing, and shares count up to 5% of views.</p>
+            <p class="note note--warn"><strong>You may be charged up to {{ naira(fee().max) }} per creator</strong>, if their video does very well. A video below the reach line costs you only its results pay, and anything not earned comes back to your wallet.@if (keptText()) { {{ keptText() }}.}</p>
+          </section>
+        } @else {
         <section class="card">
           <h2>Base fee</h2>
           <dl class="kv">
@@ -194,6 +209,7 @@
             }
           }
         </section>
+        }
       } @else {
         <section class="card">
           <h2>Deliverables</h2>
@@ -208,11 +224,21 @@
         <section class="card">
           <h2>Creators and budget</h2>
           <p class="note">Trendors' service fee is added on top and shown before you pay. It is never taken out of creator pay.</p>
+          @if (results()) {
+            <label class="f">How many creators?
+              <input type="number" name="creators" [min]="places().min" [max]="places().max" step="1" [ngModel]="creators()" (ngModelChange)="setCreators($event)" />
+              <small>At least {{ places().min }} for the {{ chosenPackage()?.name }} package. Each place holds the most one creator can earn ({{ naira(fee().max) }}).</small>
+            </label>
+          }
           <p class="note" id="creators-held">
-            <strong>Up to {{ creators() }} creator{{ creators() === 1 ? '' : 's' }} · {{ naira(escrowMax()) }} held.</strong>
-            The {{ chosenPackage()?.name }} package pays for up to {{ creators() }} creators. You choose who to work with, and money no creator uses comes back to your wallet.
+            <strong>{{ results() ? '' : 'Up to ' }}{{ creators() }} creator{{ creators() === 1 ? '' : 's' }} · {{ naira(escrowMax()) }} held.</strong>
+            @if (results()) {
+              Most creators earn well below the maximum. Whatever they don't earn comes back to your wallet as soon as each creator is paid.
+            } @else {
+              The {{ chosenPackage()?.name }} package pays for up to {{ creators() }} creators. You choose who to work with, and money no creator uses comes back to your wallet.
+            }
           </p>
-          @if (fee().extra > 0) {
+          @if (fee().extra > 0 && !results()) {
             <fieldset class="f unclaimed">
               <legend>If a creator doesn't earn their bonus, what should happen to that money?</legend>
               <label class="unclaimed__opt">
@@ -227,11 +253,11 @@
             </fieldset>
           }
           <dl class="kv">
-            <div><dt>Base fees ({{ creators() }} × {{ naira(fee().baseTotal) }})</dt><dd>{{ naira(baseBudget()) }}</dd></div>
-            @if (fee().extra > 0) { <div><dt>Held for milestone extras</dt><dd>{{ naira(extraBudget()) }}</dd></div> }
+            <div><dt>{{ results() ? 'Guaranteed minimums' : 'Base fees' }} ({{ creators() }} × {{ naira(fee().baseTotal) }})</dt><dd>{{ naira(baseBudget()) }}</dd></div>
+            @if (fee().extra > 0) { <div><dt>{{ results() ? 'Held for results pay' : 'Held for milestone extras' }}</dt><dd>{{ naira(extraBudget()) }}</dd></div> }
             <div><dt>Held in escrow (maximum)</dt><dd><strong>{{ naira(escrowMax()) }}</strong></dd></div>
           </dl>
-          @if (fee().extra > 0) {
+          @if (fee().extra > 0 && !results()) {
             <p class="note">The extra is paid only if {{ milestoneText() }} within {{ delayText() }} of going live. If not, that money {{ form.unclaimed_bonus === 'reopen' ? 'goes towards places for more creators' : 'comes back to your wallet' }}, as chosen above.</p>
           }
         </section>
@@ -269,6 +295,12 @@
               }
             }
           </div>
+          @if (s.results; as r) {
+            <div class="f"><span>How creators are paid</span>
+              <p class="note">{{ naira(r.minimum) }} guaranteed once the video reaches {{ r.reach_line_views.toLocaleString() }} views, plus {{ naira(r.per_1k_views) }} per 1,000 views, {{ naira(r.per_comment) }} per comment and {{ naira(r.per_share) }} per share, up to {{ naira(r.maximum) }} per creator. Paid {{ r.payoutHours }} hours after the video is checked as posted.</p>
+              @if (r.holdback_pct > 0) { <p class="note">{{ r.holdback_pct }}% of what each creator earns is kept until day {{ r.holdback_days }} and paid only if the video is still up.</p> }
+            </div>
+          }
           @if (s.rewards.milestones.length) {
             <div class="f"><span>Reward milestones (cumulative)</span>
               @for (m of s.rewards.milestones; track m.id) {
@@ -292,15 +324,24 @@
         <section class="card">
           <h2>What you pay</h2>
           <div class="lines">
-            <div><span>Creator base fees</span><span>{{ naira(s.compensation.baseFee) }}</span></div>
-            <div><span>Individual performance rewards</span><span>{{ naira(s.compensation.rewardPool) }}</span></div>
-            <div><span>Campaign-wide bonus</span><span>{{ naira(s.compensation.campaignBonusPool) }}</span></div>
+            @if (s.results) {
+              <div><span>Guaranteed minimums (if each video reaches the reach line)</span><span>{{ naira(s.compensation.baseFee) }}</span></div>
+              <div><span>Results pay (the most creators can earn)</span><span>{{ naira(s.compensation.rewardPool) }}</span></div>
+            } @else {
+              <div><span>Creator base fees</span><span>{{ naira(s.compensation.baseFee) }}</span></div>
+              <div><span>Individual performance rewards</span><span>{{ naira(s.compensation.rewardPool) }}</span></div>
+              <div><span>Campaign-wide bonus</span><span>{{ naira(s.compensation.campaignBonusPool) }}</span></div>
+            }
             <div><span>Trendors service fee ({{ s.charges.serviceFeePct }}%)</span><span>{{ naira(s.charges.serviceFee) }}</span></div>
             @for (o of s.charges.other; track o.label) { <div><span>{{ o.label }}</span><span>{{ naira(o.amount) }}</span></div> }
             <div class="total"><span>Total payable</span><span>{{ naira(s.totalPayable) }}</span></div>
           </div>
           <p class="note"><i class="ti ti-heart-handshake" aria-hidden="true"></i> Creators keep 100% of their fee: the service fee is added on top, never taken from their pay. Your money is held safely and creators are paid only for approved, checked work.</p>
-          <p class="hint">Unspent reward and bonus money, and any service fee not earned, is returned to you when the campaign closes. {{ s.note }}</p>
+          @if (s.results) {
+            <p class="hint">You are charged the most it could cost. Results pay creators don't earn comes back to your wallet as soon as each creator is paid, and the matching service fee when the campaign closes (less the payment collection cost, at most ₦2,000). Trendors does not guarantee any number of views.</p>
+          } @else {
+            <p class="hint">Unspent reward and bonus money, and any service fee not earned, is returned to you when the campaign closes. {{ s.note }}</p>
+          }
         </section>
 
         @if (s.lifecycle === 'draft') {
@@ -346,14 +387,14 @@
 
     @if (step() < steps.length - 1) {
       <div class="spread">
-        <button class="btn" type="button" (click)="go(step() - 1)" [disabled]="step() === 0 || busy() !== null">Back</button>
+        <button class="btn-back" type="button" (click)="go(step() - 1)" [disabled]="step() === 0 || busy() !== null" aria-label="Previous step" title="Previous step"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
         <div class="row row--tight">
           <button class="btn" type="button" (click)="saveAndExit()" [disabled]="busy() !== null">Save &amp; exit</button>
           <button class="btn btn--primary" type="button" (click)="next()" [disabled]="busy() !== null">{{ busy() === 'save' ? 'Saving…' : 'Save & continue' }}</button>
         </div>
       </div>
     } @else if (summary()?.lifecycle === 'draft') {
-      <button class="link" type="button" (click)="go(step() - 1)">Back</button>
+      <button class="btn-back" type="button" (click)="go(step() - 1)" aria-label="Previous step" title="Previous step"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
     }
   }
 </div>

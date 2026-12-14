@@ -47,4 +47,13 @@ describe('CollaborationDetail: the brief and the caption check', () => {
     expect(el.textContent).toContain("We've asked the creator to add it.");
     expect(el.textContent).not.toContain('Check my caption again');
   });
+
+  it('says a person is confirming the numbers once the pay time is well past and pay is still undecided', () => {
+    const c = TestBed.runInInjectionContext(() => Object.create(CollaborationDetail.prototype)) as CollaborationDetail;
+    const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    expect(c.payTimePassed(ago(3))).toBe(true);
+    expect(c.payTimePassed(ago(1))).toBe(false); // the hourly check may simply not have run yet
+    expect(c.payTimePassed(ago(-5))).toBe(false);
+    expect(c.payTimePassed(null)).toBe(false);
+  });
 });

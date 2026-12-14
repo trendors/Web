@@ -2,7 +2,7 @@
   @if (loading()) {
     <div class="card"><p class="empty">Loading…</p></div>
   } @else if (error()) {
-    <div class="card"><p class="note note--bad">{{ error() }}</p><a class="btn" routerLink="/home/view-campaign">Back</a></div>
+    <div class="card"><p class="note note--bad">{{ error() }}</p><a class="btn-back" routerLink="/home/view-campaign" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></a></div>
   } @else if (s(); as c) {
     <div class="pc__head">
       <div>
@@ -70,7 +70,7 @@
     </section>
 
     @if (pulse(); as p) {
-      <app-campaign-pulse [pulse]="p" [onTheWay]="onTheWay()" [nextCheck]="nextCheck()" (openTab)="tab.set($event)" />
+      <app-campaign-pulse [pulse]="p" [onTheWay]="onTheWay()" [nextCheck]="nextCheck()" [managed]="autoAssign()" (openTab)="tab.set($event)" />
     } @else if (money(); as m) {
       <section class="card">
         <h2>Money so far</h2>
@@ -100,6 +100,20 @@
             @if (applicants().length) { <span>{{ applicants().length }} creator{{ applicants().length === 1 ? '' : 's' }} applied to your campaign, so they are considered first.</span> }
           </section>
         }
+        @if (applicants().length && autoAssign()) {
+          <section class="card">
+            <h2>Applications ({{ applicants().length }})</h2>
+            <p class="note">Nothing to do here: Trendors offers these creators a place first, as long as they still fit the package and have room for another campaign.</p>
+            <div class="list">
+              @for (r of applicants(); track r.id) {
+                <div class="item">
+                  <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button><span class="pill">Waiting for an offer</span></div>
+                  @if (r.pitch) { <p class="note">{{ r.pitch }}</p> }
+                </div>
+              }
+            </div>
+          </section>
+        }
         @if (applicants().length && !autoAssign()) {
           <section class="card">
             <h2>Applications ({{ applicants().length }})</h2>
@@ -107,7 +121,7 @@
             <div class="list">
               @for (r of applicants(); track r.id) {
                 <div class="item">
-                  <div class="top"><strong>{{ r.name }}</strong><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
+                  <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
                   @if (r.pitch) { <p class="note">{{ r.pitch }}</p> }
                   @for (n of r.recentChanges ?? []; track n) { <p class="note note--warn recent-change">⚠ {{ n }}</p> }
                   @if (r.outsideFilters && r.missed?.length) {
@@ -136,7 +150,7 @@
             <div class="list">
               @for (r of offers(); track r.id) {
                 <div class="item">
-                  <div class="top"><strong>{{ r.name }}</strong><span class="pill pill--amber">{{ label(r.state) }}</span></div>
+                  <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button><span class="pill pill--amber">{{ label(r.state) }}</span></div>
                   <p class="note">Base fee {{ naira(r.offer?.base_fee_total) }} · bonus up to {{ naira(r.offer?.reward_allocation) }}
                     @if (r.offerExpiresAt) { · expires {{ r.offerExpiresAt | date: 'mediumDate' }} }
                     @if (r.outsideFilters) { · <em>outside your filters</em> }</p>
@@ -151,7 +165,7 @@
           </section>
         }
 
-        <section class="card">
+        <section class="card list-card">
           <h2>Working with you ({{ working().length }}{{ c.creators ? ' of ' + c.creators : '' }}{{ c.extraPlaces ? ' + ' + c.extraPlaces + ' extra' : '' }})</h2>
           @if (c.extraPlaces) {
             <p class="note note--ok">Unearned bonuses have opened {{ c.extraPlaces }} more place{{ c.extraPlaces === 1 ? '' : 's' }}. @if (autoAssign()) { Trendors will offer them to more creators. } @else { Select more creators from Find creators. }</p>
@@ -168,31 +182,42 @@
               </div>
             }
           }
-          <div class="list">
-            @for (r of working(); track r.id) {
-              <div class="item">
-                <div class="top"><strong>{{ r.name }}</strong><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div>
-                <div class="btns">
-                  <a class="btn btn--sm" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }">Review content &amp; results</a>
-                  @if (autoAssign() && swapsPerPlace() > 0 && r.state === 'active' && c.lifecycle === 'active') {
-                    <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for a different creator</button>
+          @if (working().length) {
+            <!-- One row per creator: their photo opens their profile; the rest of the row opens their work and results. -->
+            <ul class="tap-list">
+              @for (r of working(); track r.id) {
+                <li class="crow" [class.crow--late]="r.progress?.step === 'draft_overdue'">
+                  <button class="crow__avatar" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'" [title]="'See ' + r.name + '\'s profile'">{{ initial(r.name) }}</button>
+                  <a class="crow__link" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }" [attr.aria-label]="'Open ' + r.name + '\'s work and results'">
+                    <span class="tap-row__main">
+                      <strong>{{ r.name }}</strong>
+                      @if (r.deliveredBeforeLeaving) {
+                        <span class="tap-row__sub step step--wait">Left after posting: the place stays filled, and the results pay they gave up comes back to you</span>
+                      } @else if (stepText(r); as s) {
+                        <span class="tap-row__sub step" [ngClass]="'step--' + s.tone">{{ s.text }}</span>
+                      }
+                    </span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                  @if (autoAssign() && swapsPerPlace() > 0 && r.canSwap && c.lifecycle === 'active') {
+                    <p class="crow__swap">Not the right fit? <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for a different creator</button> (only before they send a draft)</p>
                   }
-                </div>
-              </div>
-            } @empty {
-              <p class="empty">@if (autoAssign()) { Nobody has accepted yet. Trendors is sending offers to creators who fit your campaign. } @else { Nobody is working on this yet. Creators can apply, or you can find and invite them. }</p>
-            }
-          </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty list-card__end">@if (autoAssign()) { Nobody has accepted yet. Trendors is sending offers to creators who fit your campaign. } @else { Nobody is working on this yet. Creators can apply, or you can find and invite them. }</p>
+          }
         </section>
 
         @if (others().length) {
-          <section class="card">
+          <section class="card list-card">
             <h2>Closed</h2>
-            <div class="list">
+            <ul class="tap-list">
               @for (r of others(); track r.id) {
-                <div class="item"><div class="top"><span>{{ r.name }}</span><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div></div>
+                <li class="tap-row tap-row--static"><span class="tap-row__main"><strong>{{ r.name }}</strong><span class="tap-row__sub">{{ label(r.state) }}</span></span></li>
               }
-            </div>
+            </ul>
           </section>
         }
 
@@ -262,11 +287,13 @@
           </div>
         </ng-template>
 
-        @if (viewing(); as uid) {
-          <app-creator-summary [campaignId]="c.campaignId" [userId]="uid" [canInvite]="c.lifecycle === 'active'"
-            [inviting]="busy() === 'inv' + uid" [alreadyOnCampaign]="already(uid)"
-            (closed)="viewing.set(null)" (invite)="invite($event.userId, $event.name)" />
-        }
+      }
+
+      <!-- A creator's profile and record: opened from a name on any tab. -->
+      @if (viewing(); as uid) {
+        <app-creator-summary [campaignId]="c.campaignId" [userId]="uid" [canInvite]="c.lifecycle === 'active' && !autoAssign()"
+          [inviting]="busy() === 'inv' + uid" [alreadyOnCampaign]="already(uid)"
+          (closed)="viewing.set(null)" (invite)="invite($event.userId, $event.name)" />
       }
 
       @if (tab() === 'terms') {

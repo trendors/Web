@@ -4,7 +4,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CampaignCheckoutService } from '../payment/campaign-checkout.service';
 import {
-  CampaignPulse, CheckoutResult, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
+  BrandHome, CampaignPulse, CheckoutResult, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
   MyCollab, MyWork, OfferTerms, PackageInfo, PlanForm, PlanSummary, RewardsView, RosterRow, Transition, WorkflowEvent,
 } from '../../models/package/package.model';
 
@@ -108,6 +108,8 @@ export class PackageCampaignService {
   discover(includeIneligible = true) { return this.get<Discover>('/collaboration/discover', { include_ineligible: includeIneligible }); }
   mine() { return this.get<MyCollab[]>('/collaboration/mine'); }
   myWork() { return this.get<MyWork>('/collaboration/mine/summary'); }
+  /** A brand's Home: what needs them, and their open package campaigns at a glance. */
+  brandHome() { return this.get<BrandHome>('/collaboration/brand-home'); }
   apply(campaignId: number, pitch?: string) { return this.post<unknown>('/collaboration/apply', { campaignId, pitch }); }
   accept(id: number) { return this.post<unknown>(`/collaboration/${id}/accept`); }
   decline(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/decline`, { reason }); }

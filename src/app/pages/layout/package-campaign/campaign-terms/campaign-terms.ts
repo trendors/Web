@@ -11,14 +11,19 @@ import { compact, hoursText, naira, postsText } from '../package-format';
   template: `
     @let t = terms();
     <dl class="terms">
-      <div><dt>You get</dt><dd><strong>{{ naira(t.baseFee) }}</strong> for {{ postsText(t.posts, t.anyOf) || 'the work' }}</dd></div>
-      @if (t.rewards.length) {
+      @if (t.results; as r) {
+        <div><dt>You get</dt><dd><strong>{{ naira(r.minimum) }}</strong> once your video reaches {{ compact(r.reachLineViews) }} views, for {{ postsText(t.posts, t.anyOf) || 'the work' }}</dd></div>
+        <div><dt>Plus</dt><dd>{{ naira(r.per1kViews) }} per 1,000 views@if (r.perComment) {, {{ naira(r.perComment) }} per comment}@if (r.perShare) {, {{ naira(r.perShare) }} per share} · <span class="terms__reward">up to {{ naira(r.maximum) }}</span></dd></div>
+      } @else {
+        <div><dt>You get</dt><dd><strong>{{ naira(t.baseFee) }}</strong> for {{ postsText(t.posts, t.anyOf) || 'the work' }}</dd></div>
+      }
+      @if (t.rewards.length && !t.results) {
         <div><dt>Rewards</dt><dd>
           @for (r of t.rewards; track $index) { <span class="terms__reward">+{{ naira(r.amount) }} {{ r.metric === 'trending' ? 'if your post trends' : 'at ' + compact(r.threshold) + ' ' + r.metric }}</span> }
         </dd></div>
       }
       <div><dt>Timing</dt><dd>
-        @if (t.dueDate) { Post by {{ t.dueDate | date: 'MMM d' }} }@if (t.windowHours) { · results counted for {{ hoursText(t.windowHours) }} }@if (t.revisions != null) { · {{ t.revisions }} revision{{ t.revisions === 1 ? '' : 's' }} }
+        @if (t.dueDate) { Post by {{ t.dueDate | date: 'MMM d' }} }@if (t.results && t.windowHours) { · paid {{ hoursText(t.windowHours) }} after your post is checked }@else if (t.windowHours) { · results counted for {{ hoursText(t.windowHours) }} }@if (t.results?.keptBackPct) { · {{ t.results!.keptBackPct }}% kept until day {{ t.results!.keptBackDays }} }@if (t.revisions != null) { · {{ t.revisions }} revision{{ t.revisions === 1 ? '' : 's' }} }
       </dd></div>
     </dl>
   `,

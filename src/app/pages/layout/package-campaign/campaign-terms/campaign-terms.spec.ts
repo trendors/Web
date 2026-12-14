@@ -23,4 +23,14 @@ describe('CampaignTermsPanel', () => {
   it('leaves the rewards row out when there are none', () => {
     expect(render({ ...base, rewards: [], rewardTotal: 0 })).not.toContain('Rewards');
   });
+
+  it('pay for results: the minimum past the reach line, the rates, the most, and when it pays', () => {
+    const t = render({ ...base, rewards: [], rewardTotal: 0, baseFee: 20000, windowHours: 48,
+      results: { minimum: 20000, maximum: 100000, reachLineViews: 900, per1kViews: 2000, perComment: 30, perShare: 60, shareCapPct: 5, payoutHours: 48, keptBackPct: 0, keptBackDays: 30 } });
+    expect(t).toContain('₦20,000 once your video reaches 900 views');
+    expect(t).toContain('₦2,000 per 1,000 views, ₦30 per comment, ₦60 per share');
+    expect(t).toContain('up to ₦100,000');
+    expect(t).toContain('paid 2 days after your post is checked');
+    expect(t).not.toContain('Rewards');
+  });
 });

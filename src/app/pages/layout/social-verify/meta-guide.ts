@@ -46,6 +46,26 @@ const SELECT_PAGE_IN_DIALOG: string[] = [
   'If Facebook skips the choice, remove Trendors under Facebook → Settings → Business integrations and connect again.',
 ];
 
+const LINK_INSTAGRAM_TO_PAGE: string[] = [
+  'Open Instagram and go to your profile, then tap Edit profile.',
+  'Under Public business information, tap Page, then Connect or create.',
+  'Log in to Facebook if asked, and pick your Facebook Page (or create one). Tap Done.',
+  'Or from Facebook: open your Page → Settings → Linked accounts → Instagram → Connect account.',
+];
+
+const SELECT_LINKED_PAGE: string[] = [
+  'Facebook will ask which Pages to share. Select the Page your Instagram is linked to.',
+  'If it also asks which Instagram accounts to share, select yours.',
+  'Keep every permission switched on: each one is explained below under "What Trendors can see".',
+];
+
+/** Instagram on newer Meta apps: there is no Instagram sign-in, so it connects through the Facebook Page it is linked to. */
+export const CHECKLIST_INSTAGRAM_VIA_PAGE: GuideStep[] = [
+  { label: 'My Instagram is a Professional account (Creator or Business)', how: SWITCH_TO_PROFESSIONAL },
+  { label: 'My Instagram is linked to a Facebook Page I manage', how: LINK_INSTAGRAM_TO_PAGE },
+  { label: 'When Facebook asks, I will select that Page', how: SELECT_LINKED_PAGE },
+];
+
 export const CHECKLIST: Record<MetaPlatform, GuideStep[]> = {
   // Instagram Login: no Facebook account or Page needed, only a professional account.
   instagram: [
@@ -80,6 +100,9 @@ const trust = (site: string, removeAt: string): Trust => ({
   benefit: 'Connected creators are verified and paid automatically — no screenshots.',
 });
 
+/** Instagram connected through Facebook: the sign-in is on Facebook, and it is removed there. */
+export const TRUST_INSTAGRAM_VIA_PAGE: Trust = trust('Facebook', 'Facebook → Settings → Business integrations');
+
 /** What the access allows and does not allow. Must match the scopes the backend asks for (read-only). */
 export const TRUST: Record<MetaPlatform, Trust> = {
   instagram: trust('Instagram', 'Instagram → Settings → Website permissions → Apps and websites'),
@@ -93,14 +116,24 @@ export const PERMISSION_WORDS: Record<string, string> = {
   pages_read_user_content: 'see likes and comments on your Page posts',
   instagram_business_basic: 'see your Instagram profile and posts',
   instagram_business_manage_insights: 'see views and shares on your Instagram posts',
+  instagram_basic: 'see your Instagram profile and posts',
+  instagram_manage_insights: 'see views and shares on your Instagram posts',
   read_insights: 'see views on your Page posts',
 };
 
 const label = (p: MetaPlatform | null) => (p === 'facebook' ? 'Facebook' : 'Instagram');
 
 /** The fix card for a reason the connect popup reported, or null when there is nothing to fix (a cancelled sign-in). */
-export function fixFor(platform: MetaPlatform, reason: unknown, missing?: unknown): FixCard | null {
+export function fixFor(platform: MetaPlatform, reason: unknown, missing?: unknown, instagramVia: 'instagram' | 'facebook' | null = null): FixCard | null {
+  const viaFacebook = platform === 'facebook' || instagramVia === 'facebook';
   switch (reason) {
+    case 'no_instagram_on_page':
+      return {
+        title: 'None of your Pages has an Instagram account linked',
+        why: 'Trendors reaches your Instagram through the Facebook Page it is linked to. The Pages you shared have no Instagram account linked, or you did not select the one that does.',
+        steps: [...LINK_INSTAGRAM_TO_PAGE, 'Then connect Instagram again and select that Page when Facebook asks.'],
+        check: 'On Instagram, Edit profile → Page should now show your Facebook Page.',
+      };
     case 'cancelled':
       return null;
     case 'not_professional':
@@ -114,7 +147,9 @@ export function fixFor(platform: MetaPlatform, reason: unknown, missing?: unknow
     case 'no_facebook_page':
       return {
         title: 'We could not see a Facebook Page',
-        why: 'Either no Page was selected when you signed in, or your profile does not manage the Page directly.',
+        why: platform === 'instagram'
+          ? 'Trendors reaches your Instagram through the Facebook Page it is linked to, and no Page was shared when you signed in.'
+          : 'Either no Page was selected when you signed in, or your profile does not manage the Page directly.',
         steps: [
           'No Page yet? Create one at facebook.com/pages/create — it takes two minutes.',
           'Open Facebook → Settings → Business integrations → Trendors → View and edit, and tick your Page.',
@@ -126,7 +161,7 @@ export function fixFor(platform: MetaPlatform, reason: unknown, missing?: unknow
       return {
         title: 'Some access was switched off',
         why: list.length ? `Trendors needs to ${list.join(', ')}.` : 'Trendors needs every permission Facebook asks for.',
-        steps: platform === 'instagram'
+        steps: !viaFacebook
           ? ['Connect Instagram again.', 'On the Instagram screen, leave every item switched on and tap Allow.']
           : ['Open Facebook → Settings → Business integrations, find Trendors and remove it.', 'Connect Facebook again and keep every switch on.'],
       };

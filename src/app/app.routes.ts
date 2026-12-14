@@ -29,6 +29,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/layout/posts/posts').then((m) => m.Posts),
       },
       {
+        // Brands: the campaign feed, for ideas (their Home is their own campaigns). Others' pay and terms stay private.
+        path: 'explore',
+        data: { explore: true },
+        loadComponent: () => import('./pages/layout/posts/posts').then((m) => m.Posts),
+      },
+      {
         path: 'post/:id',
         loadComponent: () =>
           import('./pages/layout/single-post/single-post').then((m) => m.SinglePost),

@@ -21,6 +21,13 @@ export class ApplicationsLists {
     this.selectApplication.emit(id);
   }
 
+  /** "Premium tier · Twitter", leaving out whatever is missing (no "— tier" or empty dots). */
+  metaOf(app: { tier?: unknown; platform?: unknown }): string {
+    const tier = typeof app?.tier === 'string' && app.tier.trim() && !/^[—-]+$/.test(app.tier.trim()) ? `${app.tier.trim()} tier` : '';
+    const platform = typeof app?.platform === 'string' ? app.platform.trim() : '';
+    return [tier, platform].filter(Boolean).join(' · ');
+  }
+
   needsAction(status: any): boolean {
     return status === 'accepted';
   }

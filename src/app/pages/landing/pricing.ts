@@ -1,5 +1,6 @@
 import { PackageInfo } from '../../core/models/package/package.model';
 import { naira } from '../layout/package-campaign/package-format';
+import { earnings, isResults, minimumText, places, ratesOf, ratesText } from '../../core/utils/results-pay';
 
 /** One package as the home page shows it. Same arithmetic as the campaign wizard, so the prices match. */
 export interface PriceCard {
@@ -19,6 +20,7 @@ export interface PriceCard {
 
 /** Creator places the package pays for: the top of its budget at the most a creator can earn. */
 export function creatorsFor(p: PackageInfo): number {
+  if (isResults(p)) return places(p).min;
   const perPlace = Number(p.max_fee ?? p.base_fee) || 0;
   if (!(perPlace > 0)) return 0;
   return Math.max(1, p.max_budget != null ? Math.floor(Number(p.max_budget) / perPlace) : Math.ceil(Number(p.min_budget) / perPlace));
@@ -32,6 +34,12 @@ function followersOf(p: PackageInfo): string {
 }
 
 function bonusOf(p: PackageInfo): string {
+  // Pay for results: the minimum, the rates, and what a typical video earns.
+  if (isResults(p)) {
+    const r = ratesOf(p);
+    const typical = p.typical ? ` · a typical video earns about ${naira(earnings(r, p.typical).total)}` : '';
+    return `${minimumText(r)}, plus ${ratesText(r)}${typical}`;
+  }
   const base = Number(p.base_fee) || 0;
   const max = Number(p.max_fee) || 0;
   if (!(max > base)) return '';
@@ -58,7 +66,7 @@ export function priceCards(packages: PackageInfo[], feePct: number): PriceCard[]
         key: p.key,
         name: p.name,
         description: p.description,
-        price: naira(creatorTotal + fee),
+        price: (isResults(p) ? 'From ' : '') + naira(creatorTotal + fee),
         creatorMoney: naira(creatorTotal),
         serviceFee: naira(fee),
         creators,

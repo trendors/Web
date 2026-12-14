@@ -52,6 +52,8 @@ export class Opportunities implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly error = signal('');
   readonly found = signal<Discover | null>(null);
+  /** The creator is at the limit of campaigns in progress: they can look, but not apply, until one finishes. */
+  readonly atLimit = computed(() => this.found()?.atLimit ?? null);
   readonly mine = signal<MyCollab[]>([]);
   /** How many campaigns Find campaigns shows; "Show more" adds a page. */
   readonly shown = signal(PAGE);
@@ -178,6 +180,8 @@ export class Opportunities implements OnInit {
 
   needs() { const all = this.work$()?.needsYou ?? []; return this.showAllNeeds() ? all : all.slice(0, 5); }
   moreNeeds() { return Math.max(0, (this.work$()?.needsYou.length ?? 0) - 5); }
+  /** How many to-dos a campaign has, for its row under Your campaigns. */
+  tasksFor(collaborationId: number) { return (this.work$()?.needsYou ?? []).filter((n) => n.collaborationId === collaborationId && n.kind !== 'offer').length; }
   needLink(n: { collaborationId: number; kind: string }) { return n.kind === 'offer' ? null : ['/home/collaboration', n.collaborationId]; }
   hasEarnings() { const e = this.work$()?.earnings; return !!e && (e.basePaid + e.baseComing + e.bonusPaid + e.bonusWaiting) > 0; }
   windowText(o: { measurement_hours?: number | null; measurement_days: number | null }) {
@@ -205,8 +209,11 @@ export class Opportunities implements OnInit {
   offerLine(o: OfferTerms): string {
     const posts = (o.lines ?? []).reduce((t, l) => t + (Number(l.quantity) || 0), 0);
     const where = o.platforms && o.platforms.length > 1 ? anyOfText(o.platforms) : [...new Set((o.lines ?? []).map((l) => platformName(l.platform)))].join(' and ');
-    const parts = [`${naira(o.base_fee_total)} base`];
-    if (Number(o.reward_allocation) > 0) parts.push(`up to ${naira(o.reward_allocation)} in rewards`);
+    const r = o.results;
+    const parts = r
+      ? [`${naira(o.base_fee_total)} once your video reaches ${Number(r.reach_line_views).toLocaleString()} views`, `plus ${naira(r.per_1k_views)} per 1,000 views, up to ${naira(Number(o.base_fee_total) + Number(o.reward_allocation))}`]
+      : [`${naira(o.base_fee_total)} base`];
+    if (!r && Number(o.reward_allocation) > 0) parts.push(`up to ${naira(o.reward_allocation)} in rewards`);
     if (posts) parts.push(`${posts} post${posts === 1 ? '' : 's'}${where ? ' on ' + where : ''}`);
     return parts.join(' · ');
   }

@@ -51,6 +51,36 @@ describe('CreatorSummaryPanel', () => {
     expect(text()).toContain('17k followers across 2 accounts.');
   });
 
+  it('shows the full record: availability, finished and dropped work, post results and latest campaigns', async () => {
+    const { el, text } = await open(summary({
+      accounts: [{ platform: 'instagram', handle: 'ada.eats', followers: 15400, verified: false, usualViews: 1200, recentVideos: 9 }],
+      record: {
+        completed: 3, active: 2, cancelled: 0, dropped: 1, completionRate: 75, offersAnswered: 5, offersIgnored: 1, offersDeclined: 0,
+        results: { posts: 2, views: 4600, likes: 360, comments: 30, shares: 74, avgViews: 2300, engagementRate: 10.09 },
+        recent: [{ state: 'withdrawn', at: '2026-12-12T10:46:00Z', title: 'A Basic campaign', yours: false, views: 2000 }, { state: 'completed', at: '2026-11-15T00:00:00Z', title: 'Juice launch', yours: true, views: 2600 }],
+        availability: { active: 2, maxActive: 3, full: false, offersPausedUntil: '2027-01-11T10:46:00Z' },
+      },
+    }));
+    expect(el.querySelector('.cs__avail--paused')!.textContent).toContain('No new offers until Jan 11, 2027');
+    expect(text()).toContain('Videos usually get ~1.2k views · 9 videos in 60 days');
+    const stats = Array.from(el.querySelectorAll('.cs__stats > div')).map((d) => d.textContent!.replace(/\s+/g, ''));
+    expect(stats.slice(0, 4)).toEqual(['3Completed', '2Inprogress', '75%Finishwhattheyaccept', '1Dropped']);
+    expect(stats.slice(4)).toEqual(['2Verifiedposts', '2.3kViewsperpost', '10.09%Engagement', '4.6kTotalviews']);
+    expect(text()).toContain('5 · 1 left to lapse');
+    expect(text()).toContain('❤️ 360 likes · 💬 30 comments · ↗️ 74 shares');
+    const recent = Array.from(el.querySelectorAll('.cs__recent-list li')).map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(recent[0]).toContain('A Basic campaign');
+    expect(recent[1]).toContain('Juice launch (yours)');
+  });
+
+  it('says when a creator is full, or free to take an offer', async () => {
+    const full = await open(summary({ record: { completed: 0, active: 3, cancelled: 0, availability: { active: 3, maxActive: 3, full: true, offersPausedUntil: null } } }));
+    expect(full.text()).toContain('Full: 3 of 3 campaigns in progress');
+    TestBed.resetTestingModule();
+    const free = await open(summary({ record: { completed: 0, active: 1, cancelled: 0, availability: { active: 1, maxActive: 3, full: false, offersPausedUntil: null } } }));
+    expect(free.text()).toContain('Can take an offer now · 1 of 3 campaigns in progress');
+  });
+
   it('says so when no account is connected', async () => {
     const { text } = await open(summary({ accounts: [], totalFollowers: 0 }));
     expect(text()).toContain('No social account connected yet');
