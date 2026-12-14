@@ -35,6 +35,10 @@
         <button class="btn-connect" (click)="openTwitter()" type="button">Connect</button>
         <button class="btn-bio bio-link" type="button" (click)="useBioCode('twitter')" title="Add X without signing in"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Bio code</span></button>
         } @else {
+        @if (xViaBio() && !(user$ | async)?.twitter_handle) {
+        <!-- Added with a bio code: signing in replaces it, so posts are checked automatically. -->
+        <button class="btn-connect btn-signin" (click)="openTwitter()" type="button" title="Sign in so your posts are checked automatically">Sign in instead</button>
+        }
         @if (user$ | async; as me) {
         <button class="btn-connect" (click)="disconnectTwitter(me.id)" [disabled]="disconnecting()" type="button">
           {{ disconnecting() ? 'Disconnecting…' : 'Disconnect' }}
@@ -43,6 +47,9 @@
         }
       </div>
     </div>
+    @if (xViaBio() && !(user$ | async)?.twitter_handle) {
+    <p class="platform-note">Added with a bio code, so our team checks your posts by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    }
 
     <div class="item-divider"></div>
 
@@ -87,6 +94,9 @@
         @if (metaConnection(p.id); as c) {
         @if (c.needs_reconnect) {
         <button class="btn-connect" (click)="startMeta(p.id)" [disabled]="!!metaBusy()" type="button">Reconnect</button>
+        } @else if (c.via === 'bio') {
+        <!-- Added with a bio code: signing in replaces it, so posts are checked automatically. -->
+        <button class="btn-connect btn-signin" (click)="startMeta(p.id)" [disabled]="!!metaBusy()" type="button" title="Sign in so your posts are checked automatically">{{ metaBusy() === p.id ? 'Connecting…' : 'Sign in instead' }}</button>
         }
         <button class="btn-connect" (click)="disconnectMeta(p.id)" [disabled]="!!metaBusy()" type="button">
           {{ metaBusy() === p.id ? 'Working…' : 'Disconnect' }}
@@ -99,6 +109,9 @@
         }
       </div>
     </div>
+    @if (metaConnection(p.id)?.via === 'bio') {
+    <p class="platform-note">Added with a bio code, so our team checks your posts by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    }
 
     @if (metaGuide(); as g) {
     @if (g.platform === p.id) {
@@ -198,7 +211,7 @@
       <div class="platform-right">
         @if (tiktok(); as t) {
         @if (tiktokReady() && (t.needsReconnect || t.via === 'bio')) {
-        <button class="btn-connect" type="button" (click)="connectTiktok()" [disabled]="tiktokBusy()" [title]="t.via === 'bio' ? 'Sign in so your videos are checked automatically' : ''">
+        <button class="btn-connect" [class.btn-signin]="t.via === 'bio'" type="button" (click)="connectTiktok()" [disabled]="tiktokBusy()" [title]="t.via === 'bio' ? 'Sign in so your videos are checked automatically' : ''">
           {{ tiktokBusy() ? 'Connecting…' : t.via === 'bio' ? 'Sign in instead' : 'Reconnect' }}
         </button>
         }
@@ -213,6 +226,9 @@
         }
       </div>
     </div>
+    @if (tiktok()?.via === 'bio' && tiktokReady()) {
+    <p class="platform-note">Added with a bio code, so our team checks your videos by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    }
     @if (!tiktok() && tiktokReady()) {
     <p class="platform-note">Signing in with TikTok lets Trendors see your profile, follower count and the views on your videos. It can never post, read your messages or see your password.</p>
     }

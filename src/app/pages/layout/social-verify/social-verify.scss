@@ -743,3 +743,8 @@
   .platform-right { width: 100%; justify-content: flex-start; padding-left: 48px; }
   .btn-bio:not(.bio-link) { width: 100%; justify-content: center; }
 }
+
+/* "Sign in instead" on an account added with a bio code: the step we want them to take, so it is the filled button. */
+.btn-connect.btn-signin { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* Readable in dark mode too. */
+.bio-chip { background: var(--info-soft); color: var(--info); }

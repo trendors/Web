@@ -102,6 +102,19 @@ describe('SocialVerify', () => {
       expect(fixture.nativeElement.querySelector('.meta-trust').textContent).toContain("Facebook's own page");
     });
 
+    it('offers "Sign in instead" on an Instagram or Facebook account added with a bio code, and says why', () => {
+      TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/user/meta/connections'))
+        .flush({ error: false, message: 'ok', data: [{ platform: 'facebook', username: '61596877649602', image: null, followers: 201, needs_reconnect: false, via: 'bio' }, { platform: 'instagram', username: 'ada', image: null, followers: 900, needs_reconnect: false, via: 'login' }] });
+      fixture.detectChanges();
+      const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+      const signIn = buttons.filter((b) => b.textContent?.trim() === 'Sign in instead');
+      expect(signIn.length).toBe(1); // Facebook only: Instagram is already signed in
+      expect(fixture.nativeElement.textContent).toContain('Added with a bio code, so our team checks your posts by hand.');
+      signIn[0].click();
+      fixture.detectChanges();
+      expect(component.metaGuide()).toEqual({ platform: 'facebook', mode: 'checklist' });
+    });
+
     it('shows the checklist and trust panel before opening the sign-in', () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(fakePopup());
       vi.spyOn(TestBed.inject(UserService), 'metaConnectUrl').mockReturnValue(of({ url: loginUrl }));
