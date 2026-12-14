@@ -14,7 +14,10 @@ const summary = {
   rewards: { milestones: [{ id: 'm', metric: 'views', threshold: 10000, amount: 5000 }], campaignBonusRule: null },
   packageTerms: null, unclaimedBonus: 'return', validation: { errors: [] },
 };
-const row = (id: number, state: string, name: string) => ({ id, state, name, source: 'invitation', pitch: null, userId: id, outsideFilters: false, offer: { base_fee_total: 5000, reward_allocation: 5000 }, offerExpiresAt: null });
+const row = (id: number, state: string, name: string) => ({
+  id, state, name, source: 'invitation', pitch: null, userId: id, outsideFilters: false, offer: { base_fee_total: 5000, reward_allocation: 5000 }, offerExpiresAt: null,
+  ...(state === 'active' ? { progress: { step: 'drafting', platform: 'instagram', date: null }, canSwap: true } : {}),
+});
 
 describe('PlanManage: Trendors assigns the creators', () => {
   const setupWith = (rows: any[]) => setup({}, rows);
@@ -67,7 +70,7 @@ describe('PlanManage: Trendors assigns the creators', () => {
     const text = el.textContent ?? '';
     expect(text).toContain('Trendors is finding creators for you: 2 of 2 places filled.');
     expect(text).toContain('Left after posting');
-    expect(text).toContain('The place counts as filled');
+    expect(text).toContain('the place stays filled');
   });
 
   it('lets the brand ask for a different creator', async () => {
@@ -77,6 +80,24 @@ describe('PlanManage: Trendors assigns the creators', () => {
     expect(btn).toBeTruthy();
     btn.click();
     await vi.waitFor(() => expect(api.swap).toHaveBeenCalledWith(1));
+  });
+
+  it("shows each creator's step, and no swap once they have sent a draft", async () => {
+    TestBed.resetTestingModule();
+    const { el } = await setupWith([
+      { ...row(1, 'active', 'A creator'), progress: { step: 'checking', platform: 'facebook', date: null }, canSwap: false },
+      { ...row(2, 'active', 'Zainab Bello'), progress: { step: 'review', platform: 'x', date: null }, canSwap: false },
+      { ...row(3, 'active', 'Late Lola'), progress: { step: 'draft_overdue', platform: 'x', date: '2026-12-09T00:00:00Z' }, canSwap: true },
+    ]);
+    const rows = Array.from(el.querySelectorAll('li.crow')).map((r) => (r.textContent ?? '').replace(/\s+/g, ''));
+    expect(rows[0]).toContain('PostedonFacebook·Trendorsischeckingthepost');
+    expect(rows[1]).toContain('Draftreadyforyoutoreview');
+    expect(rows[2]).toContain('Draftoverduesince9Dec');
+    expect(rows[0]).not.toContain('Askforadifferentcreator');
+    expect(rows[1]).not.toContain('Askforadifferentcreator');
+    expect(rows[2]).toContain('Askforadifferentcreator');
+    expect(el.querySelector('li.crow a.crow__link')!.getAttribute('href')).toContain('/home/collaboration/1');
+    expect(el.querySelector('li.crow--late')).not.toBeNull();
   });
 
   it('hides swaps when the admin turned them off, and shows the old tools when brands pick', async () => {

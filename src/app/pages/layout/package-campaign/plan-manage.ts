@@ -156,6 +156,28 @@ export class PlanManage implements OnInit {
     return this.run('unclaimed', () => this.api.setUnclaimedBonus(this.id, mode),
       mode === 'reopen' ? 'Unearned bonuses will open places for more creators.' : 'Unearned bonuses will go back to your wallet.');
   }
+  initial(name: string) { return (name || '?').trim().charAt(0).toUpperCase() || '?'; }
+
+  /** A working creator's step, in the brand's words, and how it reads (needs you, late, waiting, done). */
+  stepText(r: RosterRow): { text: string; tone: 'you' | 'late' | 'wait' | 'ok' } | null {
+    const p = r.progress;
+    if (!p) return r.state === 'completed' ? { text: 'Finished', tone: 'ok' } : null;
+    const on = p.platform ? ` on ${platformName(p.platform)}` : '';
+    const day = p.date ? new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    switch (p.step) {
+      case 'review': return { text: 'Draft ready for you to review', tone: 'you' };
+      case 'draft_overdue': return { text: `Draft overdue since ${day}`, tone: 'late' };
+      case 'drafting': return { text: day ? `Working on the draft · due ${day}` : 'Working on the draft', tone: 'wait' };
+      case 'changes': return { text: 'Making the changes you asked for', tone: 'wait' };
+      case 'posting': return { text: 'Draft approved · posting next', tone: 'wait' };
+      case 'checking': return { text: `Posted${on} · Trendors is checking the post`, tone: 'wait' };
+      case 'not_accepted': return { text: 'Post not accepted · posting again', tone: 'late' };
+      case 'live': return { text: day ? `Live${on} · results counted until ${day}` : `Live${on}`, tone: 'ok' };
+      case 'done': return { text: `Live${on} · results counted`, tone: 'ok' };
+      default: return { text: 'Just joined', tone: 'wait' };
+    }
+  }
+
   swap(r: RosterRow) {
     if (!confirm(`Ask Trendors for a different creator instead of ${r.name}? This uses one of your swaps, and the place is offered to someone else.`)) return;
     return this.run(`sw${r.id}`, () => this.api.swap(r.id), `${r.name} has been replaced. Trendors is offering the place to another creator.`);

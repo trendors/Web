@@ -246,3 +246,24 @@ textarea.tall { min-height: 140px; }
 
 /* Done: finished work in green; anything that ended another way stays quiet grey (history, not an alarm). */
 .done-state--green { color: var(--success); font-weight: 600; }
+
+/* A working creator on the brand's list: photo (opens profile), then the row that opens their work. */
+.crow { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 0 0 0 16px; border-top: 1px solid var(--border); }
+.crow__avatar { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  &:hover { border-color: var(--accent); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+.crow__link { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 14px 16px 14px 0; color: inherit; text-decoration: none;
+  &:hover strong { text-decoration: underline; }
+  &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  > .ti-chevron-right { color: var(--muted); font-size: 1.1rem; flex: 0 0 auto; margin-left: auto; }
+}
+.crow__swap { grid-column: 2; margin: -6px 16px 12px 0; font-size: var(--fs-caption); color: var(--muted); }
+.crow--late::before { content: ''; position: absolute; left: 4px; top: 16px; bottom: 16px; width: 4px; border-radius: 4px; background: var(--danger); }
+.step { font-weight: 500; }
+.step--you { color: var(--accent); font-weight: 700; }
+.step--late { color: var(--danger); font-weight: 600; }
+.step--ok { color: var(--success); }
+.step--wait { color: var(--muted); }
+.list-card__end { margin-bottom: 14px; }

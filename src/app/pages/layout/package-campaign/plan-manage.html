@@ -165,7 +165,7 @@
           </section>
         }
 
-        <section class="card">
+        <section class="card list-card">
           <h2>Working with you ({{ working().length }}{{ c.creators ? ' of ' + c.creators : '' }}{{ c.extraPlaces ? ' + ' + c.extraPlaces + ' extra' : '' }})</h2>
           @if (c.extraPlaces) {
             <p class="note note--ok">Unearned bonuses have opened {{ c.extraPlaces }} more place{{ c.extraPlaces === 1 ? '' : 's' }}. @if (autoAssign()) { Trendors will offer them to more creators. } @else { Select more creators from Find creators. }</p>
@@ -182,32 +182,42 @@
               </div>
             }
           }
-          <div class="list">
-            @for (r of working(); track r.id) {
-              <div class="item">
-                <div class="top"><button class="name-link" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'">{{ r.name }}</button>@if (r.deliveredBeforeLeaving) { <span class="pill pill--amber">Left after posting</span> } @else { <span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span> }</div>
-                @if (r.deliveredBeforeLeaving) { <p class="note">Their post went live and was paid, then they left. The place counts as filled; the results pay they gave up comes back to you.</p> }
-                <div class="btns">
-                  <a class="btn btn--sm" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }">Review content &amp; results</a>
-                  @if (autoAssign() && swapsPerPlace() > 0 && r.state === 'active' && c.lifecycle === 'active') {
-                    <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for a different creator</button>
+          @if (working().length) {
+            <!-- One row per creator: their photo opens their profile; the rest of the row opens their work and results. -->
+            <ul class="tap-list">
+              @for (r of working(); track r.id) {
+                <li class="crow" [class.crow--late]="r.progress?.step === 'draft_overdue'">
+                  <button class="crow__avatar" type="button" (click)="viewing.set(r.userId)" [attr.aria-label]="'See ' + r.name + '\'s profile and record'" [title]="'See ' + r.name + '\'s profile'">{{ initial(r.name) }}</button>
+                  <a class="crow__link" [routerLink]="['/home/collaboration', r.id]" [queryParams]="{ as: 'brand', c: c.campaignId }" [attr.aria-label]="'Open ' + r.name + '\'s work and results'">
+                    <span class="tap-row__main">
+                      <strong>{{ r.name }}</strong>
+                      @if (r.deliveredBeforeLeaving) {
+                        <span class="tap-row__sub step step--wait">Left after posting: the place stays filled, and the results pay they gave up comes back to you</span>
+                      } @else if (stepText(r); as s) {
+                        <span class="tap-row__sub step" [ngClass]="'step--' + s.tone">{{ s.text }}</span>
+                      }
+                    </span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                  @if (autoAssign() && swapsPerPlace() > 0 && r.canSwap && c.lifecycle === 'active') {
+                    <p class="crow__swap">Not the right fit? <button class="link" type="button" (click)="swap(r)" [disabled]="busy() !== null">Ask for a different creator</button> (only before they send a draft)</p>
                   }
-                </div>
-              </div>
-            } @empty {
-              <p class="empty">@if (autoAssign()) { Nobody has accepted yet. Trendors is sending offers to creators who fit your campaign. } @else { Nobody is working on this yet. Creators can apply, or you can find and invite them. }</p>
-            }
-          </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty list-card__end">@if (autoAssign()) { Nobody has accepted yet. Trendors is sending offers to creators who fit your campaign. } @else { Nobody is working on this yet. Creators can apply, or you can find and invite them. }</p>
+          }
         </section>
 
         @if (others().length) {
-          <section class="card">
+          <section class="card list-card">
             <h2>Closed</h2>
-            <div class="list">
+            <ul class="tap-list">
               @for (r of others(); track r.id) {
-                <div class="item"><div class="top"><span>{{ r.name }}</span><span class="pill" [ngClass]="'pill--' + tone(r.state)">{{ label(r.state) }}</span></div></div>
+                <li class="tap-row tap-row--static"><span class="tap-row__main"><strong>{{ r.name }}</strong><span class="tap-row__sub">{{ label(r.state) }}</span></span></li>
               }
-            </div>
+            </ul>
           </section>
         }
 
