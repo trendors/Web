@@ -25,7 +25,7 @@ describe('BrandHomePage', () => {
     await f.componentInstance.load();
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    return { el, api, text: () => (el.textContent ?? '').replace(/\s+/g, ' '), rows: () => Array.from(el.querySelectorAll('a.bh-row')) as HTMLAnchorElement[] };
+    return { fx: f, el, api, text: () => (el.textContent ?? '').replace(/\s+/g, ' '), rows: () => Array.from(el.querySelectorAll('a.bh-row')) as HTMLAnchorElement[] };
   };
 
   it('lists what needs the brand, each row a link to where they act', async () => {
@@ -51,6 +51,26 @@ describe('BrandHomePage', () => {
     expect(flat(review)).not.toContain('views');
     expect(text()).toContain("See what's running on Trendors");
     expect(text()).toContain('Their pay and terms are private.');
+  });
+
+  it('keeps Home short: 3 to-dos with "Show more", 3 campaigns (live first) with "See all"', async () => {
+    const need = (i: number) => ({ key: `drafts-${i}`, kind: 'drafts' as const, campaignId: i, campaign: `C${i}`, label: `Review draft ${i}`, count: 1 });
+    const camp = (i: number, lifecycle: string) => ({ campaignId: i, name: `Camp ${i}`, lifecycle, endDate: null, places: 1, filled: 0, views: 0, postsLive: 0, postsPromised: 0, spent: 0, funded: 0 });
+    const f = await setup({
+      needsYou: [1, 2, 3, 4, 5].map(need),
+      campaigns: [camp(9, 'draft'), camp(8, 'under_review'), camp(7, 'active'), camp(6, 'closing'), camp(5, 'active')],
+    });
+    const names = () => f.rows().map((r) => r.querySelector('strong')!.textContent!.trim());
+    expect(names()).toEqual(['Review draft 1', 'Review draft 2', 'Review draft 3', 'Camp 7', 'Camp 5', 'Camp 6']);
+    const more = f.el.querySelector('button.bh-more') as HTMLButtonElement;
+    expect(more.textContent).toContain('Show 2 more');
+    more.click();
+    f.fx.detectChanges();
+    expect(names().slice(0, 5)).toEqual(['Review draft 1', 'Review draft 2', 'Review draft 3', 'Review draft 4', 'Review draft 5']);
+    expect(more.textContent).toContain('Show less');
+    expect(f.text()).toContain('See all 5 campaigns');
+    expect((f.el.querySelector('a.bh-more') as HTMLAnchorElement).getAttribute('href')).toBe('/home/view-campaign');
+    expect(f.text()).toContain('5 open');
   });
 
   it('says so when nothing needs the brand and there are no campaigns, and offers to start one', async () => {

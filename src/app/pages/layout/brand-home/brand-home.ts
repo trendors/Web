@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BrandHome, BrandHomeCampaign, BrandHomeNeed } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
@@ -14,6 +14,11 @@ const STAGE: Record<string, { label: string; tone: 'green' | 'amber' | 'blue' | 
   active: { label: 'Live', tone: 'green' },
   closing: { label: 'Wrapping up', tone: 'amber' },
 };
+
+/** How many of each list Home shows before "Show more" / "See all". */
+export const HOME_LIMIT = 3;
+/** Live campaigns first (they have numbers to watch), then those waiting on a step, newest first within each. */
+const ORDER: Record<string, number> = { active: 0, closing: 1, awaiting_payment: 2, draft: 3, under_review: 4, submitted: 5 };
 
 /**
  * A brand's Home. Not the creators' feed (other brands' campaigns and pay are not theirs to browse): the steps only
@@ -31,6 +36,13 @@ export class BrandHomePage implements OnInit {
   readonly home = signal<BrandHome | null>(null);
   readonly loading = signal(true);
   readonly failed = signal(false);
+  readonly showAllNeeds = signal(false);
+  readonly needs = computed(() => { const all = this.home()?.needsYou ?? []; return this.showAllNeeds() ? all : all.slice(0, HOME_LIMIT); });
+  readonly moreNeeds = computed(() => Math.max(0, (this.home()?.needsYou.length ?? 0) - HOME_LIMIT));
+  readonly campaigns = computed(() => [...(this.home()?.campaigns ?? [])]
+    .sort((a, b) => (ORDER[a.lifecycle] ?? 9) - (ORDER[b.lifecycle] ?? 9) || b.campaignId - a.campaignId)
+    .slice(0, HOME_LIMIT));
+  readonly totalCampaigns = computed(() => this.home()?.campaigns.length ?? 0);
   readonly compact = compact;
   readonly naira = naira;
 

@@ -16,7 +16,7 @@
       <div class="bh-card__head"><h2>Needs you</h2>@if (h.needsYou.length) { <span class="bh-count">{{ h.needsYou.length }}</span> }</div>
       @if (h.needsYou.length) {
         <ul class="bh-list">
-          @for (n of h.needsYou; track n.key) {
+          @for (n of needs(); track n.key) {
             <li>
               <a class="bh-row" [routerLink]="needLink(n)">
                 <span class="bh-row__main"><strong>{{ n.label }}</strong><span class="bh-row__sub">{{ n.campaign }}</span></span>
@@ -25,16 +25,21 @@
             </li>
           }
         </ul>
+        @if (moreNeeds() > 0) {
+          <button type="button" class="bh-more" (click)="showAllNeeds.set(!showAllNeeds())" [attr.aria-expanded]="showAllNeeds()">
+            {{ showAllNeeds() ? 'Show less' : 'Show ' + moreNeeds() + ' more' }} <i class="ti" [class.ti-chevron-down]="!showAllNeeds()" [class.ti-chevron-up]="showAllNeeds()" aria-hidden="true"></i>
+          </button>
+        }
       } @else {
         <p class="bh-empty">Nothing needs you right now. Drafts to review and payments to make will show up here.</p>
       }
     </section>
 
     <section class="bh-card">
-      <div class="bh-card__head"><h2>Your campaigns</h2><a class="bh-link" routerLink="/home/view-campaign">See all</a></div>
+      <div class="bh-card__head"><h2>Your campaigns</h2>@if (totalCampaigns()) { <span class="bh-total">{{ totalCampaigns() }} open</span> }</div>
       @if (h.campaigns.length) {
         <ul class="bh-list">
-          @for (c of h.campaigns; track c.campaignId) {
+          @for (c of campaigns(); track c.campaignId) {
             <li>
               <a class="bh-row bh-row--campaign" [routerLink]="['/home/plan', c.campaignId]">
                 <span class="bh-row__main">
@@ -54,6 +59,9 @@
             </li>
           }
         </ul>
+        <a class="bh-more" routerLink="/home/view-campaign">
+          {{ totalCampaigns() > campaigns().length ? 'See all ' + totalCampaigns() + ' campaigns' : 'See all campaigns' }} <i class="ti ti-chevron-right" aria-hidden="true"></i>
+        </a>
       } @else {
         <p class="bh-empty">No open campaigns. <a class="bh-link" routerLink="/home/create-campaign/package">Start one</a>: pick a package, describe the work, and Trendors finds the creators.</p>
       }
