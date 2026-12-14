@@ -338,6 +338,19 @@ describe('Opportunities: Find campaigns and My work', () => {
     expect(el.textContent).not.toContain('Open tasks & earnings');
   });
 
+  it('Done is flat too: finished work opens its tasks and earnings; other endings are plain rows', async () => {
+    const { f } = setup('done', { mine: [collab(4, 'completed'), collab(5, 'withdrawn')] });
+    await settle(); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const link = el.querySelector('a.tap-row') as HTMLAnchorElement;
+    expect(link.textContent).toContain('Campaign 4');
+    expect(link.getAttribute('href')).toContain('/home/collaboration/4');
+    const plain = el.querySelector('.tap-row--static')!;
+    expect(plain.textContent).toContain('Campaign 5');
+    expect(plain.querySelector('.ti-chevron-right')).toBeNull();
+    expect(el.querySelectorAll('.card .item').length).toBe(0);
+  });
+
   it('sends a waiting offer in Needs you to Requests', async () => {
       const { f, c } = setup('progress', { work: { needsYou: [{ key: 'o1', kind: 'offer', campaign: 'Campaign 1', label: 'Answer the offer', collaborationId: 1 }] } });
       await settle(); f.detectChanges();

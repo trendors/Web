@@ -101,7 +101,7 @@ textarea.tall { min-height: 140px; }
 }
 .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; > i { display: block; height: 100%; background: var(--accent); } }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 8px;
-  button { border: none; background: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: var(--fs-secondary); font-weight: 600; color: var(--muted);
+  button { display: inline-flex; align-items: center; gap: 8px; border: none; background: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: var(--fs-secondary); font-weight: 600; color: var(--muted);
     &.on { background: var(--accent-soft); color: var(--accent-dark); } }
 }
 .check { display: flex; gap: 8px; font-size: var(--fs-secondary); align-items: flex-start; &.ok { color: var(--success); } &.no { color: var(--danger); } &.pref { color: var(--muted); } }
@@ -131,14 +131,16 @@ textarea.tall { min-height: 140px; }
 .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent);
   font-size: var(--fs-caption); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .tap-list { list-style: none; margin: 0 -16px; padding: 0; }
-.tap-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border);
+.tap-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 14px 16px 14px 20px; border: 0; border-top: 1px solid var(--border);
   background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
   &:hover { background: var(--hover-tint); }
   &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
   > .ti-chevron-right { color: var(--muted); font-size: 1.1rem; flex: 0 0 auto; }
 }
-/* Overdue: a red edge on the row, so it stands out without another box. */
-.tap-row--late { box-shadow: inset 3px 0 0 var(--danger); }
+/* Overdue: a short red marker on the row's left, inset from top and bottom so stacked rows stay apart. */
+.tap-row--late::before { content: ''; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 4px; border-radius: 4px; background: var(--danger); }
+/* A row that is not a link (nothing to open): no hover, no pointer. */
+.tap-row--static { cursor: default; &:hover { background: none; } }
 .tap-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
   strong { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 }
@@ -241,3 +243,6 @@ textarea.tall { min-height: 140px; }
 /* A creator's name that opens their profile and record. */
 .name-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong, var(--border)); text-underline-offset: 3px;
   &:hover, &:focus-visible { color: var(--accent); text-decoration-color: currentColor; } }
+
+/* Done: finished work in green; anything that ended another way stays quiet grey (history, not an alarm). */
+.done-state--green { color: var(--success); font-weight: 600; }

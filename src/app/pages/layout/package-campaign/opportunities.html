@@ -241,16 +241,31 @@
     }
 
     @if (tab() === 'done') {
-      <section class="card">
+      <section class="card list-card">
         <h2>Done</h2>
-        @for (c of done(); track c.id) {
-          <div class="item"><div class="top"><span>{{ c.campaign }}</span><span class="pill" [ngClass]="'pill--' + tone(c.state)">{{ label(c.state) }}</span></div>
-            @if (c.state === 'completed') { <a class="btn btn--sm" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }">View tasks &amp; earnings</a> }
-          </div>
-        } @empty { <p class="empty">Finished and closed campaigns will show up here.</p> }
+        @if (done().length) {
+          <ul class="tap-list">
+            @for (c of done(); track c.id) {
+              <li>
+                @if (c.state === 'completed') {
+                  <a class="tap-row" [routerLink]="['/home/collaboration', c.id]" [queryParams]="{ as: 'creator' }" [attr.aria-label]="'Open ' + c.campaign + ': tasks and earnings'">
+                    <span class="tap-row__main"><strong>{{ c.campaign }}</strong><span class="tap-row__sub done-state" [ngClass]="'done-state--' + tone(c.state)">{{ label(c.state) }} · see tasks and earnings</span></span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <div class="tap-row tap-row--static">
+                    <span class="tap-row__main"><strong>{{ c.campaign }}</strong><span class="tap-row__sub done-state" [ngClass]="'done-state--' + tone(c.state)">{{ label(c.state) }}</span></span>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Finished and closed campaigns will show up here.</p>
+        }
       </section>
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Paid and declined campaigns outside packages.</p>
         <app-applications-invites [embedded]="true" stage="done" (loaded)="legacyItems.set($event)" />
