@@ -1,5 +1,5 @@
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
-import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { AsyncPipe, SlicePipe } from '@angular/common';
 import {
   FormBuilder,
@@ -32,7 +32,8 @@ import {
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { ShareSheet } from '../../../components/share-sheet/share-sheet';
 import { ShareCampaignSheet } from '../../../components/share-campaign-sheet/share-campaign-sheet';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BrandHomePage } from '../brand-home/brand-home';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { platformsText, requirementsOf, termsLine } from '../package-campaign/package-format';
 import type { DiscoverRow, MyCollab } from '../../../core/models/package/package.model';
@@ -48,7 +49,7 @@ import { ActiveProfileService } from '../../../core/services/activeprofile.servi
 
 @Component({
   selector: 'app-home',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, AsyncPipe, SlicePipe, NewPostsNotifier, Fab, TimeAgoPipe, GetStarted],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, AsyncPipe, SlicePipe, NewPostsNotifier, Fab, TimeAgoPipe, GetStarted, BrandHomePage],
   templateUrl: './posts.html',
   styleUrl: './posts.scss',
 })
@@ -64,6 +65,10 @@ export class Posts implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private packageApi = inject(PackageCampaignService);
   private activeProfile = inject(ActiveProfileService).activeProfile;
+  /** Brands browse the feed only from "See what's running" (/home/explore); Home is their own campaigns. */
+  private readonly explore = !!inject(ActivatedRoute).snapshot.data?.['explore'];
+  readonly isBrand = computed(() => this.activeProfile() === 'brand');
+  readonly showBrandHome = computed(() => this.isBrand() && !this.explore);
   private destroy$ = new Subject<void>();
 
   readonly PAGE_SIZE = 20;

@@ -43,7 +43,7 @@ describe('Posts', () => {
     campaignInfluencerControllerCreate: vi.fn(() => of({})),
   };
 
-  const packageApi = { mine: vi.fn(async (): Promise<unknown[]> => []), discover: vi.fn(async (): Promise<unknown> => ({ eligible: [], ineligible: [], ineligibleCount: 0 })) };
+  const packageApi = { mine: vi.fn(async (): Promise<unknown[]> => []), discover: vi.fn(async (): Promise<unknown> => ({ eligible: [], ineligible: [], ineligibleCount: 0 })), brandHome: vi.fn(async () => ({ needsYou: [], campaigns: [] })) };
 
   beforeEach(async () => {
     packageApi.mine.mockResolvedValue([]);
@@ -126,6 +126,14 @@ describe('Posts', () => {
     await (component as any).loadPackageStanding();
     expect(packageApi.discover).not.toHaveBeenCalled();
     expect((component as any).packageOffers().size).toBe(0);
+  });
+
+  it("a brand's Home is their own campaigns, not the feed", async () => {
+    TestBed.inject(ActiveProfileService).setActiveProfile('brand');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-brand-home')).not.toBeNull();
+    expect(el.querySelector('.post-card')).toBeNull();
   });
 
   describe('a package campaign the creator is already part of', () => {

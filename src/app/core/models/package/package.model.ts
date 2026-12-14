@@ -282,6 +282,16 @@ export interface MyWork {
   earnings: { basePaid: number; baseComing: number; bonusPaid: number; bonusWaiting: number; nextBonusCheck: string | null; keptBack?: number; reachLineMissed?: number };
 }
 
+/** A brand's Home: the steps only they can take, and each open package campaign at a glance. */
+export interface BrandHomeNeed { key: string; kind: 'finish' | 'pay' | 'drafts' | 'applicants'; campaignId: number; campaign: string; label: string; count: number }
+export interface BrandHomeCampaign {
+  campaignId: number; name: string; lifecycle: string; endDate: string | null;
+  places: number; filled: number;
+  /** Null until the campaign is live. */
+  views: number | null; postsLive: number | null; postsPromised: number | null; spent: number | null; funded: number | null;
+}
+export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCampaign[] }
+
 /** A package campaign at a glance, for its brand. Only verified readings count. */
 export interface CampaignPulse {
   reach: { views: number; engagements: number; likes?: number; comments?: number; shares?: number; engagementRate: number | null; viewsLast24h: number; automaticPosts: number; reportedPosts: number; updatedAt: string | null };
