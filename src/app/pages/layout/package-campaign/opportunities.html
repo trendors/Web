@@ -156,7 +156,7 @@
         </section>
       }
 
-      <section class="card legacy" [hidden]="!legacyItems()">
+      <section class="plain-section legacy" [hidden]="!legacyItems()">
         <h2>Other campaigns</h2>
         <p class="note">Invites and applications for campaigns outside packages.</p>
         <app-applications-invites [embedded]="true" stage="requests" (loaded)="legacyItems.set($event)" />

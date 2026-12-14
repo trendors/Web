@@ -7,6 +7,7 @@
     }
 
     @if (stage()) {
+      <div class="stage-lists">
         @if (stageInvites.length) {
         <app-invites-lists [invites]="stageInvites" [selectedId]="selectedInviteId()"
             (selectInvite)="selectInvite($event)"
@@ -16,6 +17,7 @@
         <app-applications-lists [applications]="stageApplications" [selectedId]="selectedApplicationId()"
             (selectApplication)="selectApplication($event)"></app-applications-lists>
         }
+      </div>
     } @else {
     <div class="tabs">
         <button class="tab" [class.active]="tab() === 'applications'" (click)="setTab('applications')">

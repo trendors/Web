@@ -10,3 +10,6 @@
 // .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
 // @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }.list-state { color: var(--ink-soft, #54615a); font-size: var(--fs-secondary); margin: 0 0 0.75rem; }
 .list-state--error { color: var(--danger); }
+
+/* Invites and applications are two lists: keep the same space between them as between their cards. */
+.stage-lists { display: flex; flex-direction: column; gap: 10px; }
