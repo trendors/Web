@@ -226,4 +226,9 @@ export class CollaborationDetail implements OnInit {
     return `${i.content_type} on ${where}${i.unit > 1 ? ' #' + i.unit : ''}`;
   }
   itemOf(id: number | null) { const i = this.items().find((x) => x.id === id); return i ? this.itemName(i) : 'a reward'; }
+
+  /** The site a pasted link points to ("drive.google.com", "instagram.com"), shown in place of the whole address. */
+  siteOf(url: string) {
+    try { return new URL(url).hostname.replace(/^(www|m|web|mobile)\./, ''); } catch { return 'the link'; }
+  }
 }

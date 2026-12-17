@@ -67,8 +67,8 @@
               Revisions {{ i.revision_count }}/{{ rounds() }}
               @if (i.window_ends_at) { · Results window {{ windowLeft(i) }} }
             </p>
-            @if (i.draft_url) { <p class="note">Draft: <a [href]="i.draft_url" target="_blank" rel="noopener">{{ i.draft_url }}</a>@if (i.draft_note) { <br />{{ i.draft_note }} }</p> }
-            @if (i.post_url) { <p class="note">Live post: <a [href]="i.post_url" target="_blank" rel="noopener">{{ i.post_url }}</a></p> }
+            @if (i.draft_url) { <p class="note">Draft: <a class="url-link" [href]="i.draft_url" target="_blank" rel="noopener" [title]="i.draft_url">Open draft on {{ siteOf(i.draft_url) }} <i class="ti ti-external-link" aria-hidden="true"></i></a>@if (i.draft_note) { <br />{{ i.draft_note }} }</p> }
+            @if (i.post_url) { <p class="note">Live post: <a class="url-link" [href]="i.post_url" target="_blank" rel="noopener" [title]="i.post_url">Open on {{ siteOf(i.post_url) }} <i class="ti ti-external-link" aria-hidden="true"></i></a></p> }
             @if (i.caption_missing?.length) {
               <div class="note note--warn caption-missing" role="status">
                 @if (viewer === 'creator') {
