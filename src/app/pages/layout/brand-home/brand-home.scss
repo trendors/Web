@@ -61,3 +61,14 @@
   &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
 }
 .bh-total { margin-left: auto; font-size: var(--fs-caption); color: var(--muted); }
+
+/* Results across campaigns: three figures, one line on a computer, still one row on a phone. */
+.bh-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--border); border-radius: 12px; background: var(--border); overflow: hidden;
+  > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--surface); min-width: 0; }
+  span { font-size: var(--fs-caption); color: var(--muted); }
+  strong { font-size: var(--fs-card-title); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+}
+.bh-results__foot { grid-column: 1 / -1; margin: 0; padding: 8px 14px; background: var(--surface); font-size: var(--fs-caption); color: var(--muted); }
+@media (max-width: 640px) {
+  .bh-results { > div { padding: 10px; } strong { font-size: var(--fs-body); } }
+}

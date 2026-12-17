@@ -1,0 +1,114 @@
+<div class="bh">
+  <div class="bh__head">
+    <div>
+      <h1>Home</h1>
+      <p>What needs you, your money, and your accounts.</p>
+    </div>
+    <a class="bh__new" routerLink="/home/opportunities"><i class="ti ti-search" aria-hidden="true"></i> Find campaigns</a>
+  </div>
+
+  @if (loading() && !home()) {
+    <section class="bh-card"><p class="bh-empty">Loading…</p></section>
+  } @else if (failed() && !home()) {
+    <section class="bh-card"><p class="bh-empty">Could not load your Home. <button type="button" class="bh-link" (click)="load()">Try again</button></p></section>
+  } @else if (home(); as h) {
+    <section class="bh-card">
+      <div class="bh-card__head"><h2>Needs you</h2>@if (h.needsYou.length) { <span class="bh-count">{{ h.needsYou.length }}</span> }</div>
+      @if (h.needsYou.length) {
+        <ul class="bh-list">
+          @for (n of needs(); track n.key) {
+            <li>
+              <a class="bh-row" [routerLink]="needLink(n).link" [queryParams]="needLink(n).query">
+                <span class="bh-row__main"><strong>{{ n.label }}</strong><span class="bh-row__sub">{{ n.campaign }}</span></span>
+                @if (n.dueAt) { <span class="ch-due" [class.ch-due--late]="n.overdue">{{ n.overdue ? 'Overdue' : 'Due ' + (n.dueAt | date: 'd MMM') }}</span> }
+                <i class="ti ti-chevron-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (moreNeeds() > 0) {
+          <a class="bh-more" routerLink="/home/opportunities" [queryParams]="{ tab: 'progress' }">See all {{ h.needsYou.length }} in My work <i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+        }
+      } @else {
+        <p class="bh-empty">You are all caught up. New offers and tasks will show up here.</p>
+      }
+    </section>
+
+    <section class="bh-card">
+      <div class="bh-card__head"><h2>Your money</h2><a class="bh-link" routerLink="/home/transactions">Transactions</a></div>
+      <div class="ch-money">
+        <div class="ch-tile ch-tile--main">
+          <span class="ch-tile__label">Ready to withdraw</span>
+          <strong class="ch-tile__value">{{ naira(h.money.withdrawable) }}</strong>
+          @if (h.money.withdrawable > 0) { <a class="ch-tile__action" routerLink="/home/profile" [queryParams]="{ tab: 'wallet' }">Withdraw <i class="ti ti-arrow-right" aria-hidden="true"></i></a> }
+        </div>
+        <div class="ch-tile">
+          <span class="ch-tile__label">Earned, waiting</span>
+          <strong class="ch-tile__value">{{ naira(h.money.waiting) }}</strong>
+          <span class="ch-tile__sub">@if (h.money.nextCheck) { Next payout check {{ h.money.nextCheck | date: 'd MMM, HH:mm' }} } @else { Paid once your post's results window ends }</span>
+        </div>
+        <div class="ch-tile">
+          <span class="ch-tile__label">Still to earn</span>
+          <strong class="ch-tile__value">{{ naira(h.money.toEarn) }}</strong>
+          <span class="ch-tile__sub">Earned when the brand approves your draft</span>
+        </div>
+        <div class="ch-tile">
+          <span class="ch-tile__label">Paid so far</span>
+          <strong class="ch-tile__value">{{ naira(h.money.paidSoFar) }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="bh-card">
+      <div class="bh-card__head"><h2>Your accounts</h2><a class="bh-link" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Manage</a></div>
+      <p class="bh-row__sub ch-intro">Brands are matched with you on these numbers.</p>
+      <ul class="bh-list">
+        @for (a of h.accounts; track a.platform + (a.handle ?? '')) {
+          <li>
+            <a class="bh-row" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">
+              <i class="ti ch-icon" [class]="'ti ch-icon ' + icon(a.platform)" aria-hidden="true"></i>
+              <span class="bh-row__main">
+                <strong>{{ platformName(a.platform) }}@if (a.handle) { <span class="ch-handle"> · &#64;{{ a.handle }}</span> }</strong>
+                <span class="bh-row__sub">{{ accountLine(a) }}</span>
+              </span>
+              @if (a.reconnect) { <span class="ch-badge ch-badge--warn">Reconnect</span> }
+              @else if (!a.signedIn) { <span class="ch-badge">Added with a code</span> }
+              <i class="ti ti-chevron-right" aria-hidden="true"></i>
+            </a>
+          </li>
+        }
+        @for (p of h.notConnected; track p.platform) {
+          <li>
+            <a class="bh-row ch-row--add" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">
+              <i class="ti ch-icon" [class]="'ti ch-icon ' + icon(p.platform)" aria-hidden="true"></i>
+              <span class="bh-row__main"><strong>Connect {{ p.name }}</strong><span class="bh-row__sub">to get {{ p.name }} campaigns</span></span>
+              <i class="ti ti-plus" aria-hidden="true"></i>
+            </a>
+          </li>
+        }
+      </ul>
+      @if (!h.accounts.length && !h.notConnected.length) { <p class="bh-empty">No accounts connected yet.</p> }
+    </section>
+
+    <section class="bh-card">
+      <div class="bh-card__head"><h2>Your record</h2></div>
+      @if (h.record.finished || h.record.postsDelivered || h.record.submitted) {
+        <div class="ch-record">
+          <div><strong>{{ h.record.finished }}</strong><span>{{ h.record.finished === 1 ? 'campaign' : 'campaigns' }} finished</span></div>
+          <div><strong>{{ h.record.postsDelivered }}</strong><span>{{ h.record.postsDelivered === 1 ? 'post' : 'posts' }} delivered</span></div>
+          <div><strong>{{ compact(h.record.viewsDelivered) }}</strong><span>views delivered</span></div>
+          @if (h.record.onTime !== null) { <div><strong>{{ h.record.onTime }}%</strong><span>drafts on time</span></div> }
+        </div>
+        <p class="bh-row__sub ch-foot">Creators who deliver on time get more offers.</p>
+      } @else {
+        <p class="bh-empty">Finish your first campaign to start your record. Sending drafts on time gets you more offers.</p>
+      }
+    </section>
+
+    <a class="bh-explore" routerLink="/home/explore">
+      <i class="ti ti-sparkles" aria-hidden="true"></i>
+      <span><strong>See what's running on Trendors</strong><span class="bh-row__sub">Campaigns and posts from across Trendors.</span></span>
+      <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    </a>
+  }
+</div>

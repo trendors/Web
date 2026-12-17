@@ -12,6 +12,15 @@
   } @else if (failed() && !home()) {
     <section class="bh-card"><p class="bh-empty">Could not load your campaigns. <button type="button" class="bh-link" (click)="load()">Try again</button></p></section>
   } @else if (home(); as h) {
+    @if (h.results?.campaigns; as n) {
+      <!-- Across live and finished campaigns: what was spent, what it reached, and so the price of 1,000 views. -->
+      <section class="bh-results" aria-label="Your results so far">
+        <div><span>Spent</span><strong>{{ naira(h.results!.spent) }}</strong></div>
+        <div><span>Views</span><strong>{{ compact(h.results!.views) }}</strong></div>
+        <div><span>Per 1,000 views</span><strong>{{ h.results!.costPer1000Views !== null ? naira(h.results!.costPer1000Views) : '—' }}</strong></div>
+        <p class="bh-results__foot">Across {{ n }} {{ n === 1 ? 'campaign' : 'campaigns' }}, live and finished. Spent is creator pay plus the service fee.@if (h.results!.costPer1000Views === null) { The price per 1,000 views shows once creators have been paid. }</p>
+      </section>
+    }
     <section class="bh-card">
       <div class="bh-card__head"><h2>Needs you</h2>@if (h.needsYou.length) { <span class="bh-count">{{ h.needsYou.length }}</span> }</div>
       @if (h.needsYou.length) {

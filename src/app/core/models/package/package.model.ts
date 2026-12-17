@@ -295,7 +295,19 @@ export interface BrandHomeCampaign {
   /** Null until the campaign is live. */
   views: number | null; postsLive: number | null; postsPromised: number | null; spent: number | null; funded: number | null;
 }
-export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCampaign[] }
+/** Across live and finished campaigns: spent (creator pay plus the fee), views, and so the price of 1,000 views. */
+export interface BrandResults { campaigns: number; views: number; spent: number; costPer1000Views: number | null }
+export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCampaign[]; results?: BrandResults }
+
+/** A creator's Home: what needs them, money by stage, connected accounts and track record. */
+export interface CreatorHomeAccount { platform: string; handle: string | null; followers: number | null; usualViews: number | null; recentVideos: number | null; signedIn: boolean; reconnect: boolean }
+export interface CreatorHome {
+  needsYou: Need[];
+  money: { waiting: number; toEarn: number; withdrawable: number; paidSoFar: number; nextCheck: string | null };
+  accounts: CreatorHomeAccount[];
+  notConnected: { platform: string; name: string }[];
+  record: { finished: number; postsDelivered: number; viewsDelivered: number; onTime: number | null; submitted: number };
+}
 
 /** A package campaign at a glance, for its brand. Only verified readings count. */
 export interface CampaignPulse {
