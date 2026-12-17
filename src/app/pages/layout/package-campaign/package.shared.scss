@@ -269,3 +269,31 @@ textarea.tall { min-height: 140px; }
 .step--ok { color: var(--success); }
 .step--wait { color: var(--muted); }
 .list-card__end { margin-bottom: 14px; }
+
+/* Drafts: upload (private, watermarked) with a private-link fallback, and the watermarked player. */
+.draft-form { display: flex; flex-direction: column; gap: 10px; }
+.protect { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--success-soft); color: var(--text);
+  > .ti { color: var(--success); font-size: 1.25rem; flex: none; margin-top: 1px; }
+  strong { font-size: var(--fs-secondary); }
+  p { margin: 2px 0 0; font-size: var(--fs-caption); color: var(--text2); line-height: 1.45; }
+}
+.upload-pick { position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  &:focus-within { box-shadow: var(--focus-ring); }
+}
+.upload-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-secondary); color: var(--text2);
+  progress { flex: 1; min-width: 120px; height: 8px; accent-color: var(--accent); }
+  &--done > .ti { color: var(--success); font-size: 1.1rem; }
+}
+.upload-name { min-width: 0; overflow-wrap: anywhere; }
+.private-link { border-top: 1px solid var(--border); padding-top: 8px;
+  > summary { cursor: pointer; width: fit-content; }
+  .hint { margin: 6px 0; }
+  .f { margin-top: 4px; }
+}
+.draft-view { display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  .btn { display: inline-flex; align-items: center; gap: 6px; }
+  .hint { margin: 0; display: inline-flex; gap: 4px; align-items: center; }
+}
+.draft-note { color: var(--text2); overflow-wrap: anywhere; }
+.draft-media { display: block; width: 100%; max-width: 420px; max-height: 70vh; border-radius: 10px; background: #000; object-fit: contain; user-select: none; -webkit-user-drag: none; }

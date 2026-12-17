@@ -247,6 +247,8 @@ export interface ContentItem {
   id: number; content_type: string; platform: string; unit: number; base_fee: number | string;
   state: ContentState; fee_state: string; revision_count: number; due_at: string | null;
   draft_url: string | null; draft_note: string | null; post_url: string | null;
+  /** An uploaded draft (private, watermarked with the brand name). Watched through a signed link from draftFile(). */
+  draft_file_id?: string | null; draft_file_kind?: 'image' | 'video' | null; draft_file_removed_at?: string | null;
   approved_at: string | null; verified_at: string | null; window_ends_at: string | null; paid_at: string | null;
   /** What the post's caption is missing from the brief (brand handle, hashtags), from the last check. */
   caption_missing?: string[] | null;
@@ -304,3 +306,8 @@ export interface CampaignPulse {
   milestones: { reached: number; total: number; next: { creator: string; metric: string; threshold: number; current: number; progress: number; amount: number } | null };
   needsYou: { draftsToReview: number; applicants: number; offersWaiting: number };
 }
+
+/** The server's answer to "may I upload a draft": a signed permission per file type, or why not (use a private link). */
+export type DraftUploadTicket =
+  | { available: true; uploadUrl: string; params: Record<'image' | 'video', Record<string, string | number>>; maxMb: number; maxSeconds: number; brand: string }
+  | { available: false; reason: 'off' | 'not_set_up' | 'budget' };

@@ -4,7 +4,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CampaignCheckoutService } from '../payment/campaign-checkout.service';
 import {
-  BrandHome, CampaignPulse, CheckoutResult, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
+  BrandHome, CampaignPulse, CheckoutResult, DraftUploadTicket, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
   MyCollab, MyWork, OfferTerms, PackageInfo, PlanForm, PlanSummary, RewardsView, RosterRow, Transition, WorkflowEvent,
 } from '../../models/package/package.model';
 
@@ -126,7 +126,12 @@ export class PackageCampaignService {
   disputes(id: number) { return this.get<Dispute[]>(`/collaboration/${id}/disputes`); }
   stop(id: number, reason?: string) { return this.post<{ stage: string; paidToCreator: number; returnedToBrand: number }>(`/collaboration/${id}/stop`, { reason }); }
 
-  submitDraft(itemId: number, url: string, note?: string) { return this.post<unknown>(`/content/${itemId}/draft`, { url, note }); }
+  /** Hand in a draft: an uploaded file, a private link, or a note (at least one). */
+  submitDraft(itemId: number, d: { url?: string; note?: string; fileId?: string }) { return this.post<unknown>(`/content/${itemId}/draft`, d); }
+  /** A one-time signed permission to upload a draft straight to storage, or why uploads are not available. */
+  draftUploadTicket(itemId: number) { return this.post<DraftUploadTicket>(`/content/${itemId}/draft-upload`); }
+  /** A signed link to watch an uploaded draft (watermarked). */
+  draftFile(itemId: number) { return this.get<{ url: string; kind: 'image' | 'video' }>(`/content/${itemId}/draft-file`); }
   publish(itemId: number, url: string, screenshot_url?: string, note?: string) { return this.post<unknown>(`/content/${itemId}/publish`, { url, screenshot_url, note }); }
   approve(itemId: number) { return this.post<unknown>(`/content/${itemId}/approve`); }
   requestRevision(itemId: number, note: string) { return this.post<unknown>(`/content/${itemId}/request-revision`, { note }); }
