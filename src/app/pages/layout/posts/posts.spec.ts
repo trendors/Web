@@ -43,7 +43,7 @@ describe('Posts', () => {
     campaignInfluencerControllerCreate: vi.fn(() => of({})),
   };
 
-  const packageApi = { mine: vi.fn(async (): Promise<unknown[]> => []), discover: vi.fn(async (): Promise<unknown> => ({ eligible: [], ineligible: [], ineligibleCount: 0 })), brandHome: vi.fn(async () => ({ needsYou: [], campaigns: [] })) };
+  const packageApi = { mine: vi.fn(async (): Promise<unknown[]> => []), discover: vi.fn(async (): Promise<unknown> => ({ eligible: [], ineligible: [], ineligibleCount: 0 })), brandHome: vi.fn(async () => ({ needsYou: [], campaigns: [] })), creatorHome: vi.fn(async () => ({ needsYou: [], money: { waiting: 0, toEarn: 0, withdrawable: 0, paidSoFar: 0, nextCheck: null }, accounts: [], notConnected: [], record: { finished: 0, postsDelivered: 0, viewsDelivered: 0, onTime: null, submitted: 0 } })) };
 
   beforeEach(async () => {
     packageApi.mine.mockResolvedValue([]);
@@ -75,6 +75,8 @@ describe('Posts', () => {
     store.scannedActions$.subscribe((a) => dispatched.push(a));
     fixture = TestBed.createComponent(Posts);
     component = fixture.componentInstance;
+    // The feed itself is on Explore: Home shows the brand's or the creator's own page (tested below).
+    component.explore.set(true);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -128,7 +130,16 @@ describe('Posts', () => {
     expect((component as any).packageOffers().size).toBe(0);
   });
 
+  it("a creator's Home is their own page (to-dos, money, accounts), not the feed", async () => {
+    component.explore.set(false);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-creator-home')).not.toBeNull();
+    expect(el.querySelector('.post-card')).toBeNull();
+  });
+
   it("a brand's Home is their own campaigns, not the feed", async () => {
+    component.explore.set(false);
     TestBed.inject(ActiveProfileService).setActiveProfile('brand');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

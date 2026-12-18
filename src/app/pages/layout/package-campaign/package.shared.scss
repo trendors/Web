@@ -23,9 +23,16 @@
 .btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-label.f { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-secondary); font-weight: 600; color: var(--text);
-  small { font-weight: 400; color: var(--muted); }
+/* A field: its title, an optional hint under it, then the input. The same for <label class="f"> and <div class="f">
+   (a group such as the goal chips), so a title never runs into its hint. */
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-secondary); font-weight: 600; color: var(--text);
+  > span:first-child, > .f__title { font-weight: 600; color: var(--text); }
+  small { font-weight: 400; color: var(--muted); font-size: var(--fs-caption); line-height: 1.45; }
+  > small { display: block; margin-top: -2px; }
+  > .chips, > .chips--field { margin-top: 4px; }
+  > input, > textarea, > select { margin-top: 2px; font-weight: 400; }
 }
+.f__title small { margin-left: 2px; }
 input, select, textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
   color: var(--text); padding: 10px 12px; font: inherit; font-size: var(--fs-input); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
@@ -81,6 +88,8 @@ textarea.tall { min-height: 140px; }
 }
 
 .note { margin: 0; font-size: var(--fs-secondary); color: var(--text2); line-height: 1.45; }
+/* A pasted link: the site name, not the whole address, so it never stretches the page on a phone. */
+.url-link { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow-wrap: anywhere; font-weight: 600; }
 .note--warn { color: var(--warning); }
 /* A message the reader must act on or not miss. */
 .callout { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--info); border-left-width: 4px; background: var(--info-soft); color: var(--text);
@@ -112,6 +121,11 @@ textarea.tall { min-height: 140px; }
 .prio .link:disabled { opacity: .4; cursor: default; }
 
 .price-strip { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: var(--fs-secondary); }
+/* Hashtags typed into the box: small tags, not big pills. */
+.chips--field .chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 6px; font-size: var(--fs-caption); line-height: 1.6;
+  .x { font-size: 14px; margin-left: 2px; padding: 0 3px; border-radius: 4px; &:hover { background: var(--hover-tint); } }
+}
+.chip--more { border-style: dashed; color: var(--accent); background: none; }
 .chips--field { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); align-items: center; }
 .chips--field .chip-input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 160px; padding: 6px 4px; font: inherit; color: inherit; }
 .chip .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; margin-left: 4px; color: inherit; }
@@ -267,3 +281,49 @@ textarea.tall { min-height: 140px; }
 .step--ok { color: var(--success); }
 .step--wait { color: var(--muted); }
 .list-card__end { margin-bottom: 14px; }
+
+/* Drafts: upload (private, watermarked) with a private-link fallback, and the watermarked player. */
+.draft-form { display: flex; flex-direction: column; gap: 10px; }
+.protect { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--success-soft); color: var(--text);
+  > .ti { color: var(--success); font-size: 1.25rem; flex: none; margin-top: 1px; }
+  strong { font-size: var(--fs-secondary); }
+  p { margin: 2px 0 0; font-size: var(--fs-caption); color: var(--text2); line-height: 1.45; }
+}
+.upload-pick { position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  &:focus-within { box-shadow: var(--focus-ring); }
+}
+.upload-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-secondary); color: var(--text2);
+  progress { flex: 1; min-width: 120px; height: 8px; accent-color: var(--accent); }
+  &--done > .ti { color: var(--success); font-size: 1.1rem; }
+}
+.upload-name { min-width: 0; overflow-wrap: anywhere; }
+.private-link { border-top: 1px solid var(--border); padding-top: 8px;
+  > summary { cursor: pointer; width: fit-content; }
+  .hint { margin: 6px 0; }
+  .f { margin-top: 4px; }
+}
+.draft-view { display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  .btn { display: inline-flex; align-items: center; gap: 6px; }
+  .hint { margin: 0; display: inline-flex; gap: 4px; align-items: center; }
+}
+.draft-note { color: var(--text2); overflow-wrap: anywhere; }
+.draft-media { display: block; width: 100%; max-width: 420px; max-height: 70vh; border-radius: 10px; background: #000; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+
+/* Create form: optional parts of the brief, folded into one line until the brand opens them. */
+.extra { display: grid; gap: 10px; margin: 4px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+  legend { padding: 0 6px; font-weight: 600; font-size: var(--fs-secondary); color: var(--text); small { font-weight: 400; color: var(--muted); } }
+  > .link { justify-self: start; }
+}
+.extra-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted);
+  .link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; font-weight: 600; &:hover { text-decoration: underline; } }
+}
+
+/* The brief opens with what the campaign is for: set apart from the questions it shapes. */
+.goals { padding: 12px 14px 14px; border-radius: 10px; background: var(--surface-2); gap: 6px;
+  > span:first-child { font-size: var(--fs-body); }
+  .chip.on::before { content: '✓'; margin-right: 6px; font-weight: 700; }
+}
+.goal-tip { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; font-size: var(--fs-caption); line-height: 1.45;
+  > .ti { flex: none; margin-top: 1px; }
+}

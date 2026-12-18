@@ -1,0 +1,38 @@
+/* Creator Home: shares Brand Home's cards and rows (brand-home.scss); these are the extra pieces. */
+.ch-due { flex: none; font-size: var(--fs-caption); color: var(--muted); white-space: nowrap; }
+.ch-due--late { color: var(--danger); font-weight: 600; }
+
+/* Money: four plain figures, the one you can act on first. */
+.ch-money { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0 -16px; background: var(--border); border-top: 1px solid var(--border); }
+.ch-tile { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; background: var(--surface); min-width: 0; }
+.ch-tile__label { font-size: var(--fs-caption); color: var(--muted); }
+.ch-tile__value { font-size: var(--fs-card-title); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.ch-tile--main .ch-tile__value { color: var(--success); }
+.ch-tile__sub { font-size: var(--fs-caption); color: var(--muted); line-height: 1.35; }
+.ch-tile__action { margin-top: 2px; font-size: var(--fs-secondary); font-weight: 600; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  &:hover { text-decoration: underline; }
+}
+
+.ch-intro { margin: -6px 0 0; }
+.ch-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 1.15rem; }
+.ch-handle { font-weight: 400; color: var(--muted); }
+.ch-badge { flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; }
+.ch-badge--warn { background: var(--warning-soft); color: var(--warning); }
+.ch-row--add { color: var(--muted);
+  .ch-icon { background: none; border: 1px dashed var(--border); color: var(--muted); }
+  strong { color: var(--accent); }
+  > .ti-plus { color: var(--accent); }
+}
+
+/* Record: small numbers in a row, wrapping on a phone. */
+.ch-record { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px;
+  > div { display: flex; flex-direction: column; gap: 2px; }
+  strong { font-size: var(--fs-card-title); color: var(--text); }
+  span { font-size: var(--fs-caption); color: var(--muted); }
+}
+.ch-foot { margin: 0 0 14px; }
+
+@media (max-width: 640px) {
+  .ch-badge:not(.ch-badge--warn) { display: none; }
+  .ch-tile__value { font-size: var(--fs-body); }
+}

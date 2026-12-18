@@ -84,4 +84,22 @@ describe('BrandHomePage', () => {
     const { text } = await setup(new Error('down'));
     expect(text()).toContain('Could not load your campaigns.');
   });
+
+  it('shows results across campaigns, and no price per 1,000 views before anyone is paid', async () => {
+    const { text } = await setup({ ...home, results: { campaigns: 2, videos: 6, views: 25_000, spent: 16_860, costPer1000Views: 674.4 } });
+    expect(text()).toContain('Videos6');
+    expect(text()).toContain('Spent₦16,860');
+    expect(text()).toContain('Views25k');
+    expect(text()).toContain('Per 1,000 views₦674.4');
+    expect(text()).toContain('Across 2 campaigns, live and finished.');
+    TestBed.resetTestingModule();
+    const early = await setup({ ...home, results: { campaigns: 1, views: 3000, spent: 0, costPer1000Views: null } });
+    expect(early.text()).toContain('Per 1,000 views—');
+    expect(early.text()).toContain('shows once creators have been paid');
+  });
+
+  it('hides results when there is nothing live or finished yet', async () => {
+    const { el } = await setup({ ...home, results: { campaigns: 0, views: 0, spent: 0, costPer1000Views: null } });
+    expect(el.querySelector('.bh-results')).toBeNull();
+  });
 });

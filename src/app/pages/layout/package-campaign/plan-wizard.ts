@@ -19,7 +19,56 @@ const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review 
 export { NICHE_SUGGESTIONS };
 import { COUNTRY_SUGGESTIONS } from '../../../core/utils/countries';
 export { COUNTRY_SUGGESTIONS };
-export const OBJECTIVE_CHOICES = ['Build brand awareness', 'Drive sales', 'Get app installs', 'Grow followers', 'Launch a product'];
+/** The questions at the top of the brief, worded for what the campaign is for: a song is not a "product". */
+export interface BriefCopy {
+  namePlaceholder: string; productLabel: string; productPlaceholder: string;
+  aboutLabel: string; aboutHint: string; aboutPlaceholder: string; linkLabel: string; linkPlaceholder: string;
+}
+const COPY: Record<'song' | 'launch' | 'sales' | 'seen', BriefCopy> = {
+  song: {
+    namePlaceholder: "e.g. 'Sunday Love' TikTok push",
+    productLabel: 'Song and artist', productPlaceholder: "e.g. 'Sunday Love' by Tobi Ade",
+    aboutLabel: 'About the song',
+    aboutHint: 'What the song is about, its vibe, and what creators should make with it: a dance, a lip-sync, a skit or a story. Creators read this first.',
+    aboutPlaceholder: "e.g. 'Sunday Love' is a mid-tempo Afrobeats love song. Use the hook in a video about your Sunday plans with someone special, a couple's dance, or a funny skit about being stood up. Keep it fun and natural.",
+    linkLabel: 'Where to listen', linkPlaceholder: 'e.g. audiomack.com/tobiade/song/sunday-love',
+  },
+  launch: {
+    namePlaceholder: 'e.g. Kicks Runner 2 launch',
+    productLabel: "What you're launching", productPlaceholder: 'e.g. Kicks Runner 2 sneakers',
+    aboutLabel: 'About the launch',
+    aboutHint: "What's new, who it's for, when it's out, and how the post should feel. Creators read this first.",
+    aboutPlaceholder: "e.g. We're launching the Kicks Runner 2, a light everyday sneaker for young professionals in Lagos, out on 10 January. Show it in real life: on the way to work, out with friends. Keep it natural, not an advert.",
+    linkLabel: 'Link', linkPlaceholder: 'yourbrand.com/new',
+  },
+  sales: {
+    namePlaceholder: 'e.g. Glow Body Butter December sale',
+    productLabel: 'What you sell', productPlaceholder: 'e.g. Glow Body Butter, ₦6,500',
+    aboutLabel: 'About the offer',
+    aboutHint: "What you sell, who it's for, why buy now (a discount, a limited run), and how the post should feel. Creators read this first.",
+    aboutPlaceholder: 'e.g. Our shea body butter keeps skin soft all day. 15% off this month with code GLOW15. Show it in your routine and say how it feels.',
+    linkLabel: 'Where to buy or sign up', linkPlaceholder: 'yourbrand.com/shop',
+  },
+  seen: {
+    namePlaceholder: 'e.g. Kicks Co December push',
+    productLabel: 'Brand, product or service', productPlaceholder: 'e.g. Kicks Co sneakers',
+    aboutLabel: 'About the campaign',
+    aboutHint: "What you're promoting, who it's for, and how the post should feel. Creators read this first.",
+    aboutPlaceholder: "e.g. Kicks Co makes light everyday sneakers for young professionals in Lagos. Show them in real life: on the way to work, out with friends. Keep it natural, not an advert.",
+    linkLabel: 'Link', linkPlaceholder: 'yourbrand.com/product',
+  },
+};
+
+/** The niches shown first for each goal (all of them are one tap away). */
+const NICHES_FOR: Record<'song' | 'launch' | 'sales' | 'seen', string[]> = {
+  song: ['Music', 'Comedy & skits', 'Entertainment & Nollywood', 'Lifestyle', 'Relationships', 'Fashion', 'Sports & football', 'Faith'],
+  launch: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Tech & gadgets', 'Food', 'Comedy & skits', 'Business', 'Fitness'],
+  sales: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Food', 'Tech & gadgets', 'Health', 'Parenting & family', 'Finance & money'],
+  seen: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Food', 'Comedy & skits', 'Tech & gadgets', 'Music', 'Entertainment & Nollywood'],
+};
+
+/** Why brands come to Trendors, in their words. Some also set up the form (see addObjective). */
+export const OBJECTIVE_CHOICES = ['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups'];
 const DEFAULT_USAGE_RIGHTS = 'The brand may repost the content on its own channels for 90 days.';
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -28,7 +77,7 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '' },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_rights: false },
   platforms: [], niches: [], audience_countries: [],
   follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
@@ -91,6 +140,17 @@ export class PlanWizard implements OnInit {
 
   form: PlanForm = blank();
   readonly nicheSuggestions = NICHE_SUGGESTIONS;
+  showAllNiches = false;
+  /**
+   * A short list first: the niches that suit the campaign's goal, plus any already picked, in the list's order.
+   * "Show all" opens the rest. Twenty chips at once was a wall to read through.
+   */
+  shownNiches(): readonly string[] {
+    if (this.showAllNiches) return NICHE_SUGGESTIONS;
+    const suits = new Set(NICHES_FOR[this.briefKind()]);
+    return NICHE_SUGGESTIONS.filter((n) => suits.has(n) || this.form.niches.includes(n));
+  }
+  hiddenNiches() { return NICHE_SUGGESTIONS.length - this.shownNiches().length; }
   readonly maxCampaignNiches = MAX_CAMPAIGN_NICHES;
   /** Niches come from the fixed list only: pick or unpick, up to MAX_CAMPAIGN_NICHES. */
   toggleNiche(n: string) {
@@ -102,9 +162,16 @@ export class PlanWizard implements OnInit {
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
   draft = { niches: '', audience_countries: '', hash_tags: '' };
   showUsage = false;
+  /** Folded-away parts of the brief: opened by the brand, or already when they hold something. */
+  showSound = false;
+  showMore = false;
   bonusOn = false;
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
+  removeSound() {
+    Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_rights: false });
+    this.showSound = false;
+  }
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
   /** The package sets creator fees and the milestone, so the brand only picks platforms and a creator count. */
   priced() { return Number(this.chosenPackage()?.base_fee) > 0; }
@@ -136,6 +203,7 @@ export class PlanWizard implements OnInit {
       brief_details: {
         handles: { ...(s.briefDetails?.handles ?? {}) }, dos: s.briefDetails?.dos ?? '', donts: s.briefDetails?.donts ?? '',
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
+        sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '', sound_rights: !!s.soundRights,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
@@ -146,6 +214,9 @@ export class PlanWizard implements OnInit {
       reward_milestones: s.rewards.milestones.map((m) => ({ ...m })), bonus_rule: s.rewards.campaignBonusRule ? { ...s.rewards.campaignBonusRule } : null,
     };
     this.showUsage = !!this.form.usage_rights && this.form.usage_rights !== DEFAULT_USAGE_RIGHTS;
+    const bd = this.form.brief_details;
+    this.showSound = !!bd.sound_url;
+    this.showMore = !!(bd.dos || bd.donts || bd.notes);
     this.bonusOn = !!this.form.bonus_rule;
   }
 
@@ -261,10 +332,54 @@ export class PlanWizard implements OnInit {
     else if (e.key === 'Backspace' && !this.draft[list] && this.form[list].length) this.form[list].pop();
   }
   private flushDrafts() { (['niches', 'audience_countries', 'hash_tags'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
+  /** The most specific goal picked decides how the questions are worded: a song, then a launch, then sales. */
+  briefKind(): keyof typeof COPY {
+    if (this.hasObjective('Push a song')) return 'song';
+    if (this.hasObjective('Launch something new')) return 'launch';
+    if (this.hasObjective('Get sales or sign-ups')) return 'sales';
+    return 'seen';
+  }
+  copy(): BriefCopy { return COPY[this.briefKind()]; }
+
+  /**
+   * The goal is stored as one line of text: the chips picked first, then anything else (older campaigns typed it).
+   */
+  private goalParts(): { chips: string[]; rest: string } {
+    let rest = this.form.objectives;
+    const chips: string[] = [];
+    for (;;) {
+      const hit = OBJECTIVE_CHOICES.find((o) => rest.toLowerCase().startsWith(o.toLowerCase()) && /^(\.|$)/.test(rest.slice(o.length)));
+      if (!hit) break;
+      chips.push(hit);
+      rest = rest.slice(hit.length).replace(/^\. ?/, '');
+    }
+    return { chips, rest };
+  }
+  private setGoals(chips: string[], rest: string) { this.form.objectives = [...chips, rest].filter((x) => x !== '').join('. '); }
+
+  hasObjective(text: string) { return this.form.objectives.toLowerCase().includes(text.toLowerCase()); }
+
+  /** A chip turns its goal on, or off again. Whatever else the brand typed stays. */
+  toggleObjective(text: string) {
+    if (!this.hasObjective(text)) return this.addObjective(text);
+    const { chips, rest } = this.goalParts();
+    if (chips.includes(text)) this.setGoals(chips.filter((c) => c !== text), rest);
+    // Typed inside a sentence rather than picked: take the words out of what was typed.
+    else this.setGoals(chips, rest.replace(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s{2,}/g, ' ').trim());
+    // The sections it opened stay open with whatever was typed.
+  }
+
   addObjective(text: string) {
-    const cur = this.form.objectives.trim();
-    if (cur.toLowerCase().includes(text.toLowerCase())) return;
-    this.form.objectives = cur ? `${cur}. ${text}` : text;
+    if (this.hasObjective(text)) return;
+    const { chips, rest } = this.goalParts();
+    this.setGoals([...chips, text], rest);
+    // Some goals need a part of the brief: open it.
+    if (text === 'Push a song') this.showSound = true;
+    else if (text === 'Launch something new') {
+      // Launches work as a short burst. Only change dates the brand has not set themselves.
+      const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
+      if (untouched) this.setDuration(2);
+    }
   }
   setDuration(weeks: number) {
     const start = this.form.start_date ? new Date(this.form.start_date) : new Date();

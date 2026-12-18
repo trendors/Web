@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { provideTestSettings } from '../../../core/testing/settings';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { TestBed } from '@angular/core/testing';
@@ -115,11 +116,151 @@ describe('PlanWizard', () => {
     expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
     wizard.form.platforms = ['instagram'];
     wizard.form.link = 'kicksco.ng';
-    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' };
+    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false };
     wizard.addChip('hash_tags', 'Sneaker Drop');
     const body: any = (wizard as any).payload();
     expect(body.hash_tags).toEqual(['#ad', '#SneakerDrop']);
     expect(body.link).toBe('kicksco.ng');
-    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' });
+    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false });
+  });
+
+  it('sends a sound with its part and the rights confirmation, and removing it clears all three', () => {
+    const wizard = setup();
+    Object.assign(wizard.form.brief_details, { sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    wizard.showSound = true;
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    wizard.removeSound();
+    expect(wizard.showSound).toBe(false);
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: '', sound_part: '', sound_rights: false });
+  });
+
+  it('offers the four goals brands come for, and each sets up what it needs', () => {
+    const w = setup();
+    expect(w.objectiveChoices).toEqual(['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups']);
+    w.addObjective('Push a song');
+    expect(w.showSound).toBe(true);
+    w.addObjective('Get sales or sign-ups');
+    expect(w.showMore).toBe(false); // the promo code shows beside the link instead
+    expect(w.form.objectives).toBe('Push a song. Get sales or sign-ups');
+  });
+
+  it('turns a goal off again when its chip is tapped twice, keeping the rest of what was typed', () => {
+    const w = setup();
+    w.toggleObjective('Push a song');
+    w.toggleObjective('Get sales or sign-ups');
+    w.form.objectives += '. Mostly Lagos students';
+    expect(w.hasObjective('Push a song')).toBe(true);
+    w.toggleObjective('Get sales or sign-ups');
+    expect(w.form.objectives).toBe('Push a song. Mostly Lagos students');
+    w.toggleObjective('Push a song');
+    expect(w.form.objectives).toBe('Mostly Lagos students');
+    w.form.objectives = 'We want to push a song fast';
+    w.toggleObjective('Push a song');
+    expect(w.hasObjective('Push a song')).toBe(false);
+  });
+
+  it('words the questions for the goal: a song asks for the song and artist, not a product', () => {
+    const w = setup();
+    expect(w.copy().productLabel).toBe('Brand, product or service');
+    w.toggleObjective('Get sales or sign-ups');
+    expect(w.copy().productLabel).toBe('What you sell');
+    w.toggleObjective('Launch something new');
+    expect(w.copy().productLabel).toBe("What you're launching");
+    w.toggleObjective('Push a song');
+    expect(w.briefKind()).toBe('song');
+    expect(w.copy()).toMatchObject({ productLabel: 'Song and artist', aboutLabel: 'About the song', linkLabel: 'Where to listen' });
+  });
+
+  it('shows a short list of niches that suit the goal, keeps picked ones, and opens the rest on request', () => {
+    const w = setup();
+    expect(w.shownNiches()).toHaveLength(8);
+    expect(w.hiddenNiches()).toBe(12);
+    w.toggleObjective('Push a song');
+    expect(w.shownNiches()).toContain('Music');
+    expect(w.shownNiches()).not.toContain('Cars');
+    w.form.niches = ['Cars'];
+    expect(w.shownNiches()).toContain('Cars'); // a niche already picked never disappears
+    w.showAllNiches = true;
+    expect(w.shownNiches()).toHaveLength(20);
+    expect(w.hiddenNiches()).toBe(0);
+  });
+
+  it('asks for a promo code only for sales, or when one is already set', async () => {
+    const fx = TestBed.configureTestingModule({
+      imports: [PlanWizard],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: { packages: async () => [], connectablePlatforms: async () => ['twitter'] } }, { provide: ToastService, useValue: { show: () => undefined } }],
+    }).createComponent(PlanWizard);
+    const w = fx.componentInstance;
+    fx.detectChanges();
+    await vi.waitFor(() => expect(w.loading()).toBe(false));
+    w.step.set(1);
+    fx.detectChanges();
+    const el = fx.nativeElement as HTMLElement;
+    const code = () => el.querySelector('input[placeholder="e.g. GLOW15"]');
+    const chip = (t: string) => (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes(t)) as HTMLButtonElement).click();
+    expect(code()).toBeNull();
+    chip('Push a song');
+    fx.detectChanges();
+    expect(code()).toBeNull();
+    chip('Get sales or sign-ups');
+    fx.detectChanges();
+    expect(code()).not.toBeNull();
+  });
+
+  it('makes a launch a 2-week burst, unless the brand already chose dates', () => {
+    const w = setup();
+    const start = new Date(w.form.start_date);
+    w.addObjective('Launch something new');
+    expect(Math.round((new Date(w.form.end_date).getTime() - start.getTime()) / 86_400_000)).toBe(14);
+    TestBed.resetTestingModule();
+    const chosen = setup();
+    chosen.form.end_date = '2027-03-01';
+    chosen.addObjective('Launch something new');
+    expect(chosen.form.end_date).toBe('2027-03-01');
+  });
+
+  it('keeps the brief short: the sound and the optional details are one line each until opened', async () => {
+    const fx = TestBed.configureTestingModule({
+      imports: [PlanWizard],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: { packages: async () => [], connectablePlatforms: async () => ['twitter'] } }, { provide: ToastService, useValue: { show: () => undefined } }],
+    }).createComponent(PlanWizard);
+    const w = fx.componentInstance;
+    fx.detectChanges();
+    await vi.waitFor(() => expect(w.loading()).toBe(false));
+    w.step.set(1); // after loading, which opens the first step
+    fx.detectChanges();
+    const el = fx.nativeElement as HTMLElement;
+    const text = () => (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text()).toContain("What's this campaign for?");
+    expect(text().indexOf("What's this campaign for?")).toBeLessThan(text().indexOf('Campaign name'));
+    expect(text()).toContain('Add a song or sound');
+    expect(text()).toContain('Add more details');
+    expect(el.querySelector('textarea[placeholder^="Key messages"]')).toBeNull();
+    (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Add a song or sound')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(text()).toContain('Song or sound to use');
+    // The rights box appears once there is a link.
+    expect(text()).not.toContain('I own this song or sound');
+    const soundInput = el.querySelector('input[placeholder^="https://www.tiktok.com/music"]') as HTMLInputElement;
+    soundInput.value = 'https://www.tiktok.com/music/Hook-123';
+    soundInput.dispatchEvent(new Event('input'));
+    fx.detectChanges();
+    await fx.whenStable();
+    fx.detectChanges();
+    expect(text()).toContain('I own this song or sound, or have permission to promote it.');
+    (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Add more details')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(el.querySelector('textarea[placeholder^="Key messages"]')).not.toBeNull();
+
+    // A song push: the questions ask about the song, and the sound sits right under it.
+    expect(text().indexOf('Song or sound to use')).toBeGreaterThan(text().indexOf('Hashtags'));
+    (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes('Push a song')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(text()).toContain('Song and artist');
+    expect(text()).toContain('About the song');
+    expect(text().indexOf('Song or sound to use')).toBeLessThan(text().indexOf('Hashtags'));
+    await fx.whenStable(); // the moved field fills in what was typed on the next tick
+    fx.detectChanges();
+    expect((el.querySelector('input[placeholder^="https://www.tiktok.com/music"]') as HTMLInputElement).value).toBe('https://www.tiktok.com/music/Hook-123');
   });
 });

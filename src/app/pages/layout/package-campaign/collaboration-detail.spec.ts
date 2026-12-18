@@ -56,4 +56,12 @@ describe('CollaborationDetail: the brief and the caption check', () => {
     expect(c.payTimePassed(ago(-5))).toBe(false);
     expect(c.payTimePassed(null)).toBe(false);
   });
+
+  it('names the site a draft or post link points to instead of printing the whole address', () => {
+    const c = Object.create(CollaborationDetail.prototype) as CollaborationDetail;
+    expect(c.siteOf('https://www.instagram.com/p/AbC123xyz/?igsh=very-long-tracking-code')).toBe('instagram.com');
+    expect(c.siteOf('https://m.facebook.com/story.php?id=1')).toBe('facebook.com');
+    expect(c.siteOf('https://drive.google.com/file/d/1/view')).toBe('drive.google.com');
+    expect(c.siteOf('not a link')).toBe('the link');
+  });
 });

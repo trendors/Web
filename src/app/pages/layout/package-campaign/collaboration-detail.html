@@ -64,11 +64,37 @@
             </div>
             <p class="hint">
               @if (i.due_at) { Due {{ i.due_at | date: 'mediumDate' }} · }
-              Revisions {{ i.revision_count }}/{{ rounds() }}
+              @if (draftReview()) { Revisions {{ i.revision_count }}/{{ rounds() }} } @else { No draft review }
               @if (i.window_ends_at) { · Results window {{ windowLeft(i) }} }
             </p>
-            @if (i.draft_url) { <p class="note">Draft: <a [href]="i.draft_url" target="_blank" rel="noopener">{{ i.draft_url }}</a>@if (i.draft_note) { <br />{{ i.draft_note }} }</p> }
-            @if (i.post_url) { <p class="note">Live post: <a [href]="i.post_url" target="_blank" rel="noopener">{{ i.post_url }}</a></p> }
+            @if (i.draft_file_id || i.draft_file_removed_at || i.draft_url) {
+              <div class="note draft-view">
+                <span>Draft:</span>
+                @if (i.draft_file_id) {
+                  @if (draftView(i.id); as v) {
+                    <!-- Watermarked with the brand's name when stored; no download or picture-in-picture controls. -->
+                    @if (v.kind === 'video') {
+                      <video class="draft-media" [src]="v.url" controls playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture (contextmenu)="$event.preventDefault()"></video>
+                    } @else {
+                      <img class="draft-media" [src]="v.url" alt="The draft (watermarked)" draggable="false" (contextmenu)="$event.preventDefault()" />
+                    }
+                  } @else {
+                    <button class="btn btn--sm" type="button" (click)="watchDraft(i)" [disabled]="draftLoading(i.id)">
+                      <i class="ti" [class.ti-player-play]="i.draft_file_kind !== 'image'" [class.ti-photo]="i.draft_file_kind === 'image'" aria-hidden="true"></i>
+                      {{ draftLoading(i.id) ? 'Opening…' : i.draft_file_kind === 'image' ? 'View draft' : 'Watch draft' }}
+                    </button>
+                  }
+                  <span class="hint"><i class="ti ti-lock" aria-hidden="true"></i> {{ viewer === 'brand' ? 'Watermarked with your name and private to you and Trendors. Please do not share it.' : 'Protected: watermarked, private, no download option.' }}</span>
+                } @else if (i.draft_file_removed_at) {
+                  <span class="hint">The uploaded file was deleted after the work was settled.</span>
+                }
+                @if (i.draft_url) { <a class="url-link" [href]="i.draft_url" target="_blank" rel="noopener" [title]="i.draft_url">Open draft on {{ siteOf(i.draft_url) }} <i class="ti ti-external-link" aria-hidden="true"></i></a> }
+                @if (i.draft_note) { <span class="draft-note">{{ i.draft_note }}</span> }
+              </div>
+            } @else if (i.draft_note) {
+              <p class="note">Draft note: {{ i.draft_note }}</p>
+            }
+            @if (i.post_url) { <p class="note">Live post: <a class="url-link" [href]="i.post_url" target="_blank" rel="noopener" [title]="i.post_url">Open on {{ siteOf(i.post_url) }} <i class="ti ti-external-link" aria-hidden="true"></i></a></p> }
             @if (i.caption_missing?.length) {
               <div class="note note--warn caption-missing" role="status">
                 @if (viewer === 'creator') {
@@ -86,20 +112,65 @@
               @if (i.state === 'revision_requested') {
                 <p class="note note--warn"><strong>The brand asked for changes:</strong> {{ lastFeedback(i) ?? 'No details were given. Check History or message the brand.' }}</p>
               }
-              @if (i.state === 'awaiting_submission' || i.state === 'revision_requested') {
-                <div class="row">
-                  <label class="f">Link to your draft or preview<input [(ngModel)]="fv(i.id).url" placeholder="https://" /></label>
-                  <label class="f">Note to the brand<input [(ngModel)]="fv(i.id).note" /></label>
-                  <button class="btn btn--primary" type="button" (click)="draft(i)" [disabled]="busy() !== null || !fv(i.id).url.trim()">Submit for review</button>
+              @if ((i.state === 'awaiting_submission' && draftReview()) || i.state === 'revision_requested') {
+                <div class="draft-form">
+                  @if (up(i.id).ticket; as t) {
+                    @if (t.available) {
+                      <div class="protect" role="note">
+                        <i class="ti ti-shield-lock" aria-hidden="true"></i>
+                        <div>
+                          <strong>Your draft is protected</strong>
+                          <p>Only {{ t.brand }} and Trendors can view it. It is stamped "DRAFT, Not for posting" with the brand's name, there is no download option, and it is deleted automatically once the work is settled.</p>
+                        </div>
+                      </div>
+                      @if (up(i.id).fileId) {
+                        <div class="upload-state upload-state--done" role="status">
+                          <i class="ti ti-circle-check" aria-hidden="true"></i><span class="upload-name">{{ up(i.id).name }} uploaded</span>
+                          <button class="link" type="button" (click)="removeUpload(i.id)">Remove</button>
+                        </div>
+                      } @else if (uploading(i.id)) {
+                        <div class="upload-state" role="status" aria-live="polite">
+                          <progress max="100" [value]="up(i.id).progress"></progress><span>Uploading… {{ up(i.id).progress }}%</span>
+                          <button class="link" type="button" (click)="cancelUpload(i.id)">Cancel</button>
+                        </div>
+                      } @else {
+                        <label class="btn upload-pick">
+                          <i class="ti ti-upload" aria-hidden="true"></i> Upload your draft
+                          <input type="file" accept="image/*,video/*" (change)="pickDraft(i, $event)" />
+                        </label>
+                        <p class="hint">A photo, or a video up to {{ t.maxMb }} MB and {{ t.maxSeconds }} seconds.</p>
+                      }
+                    } @else {
+                      <p class="note">{{ unavailableText(t.reason) }}</p>
+                    }
+                  }
+                  @if (up(i.id).error; as err) { <p class="note note--bad" role="alert">{{ err }}</p> }
+                  <p class="note note--warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Do not post it on your account yet. Post only after the brand approves it.</p>
+
+                  <details class="private-link" [open]="(up(i.id).ticket && !uploadsOn(i.id)) || !!fv(i.id).url">
+                    <summary class="link">Share a private link instead</summary>
+                    <p class="hint">For a file too big to upload, or if you prefer a link. Use Google Drive or Dropbox set to "Anyone with the link can view", or an unlisted YouTube video. Never a public post.</p>
+                    <p class="hint"><strong>Add your own watermark first</strong>, for example "DRAFT" across the video. Trendors cannot protect a file stored somewhere else.</p>
+                    <label class="f">Private link to your draft<input [(ngModel)]="fv(i.id).url" placeholder="https://" /></label>
+                  </details>
+
+                  <div class="row">
+                    <label class="f">Note to the brand<input [(ngModel)]="fv(i.id).note" /></label>
+                    <button class="btn btn--primary" type="button" (click)="draft(i)" [disabled]="busy() !== null || !canSubmitDraft(i)">Submit for review</button>
+                  </div>
                 </div>
               }
-              @if (i.state === 'awaiting_publication') {
+              @if (i.state === 'awaiting_publication' || (i.state === 'awaiting_submission' && !draftReview())) {
                 @if (lastPostRejection(i); as why) {
                   <div class="callout callout--bad" role="alert"><strong>Your last post was not accepted</strong><p>{{ why }}</p></div>
                 }
                 <div class="callout callout--action" role="status">
                   <strong>Next step: publish your post</strong>
-                  <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
+                  @if (i.state === 'awaiting_submission') {
+                    <p>No draft review on this campaign: post it straight away, following the brief, then send the live link below. Posting counts as approval, so make sure it has everything the brief asks for.</p>
+                  } @else {
+                    <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
+                  }
                   @if (terms()?.platforms; as anyOf) { @if (anyOf.length > 1) { <p>Post it once, on whichever of {{ anyOfText(anyOf) }} you prefer. Use an account you have connected under Profile → Socials.</p> } }
                   <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
                 </div>

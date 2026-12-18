@@ -4,11 +4,18 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
-import { ContentItem, Dispute, MetricInput, OfferTerms, RewardsView, WorkflowEvent } from '../../../core/models/package/package.model';
+import { ContentItem, Dispute, DraftUploadTicket, MetricInput, OfferTerms, RewardsView, WorkflowEvent } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { DraftKind, draftProblem, kindOf, sendDraft, videoSeconds } from './draft-upload';
 import { anyOfText, errText, label, naira, platformName, timeLeft, tone } from './package-format';
 
 interface ItemForm { url: string; screenshot: string; note: string; reason: string }
+/** One item's draft upload: the server's permission, then the file's progress and stored id. */
+interface DraftUpload { ticket?: DraftUploadTicket; ticketAt?: number; progress: number | null; fileId?: string; name?: string; error?: string; cancel?: () => void }
+type DraftView = { url: string; kind: DraftKind } | 'loading';
+/** Get a fresh permission when the one in hand is older than this (the server's is good for 50 minutes). */
+const TICKET_FRESH_MS = 40 * 60_000;
+const DRAFTABLE = ['awaiting_submission', 'revision_requested'];
 const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shares: 0, trending: false, evidence_url: '', note: '' });
 
 /**
@@ -62,6 +69,9 @@ export class CollaborationDetail implements OnInit {
   readonly histories = signal<Record<number, WorkflowEvent[]>>({});
   readonly openItem = signal<number | null>(null);
 
+  readonly uploads = signal<Record<number, DraftUpload>>({});
+  readonly draftViews = signal<Record<number, DraftView>>({});
+
   forms: Record<number, ItemForm> = {};
   metrics: Record<number, MetricInput> = {};
   stopReason = '';
@@ -72,6 +82,8 @@ export class CollaborationDetail implements OnInit {
 
   readonly isActive = computed(() => this.who().state === 'active');
   readonly rounds = computed(() => this.terms()?.revision_rounds ?? 0);
+  /** False on campaigns whose package skips draft review: creators post straight away. */
+  readonly draftReview = computed(() => this.terms()?.draft_review !== false);
 
   ngOnInit() { this.reload(); }
 
@@ -90,7 +102,10 @@ export class CollaborationDetail implements OnInit {
       this.rewards.set(rewards);
       this.disputes.set(disputes);
       this.error.set('');
+      // A new draft may have replaced the one on screen: show the Watch button again rather than an old file.
+      this.draftViews.set({});
       await this.loadWho();
+      void this.loadTickets();
     } catch (e: any) {
       this.error.set(errText(e, 'Could not load this collaboration.'));
     } finally {
@@ -143,8 +158,75 @@ export class CollaborationDetail implements OnInit {
 
   draft(i: ContentItem) {
     const f = this.fv(i.id);
-    return this.act(`d${i.id}`, () => this.api.submitDraft(i.id, f.url.trim(), f.note.trim()), 'Sent for review.').then(() => (this.forms[i.id] = { url: '', screenshot: '', note: '', reason: '' }));
+    const fileId = this.up(i.id).fileId;
+    return this.act(`d${i.id}`, () => this.api.submitDraft(i.id, { url: f.url.trim() || undefined, note: f.note.trim() || undefined, fileId }), 'Sent for review.')
+      .then(() => { this.forms[i.id] = { url: '', screenshot: '', note: '', reason: '' }; this.setUp(i.id, { progress: null, fileId: undefined, name: undefined, error: undefined }); });
   }
+
+  /* ----------------------------------------------------------- draft uploads */
+
+  up(id: number): DraftUpload { return this.uploads()[id] ?? { progress: null }; }
+  private setUp(id: number, patch: Partial<DraftUpload>) { this.uploads.update((m) => ({ ...m, [id]: { ...(m[id] ?? { progress: null }), ...patch } })); }
+  uploadsOn(id: number) { const t = this.up(id).ticket; return !!t && t.available; }
+  uploading(id: number) { return this.up(id).progress !== null && !this.up(id).fileId; }
+  canSubmitDraft(i: ContentItem) { return !this.uploading(i.id) && (!!this.up(i.id).fileId || !!this.fv(i.id).url.trim()); }
+
+  /** For each draft the creator can hand in: may they upload, and up to what size (shown before they pick a file). */
+  private async loadTickets() {
+    if (this.viewer !== 'creator' || !this.isActive() || !this.draftReview()) return;
+    await Promise.all(this.items().filter((i) => DRAFTABLE.includes(i.state) && !this.up(i.id).ticket).map((i) => this.freshTicket(i.id).catch(() => null)));
+  }
+  private async freshTicket(id: number): Promise<DraftUploadTicket> {
+    const u = this.up(id);
+    if (u.ticket && u.ticketAt && Date.now() - u.ticketAt < TICKET_FRESH_MS) return u.ticket;
+    const ticket = await this.api.draftUploadTicket(id);
+    this.setUp(id, { ticket, ticketAt: Date.now() });
+    return ticket;
+  }
+
+  unavailableText(reason: 'off' | 'not_set_up' | 'budget') {
+    return reason === 'budget'
+      ? 'Uploads are paused for a little while. Share a private link below instead.'
+      : 'Uploading drafts is not available right now. Share a private link below instead.';
+  }
+
+  async pickDraft(i: ContentItem, ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.setUp(i.id, { error: undefined });
+    try {
+      const ticket = await this.freshTicket(i.id);
+      if (!ticket.available) { this.setUp(i.id, { error: this.unavailableText(ticket.reason) }); return; }
+      const kind = kindOf(file);
+      const problem = draftProblem(file, kind === 'video' ? await videoSeconds(file) : null, ticket.maxMb, ticket.maxSeconds);
+      if (problem || !kind) { this.setUp(i.id, { error: problem ?? 'Upload a photo or a video.' }); return; }
+      const job = sendDraft(ticket.uploadUrl, kind, ticket.params[kind], file, (pct) => this.setUp(i.id, { progress: pct }));
+      this.setUp(i.id, { progress: 0, name: file.name, cancel: job.cancel });
+      const fileId = await job.done;
+      this.setUp(i.id, { fileId, cancel: undefined });
+    } catch (e: any) {
+      this.setUp(i.id, { progress: null, name: undefined, cancel: undefined, error: e?.message === 'Upload cancelled.' ? undefined : (e?.message || errText(e)) });
+    }
+  }
+  cancelUpload(id: number) { this.up(id).cancel?.(); }
+  /** Drop the uploaded file from this draft (it is replaced by the next upload, or deleted when the draft is sent without it). */
+  removeUpload(id: number) { this.setUp(id, { progress: null, fileId: undefined, name: undefined, error: undefined }); }
+
+  /** Loads the signed, watermarked file only when asked: each view costs bandwidth. */
+  async watchDraft(i: ContentItem) {
+    this.draftViews.update((m) => ({ ...m, [i.id]: 'loading' }));
+    try {
+      const v = await this.api.draftFile(i.id);
+      this.draftViews.update((m) => ({ ...m, [i.id]: v }));
+    } catch (e: any) {
+      this.draftViews.update((m) => { const { [i.id]: _, ...rest } = m; return rest; });
+      this.toast.show(errText(e), 'error', 5000);
+    }
+  }
+  draftView(id: number) { const v = this.draftViews()[id]; return v && v !== 'loading' ? v : null; }
+  draftLoading(id: number) { return this.draftViews()[id] === 'loading'; }
   publish(i: ContentItem) {
     const f = this.fv(i.id);
     return this.act(`p${i.id}`, () => this.api.publish(i.id, f.url.trim(), f.screenshot.trim() || undefined, f.note.trim() || undefined), 'Proof sent. Trendors will verify that the post is live.');
@@ -226,4 +308,9 @@ export class CollaborationDetail implements OnInit {
     return `${i.content_type} on ${where}${i.unit > 1 ? ' #' + i.unit : ''}`;
   }
   itemOf(id: number | null) { const i = this.items().find((x) => x.id === id); return i ? this.itemName(i) : 'a reward'; }
+
+  /** The site a pasted link points to ("drive.google.com", "instagram.com"), shown in place of the whole address. */
+  siteOf(url: string) {
+    try { return new URL(url).hostname.replace(/^(www|m|web|mobile)\./, ''); } catch { return 'the link'; }
+  }
 }
