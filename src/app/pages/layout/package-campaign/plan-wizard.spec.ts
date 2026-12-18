@@ -162,6 +162,30 @@ describe('PlanWizard', () => {
     expect(w.hasObjective('Push a song')).toBe(false);
   });
 
+  it('keeps typed goal notes apart from the chips, exactly as typed', () => {
+    const w = setup();
+    w.goalNotes = 'Mostly students. ';
+    expect(w.goalNotes).toBe('Mostly students. '); // a trailing full stop or space is not eaten while typing
+    w.toggleObjective('Push a song');
+    expect(w.form.objectives).toBe('Push a song. Mostly students. ');
+    expect(w.goalNotes).toBe('Mostly students. ');
+    w.goalNotes = 'Before the holidays';
+    expect(w.form.objectives).toBe('Push a song. Before the holidays');
+    expect(w.hasObjective('Push a song')).toBe(true);
+  });
+
+  it('words the questions for the goal: a song asks for the song and artist, not a product', () => {
+    const w = setup();
+    expect(w.copy().productLabel).toBe('Brand, product or service');
+    w.toggleObjective('Get sales or sign-ups');
+    expect(w.copy().productLabel).toBe('What you sell');
+    w.toggleObjective('Launch something new');
+    expect(w.copy().productLabel).toBe("What you're launching");
+    w.toggleObjective('Push a song');
+    expect(w.briefKind()).toBe('song');
+    expect(w.copy()).toMatchObject({ productLabel: 'Song and artist', aboutLabel: 'About the song', linkLabel: 'Where to listen' });
+  });
+
   it('makes a launch a 2-week burst, unless the brand already chose dates', () => {
     const w = setup();
     const start = new Date(w.form.start_date);
@@ -187,6 +211,8 @@ describe('PlanWizard', () => {
     fx.detectChanges();
     const el = fx.nativeElement as HTMLElement;
     const text = () => (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text()).toContain("What's this campaign for?");
+    expect(text().indexOf("What's this campaign for?")).toBeLessThan(text().indexOf('Campaign name'));
     expect(text()).toContain('Add a song or sound');
     expect(text()).toContain('Add more details');
     expect(el.querySelector('textarea[placeholder^="Key messages"]')).toBeNull();
@@ -205,5 +231,16 @@ describe('PlanWizard', () => {
     (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Add more details')) as HTMLButtonElement).click();
     fx.detectChanges();
     expect(el.querySelector('textarea[placeholder^="Key messages"]')).not.toBeNull();
+
+    // A song push: the questions ask about the song, and the sound sits right under it.
+    expect(text().indexOf('Song or sound to use')).toBeGreaterThan(text().indexOf('Anything else about the goal'));
+    (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes('Push a song')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(text()).toContain('Song and artist');
+    expect(text()).toContain('About the song');
+    expect(text().indexOf('Song or sound to use')).toBeLessThan(text().indexOf('Anything else about the goal'));
+    await fx.whenStable(); // the moved field fills in what was typed on the next tick
+    fx.detectChanges();
+    expect((el.querySelector('input[placeholder^="https://www.tiktok.com/music"]') as HTMLInputElement).value).toBe('https://www.tiktok.com/music/Hook-123');
   });
 });

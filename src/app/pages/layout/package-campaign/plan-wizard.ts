@@ -19,6 +19,46 @@ const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review 
 export { NICHE_SUGGESTIONS };
 import { COUNTRY_SUGGESTIONS } from '../../../core/utils/countries';
 export { COUNTRY_SUGGESTIONS };
+/** The questions at the top of the brief, worded for what the campaign is for: a song is not a "product". */
+export interface BriefCopy {
+  namePlaceholder: string; productLabel: string; productPlaceholder: string;
+  aboutLabel: string; aboutHint: string; aboutPlaceholder: string; linkLabel: string; linkPlaceholder: string;
+}
+const COPY: Record<'song' | 'launch' | 'sales' | 'seen', BriefCopy> = {
+  song: {
+    namePlaceholder: "e.g. 'Sunday Love' TikTok push",
+    productLabel: 'Song and artist', productPlaceholder: "e.g. 'Sunday Love' by Tobi Ade",
+    aboutLabel: 'About the song',
+    aboutHint: 'What the song is about, its vibe, and what creators should make with it: a dance, a lip-sync, a skit or a story. Creators read this first.',
+    aboutPlaceholder: "e.g. 'Sunday Love' is a mid-tempo Afrobeats love song. Use the hook in a video about your Sunday plans with someone special, a couple's dance, or a funny skit about being stood up. Keep it fun and natural.",
+    linkLabel: 'Where to listen', linkPlaceholder: 'e.g. audiomack.com/tobiade/song/sunday-love',
+  },
+  launch: {
+    namePlaceholder: 'e.g. Kicks Runner 2 launch',
+    productLabel: "What you're launching", productPlaceholder: 'e.g. Kicks Runner 2 sneakers',
+    aboutLabel: 'About the launch',
+    aboutHint: "What's new, who it's for, when it's out, and how the post should feel. Creators read this first.",
+    aboutPlaceholder: "e.g. We're launching the Kicks Runner 2, a light everyday sneaker for young professionals in Lagos, out on 10 January. Show it in real life: on the way to work, out with friends. Keep it natural, not an advert.",
+    linkLabel: 'Link', linkPlaceholder: 'yourbrand.com/new',
+  },
+  sales: {
+    namePlaceholder: 'e.g. Glow Body Butter December sale',
+    productLabel: 'What you sell', productPlaceholder: 'e.g. Glow Body Butter, ₦6,500',
+    aboutLabel: 'About the offer',
+    aboutHint: "What you sell, who it's for, why buy now (a discount, a limited run), and how the post should feel. Creators read this first.",
+    aboutPlaceholder: 'e.g. Our shea body butter keeps skin soft all day. 15% off this month with code GLOW15. Show it in your routine and say how it feels.',
+    linkLabel: 'Where to buy or sign up', linkPlaceholder: 'yourbrand.com/shop',
+  },
+  seen: {
+    namePlaceholder: 'e.g. Kicks Co December push',
+    productLabel: 'Brand, product or service', productPlaceholder: 'e.g. Kicks Co sneakers',
+    aboutLabel: 'About the campaign',
+    aboutHint: "What you're promoting, who it's for, and how the post should feel. Creators read this first.",
+    aboutPlaceholder: "e.g. Kicks Co makes light everyday sneakers for young professionals in Lagos. Show them in real life: on the way to work, out with friends. Keep it natural, not an advert.",
+    linkLabel: 'Link', linkPlaceholder: 'yourbrand.com/product',
+  },
+};
+
 /** Why brands come to Trendors, in their words. Some also set up the form (see addObjective). */
 export const OBJECTIVE_CHOICES = ['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups'];
 const DEFAULT_USAGE_RIGHTS = 'The brand may repost the content on its own channels for 90 days.';
@@ -276,28 +316,51 @@ export class PlanWizard implements OnInit {
   /** A tip shown under the goals after a goal set something up, so the brand knows what changed. */
   goalTip = '';
 
+  /** The most specific goal picked decides how the questions are worded: a song, then a launch, then sales. */
+  briefKind(): keyof typeof COPY {
+    if (this.hasObjective('Push a song')) return 'song';
+    if (this.hasObjective('Launch something new')) return 'launch';
+    if (this.hasObjective('Get sales or sign-ups')) return 'sales';
+    return 'seen';
+  }
+  copy(): BriefCopy { return COPY[this.briefKind()]; }
+
+  /**
+   * The goal is stored as one line of text: the chips picked first, then anything typed ("Push a song. Mostly
+   * students"). The box shows only what was typed, exactly as typed, so a chip's words do not appear in it.
+   */
+  private goalParts(): { chips: string[]; rest: string } {
+    let rest = this.form.objectives;
+    const chips: string[] = [];
+    for (;;) {
+      const hit = OBJECTIVE_CHOICES.find((o) => rest.toLowerCase().startsWith(o.toLowerCase()) && /^(\.|$)/.test(rest.slice(o.length)));
+      if (!hit) break;
+      chips.push(hit);
+      rest = rest.slice(hit.length).replace(/^\. ?/, '');
+    }
+    return { chips, rest };
+  }
+  private setGoals(chips: string[], rest: string) { this.form.objectives = [...chips, rest].filter((x) => x !== '').join('. '); }
+  get goalNotes(): string { return this.goalParts().rest; }
+  set goalNotes(v: string) { this.setGoals(this.goalParts().chips, v ?? ''); }
+
   hasObjective(text: string) { return this.form.objectives.toLowerCase().includes(text.toLowerCase()); }
 
   /** A chip turns its goal on, or off again. Whatever else the brand typed stays. */
   toggleObjective(text: string) {
     if (!this.hasObjective(text)) return this.addObjective(text);
-    const esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const before = this.form.objectives;
-    let next = before.replace(new RegExp(`(^|\\.\\s*)${esc}(?=\\.|$)`, 'i'), '$1');
-    // Typed inside a sentence rather than added by the chip: take the words out wherever they are.
-    if (next === before) next = before.replace(new RegExp(esc, 'i'), '');
-    this.form.objectives = next
-      .replace(/^\s*\.\s*|\s*\.\s*$/g, '')
-      .replace(/\.\s*\./g, '.')
-      .trim();
+    const { chips, rest } = this.goalParts();
+    if (chips.includes(text)) this.setGoals(chips.filter((c) => c !== text), rest);
+    // Typed inside a sentence rather than picked: take the words out of what was typed.
+    else this.setGoals(chips, rest.replace(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s{2,}/g, ' ').trim());
     // The sections it opened stay open with whatever was typed; only the tip goes.
     this.goalTip = '';
   }
 
   addObjective(text: string) {
-    const cur = this.form.objectives.trim();
-    if (cur.toLowerCase().includes(text.toLowerCase())) return;
-    this.form.objectives = cur ? `${cur}. ${text}` : text;
+    if (this.hasObjective(text)) return;
+    const { chips, rest } = this.goalParts();
+    this.setGoals([...chips, text], rest);
     // Some goals need a part of the brief: open it, and say so.
     if (text === 'Push a song') {
       this.showSound = true;
