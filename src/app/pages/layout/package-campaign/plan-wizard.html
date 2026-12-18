@@ -71,7 +71,7 @@
         <div class="f"><span>Goal <small>(optional)</small></span>
           <div class="chips">
             @for (o of objectiveChoices; track o) {
-              <button type="button" class="chip" [class.on]="form.objectives.toLowerCase().includes(o.toLowerCase())" (click)="addObjective(o)">{{ o }}</button>
+              <button type="button" class="chip" [class.on]="hasObjective(o)" [attr.aria-pressed]="hasObjective(o)" (click)="toggleObjective(o)">{{ o }}</button>
             }
           </div>
           @if (goalTip) { <p class="note note--ok goal-tip" role="status"><i class="ti ti-bulb" aria-hidden="true"></i> {{ goalTip }}</p> }

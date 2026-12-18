@@ -276,6 +276,24 @@ export class PlanWizard implements OnInit {
   /** A tip shown under the goals after a goal set something up, so the brand knows what changed. */
   goalTip = '';
 
+  hasObjective(text: string) { return this.form.objectives.toLowerCase().includes(text.toLowerCase()); }
+
+  /** A chip turns its goal on, or off again. Whatever else the brand typed stays. */
+  toggleObjective(text: string) {
+    if (!this.hasObjective(text)) return this.addObjective(text);
+    const esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const before = this.form.objectives;
+    let next = before.replace(new RegExp(`(^|\\.\\s*)${esc}(?=\\.|$)`, 'i'), '$1');
+    // Typed inside a sentence rather than added by the chip: take the words out wherever they are.
+    if (next === before) next = before.replace(new RegExp(esc, 'i'), '');
+    this.form.objectives = next
+      .replace(/^\s*\.\s*|\s*\.\s*$/g, '')
+      .replace(/\.\s*\./g, '.')
+      .trim();
+    // The sections it opened stay open with whatever was typed; only the tip goes.
+    this.goalTip = '';
+  }
+
   addObjective(text: string) {
     const cur = this.form.objectives.trim();
     if (cur.toLowerCase().includes(text.toLowerCase())) return;

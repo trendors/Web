@@ -146,6 +146,22 @@ describe('PlanWizard', () => {
     expect(w.form.objectives).toBe('Push a song. Get sales or sign-ups');
   });
 
+  it('turns a goal off again when its chip is tapped twice, keeping the rest of what was typed', () => {
+    const w = setup();
+    w.toggleObjective('Push a song');
+    w.toggleObjective('Get sales or sign-ups');
+    w.form.objectives += '. Mostly Lagos students';
+    expect(w.hasObjective('Push a song')).toBe(true);
+    w.toggleObjective('Get sales or sign-ups');
+    expect(w.form.objectives).toBe('Push a song. Mostly Lagos students');
+    w.toggleObjective('Push a song');
+    expect(w.form.objectives).toBe('Mostly Lagos students');
+    expect(w.goalTip).toBe('');
+    w.form.objectives = 'We want to push a song fast';
+    w.toggleObjective('Push a song');
+    expect(w.hasObjective('Push a song')).toBe(false);
+  });
+
   it('makes a launch a 2-week burst, unless the brand already chose dates', () => {
     const w = setup();
     const start = new Date(w.form.start_date);
