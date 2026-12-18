@@ -140,7 +140,7 @@ describe('PlanWizard', () => {
     w.addObjective('Push a song');
     expect(w.showSound).toBe(true);
     w.addObjective('Get sales or sign-ups');
-    expect(w.showMore).toBe(true);
+    expect(w.showMore).toBe(false); // the promo code shows beside the link instead
     expect(w.form.objectives).toBe('Push a song. Get sales or sign-ups');
   });
 
@@ -183,6 +183,28 @@ describe('PlanWizard', () => {
     w.showAllNiches = true;
     expect(w.shownNiches()).toHaveLength(20);
     expect(w.hiddenNiches()).toBe(0);
+  });
+
+  it('asks for a promo code only for sales, or when one is already set', async () => {
+    const fx = TestBed.configureTestingModule({
+      imports: [PlanWizard],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: { packages: async () => [], connectablePlatforms: async () => ['twitter'] } }, { provide: ToastService, useValue: { show: () => undefined } }],
+    }).createComponent(PlanWizard);
+    const w = fx.componentInstance;
+    fx.detectChanges();
+    await vi.waitFor(() => expect(w.loading()).toBe(false));
+    w.step.set(1);
+    fx.detectChanges();
+    const el = fx.nativeElement as HTMLElement;
+    const code = () => el.querySelector('input[placeholder="e.g. GLOW15"]');
+    const chip = (t: string) => (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes(t)) as HTMLButtonElement).click();
+    expect(code()).toBeNull();
+    chip('Push a song');
+    fx.detectChanges();
+    expect(code()).toBeNull();
+    chip('Get sales or sign-ups');
+    fx.detectChanges();
+    expect(code()).not.toBeNull();
   });
 
   it('makes a launch a 2-week burst, unless the brand already chose dates', () => {

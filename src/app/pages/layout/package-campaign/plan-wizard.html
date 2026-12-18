@@ -83,6 +83,10 @@
           </div>
         </div>
         <label class="f"><span class="f__title">{{ copy().linkLabel }} <small>(optional)</small></span><input [(ngModel)]="form.link" maxlength="500" [placeholder]="copy().linkPlaceholder" inputmode="url" /></label>
+        <!-- A promo code only helps count sales, so it shows only for that goal (or when one is already set). -->
+        @if (hasObjective('Get sales or sign-ups') || form.brief_details.promo_code) {
+          <label class="f"><span class="f__title">Promo code <small>(optional)</small></span><input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. GLOW15" /></label>
+        }
 
         @if (briefKind() !== 'song') { <ng-container [ngTemplateOutlet]="soundBlock" /> }
         @if (showMore) {
@@ -92,7 +96,6 @@
               <label class="f">What to say or show<textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
               <label class="f">What to avoid<textarea [(ngModel)]="form.brief_details.donts" maxlength="3000" placeholder="e.g. No other brands in shot, no price claims"></textarea></label>
             </div>
-            <label class="f">Promo code<input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. KICKS10" /></label>
             <label class="f">Anything else<textarea [(ngModel)]="form.brief_details.notes" maxlength="3000" placeholder="Timing, tone, a post you liked, anything creators should know"></textarea></label>
           </fieldset>
         } @else {

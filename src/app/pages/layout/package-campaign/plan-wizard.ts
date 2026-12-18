@@ -216,7 +216,7 @@ export class PlanWizard implements OnInit {
     this.showUsage = !!this.form.usage_rights && this.form.usage_rights !== DEFAULT_USAGE_RIGHTS;
     const bd = this.form.brief_details;
     this.showSound = !!bd.sound_url;
-    this.showMore = !!(bd.dos || bd.donts || bd.promo_code || bd.notes);
+    this.showMore = !!(bd.dos || bd.donts || bd.notes);
     this.bonusOn = !!this.form.bonus_rule;
   }
 
@@ -375,7 +375,6 @@ export class PlanWizard implements OnInit {
     this.setGoals([...chips, text], rest);
     // Some goals need a part of the brief: open it.
     if (text === 'Push a song') this.showSound = true;
-    else if (text === 'Get sales or sign-ups') this.showMore = true;
     else if (text === 'Launch something new') {
       // Launches work as a short burst. Only change dates the brand has not set themselves.
       const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
