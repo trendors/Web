@@ -79,7 +79,7 @@
         <label class="f">{{ copy().aboutLabel }}<small>{{ copy().aboutHint }}</small>
           <textarea class="tall" [(ngModel)]="form.description" maxlength="10000" [placeholder]="copy().aboutPlaceholder"></textarea></label>
         @if (briefKind() === 'song') { <ng-container [ngTemplateOutlet]="soundBlock" /> }
-        <label class="f">Anything else about the goal <small>(optional)</small>
+        <label class="f"><span class="f__title">Anything else about the goal <small>(optional)</small></span>
           <textarea [(ngModel)]="goalNotes" placeholder="e.g. We want students in Lagos and Abuja to hear it before the holidays"></textarea></label>
         <div class="f"><span>Hashtags</span>
           <small>Creators add these to the post. Keep #ad so it's clearly labelled as paid.</small>
@@ -90,7 +90,7 @@
             <input class="chip-input" [(ngModel)]="draft.hash_tags" (keydown)="onChipKey($event, 'hash_tags')" (blur)="addChip('hash_tags', draft.hash_tags)" placeholder="Add a hashtag and press Enter" />
           </div>
         </div>
-        <label class="f">{{ copy().linkLabel }} <small>(optional)</small><input [(ngModel)]="form.link" maxlength="500" [placeholder]="copy().linkPlaceholder" inputmode="url" /></label>
+        <label class="f"><span class="f__title">{{ copy().linkLabel }} <small>(optional)</small></span><input [(ngModel)]="form.link" maxlength="500" [placeholder]="copy().linkPlaceholder" inputmode="url" /></label>
 
         <!-- Optional extras stay folded away, so a simple campaign is a short form. -->
         @if (briefKind() !== 'song') { <ng-container [ngTemplateOutlet]="soundBlock" /> }
@@ -130,7 +130,7 @@
             <legend>Song or sound to use</legend>
             <label class="f">Sound link<small>The TikTok sound (or Instagram audio) every creator must use in their video.</small>
               <input [(ngModel)]="form.brief_details.sound_url" maxlength="500" placeholder="https://www.tiktok.com/music/…" inputmode="url" /></label>
-            <label class="f">Which part <small>(optional)</small><input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. the hook, 0:45 to 1:00" /></label>
+            <label class="f"><span class="f__title">Which part <small>(optional)</small></span><input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. the hook, 0:45 to 1:00" /></label>
             @if (form.brief_details.sound_url.trim()) {
               <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.sound_rights" /> <span>I own this song or sound, or have permission to promote it.</span></label>
             }

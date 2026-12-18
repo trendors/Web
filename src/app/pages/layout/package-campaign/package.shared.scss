@@ -23,9 +23,16 @@
 .btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-label.f { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-secondary); font-weight: 600; color: var(--text);
-  small { font-weight: 400; color: var(--muted); }
+/* A field: its title, an optional hint under it, then the input. The same for <label class="f"> and <div class="f">
+   (a group such as the goal chips), so a title never runs into its hint. */
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-secondary); font-weight: 600; color: var(--text);
+  > span:first-child, > .f__title { font-weight: 600; color: var(--text); }
+  small { font-weight: 400; color: var(--muted); font-size: var(--fs-caption); line-height: 1.45; }
+  > small { display: block; margin-top: -2px; }
+  > .chips, > .chips--field { margin-top: 4px; }
+  > input, > textarea, > select { margin-top: 2px; font-weight: 400; }
 }
+.f__title small { margin-left: 2px; }
 input, select, textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
   color: var(--text); padding: 10px 12px; font: inherit; font-size: var(--fs-input); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
@@ -305,4 +312,13 @@ textarea.tall { min-height: 140px; }
 }
 .extra-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted);
   .link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; font-weight: 600; &:hover { text-decoration: underline; } }
+}
+
+/* The brief opens with what the campaign is for: set apart from the questions it shapes. */
+.goals { padding: 12px 14px 14px; border-radius: 10px; background: var(--surface-2); gap: 6px;
+  > span:first-child { font-size: var(--fs-body); }
+  .chip.on::before { content: '✓'; margin-right: 6px; font-weight: 700; }
+}
+.goal-tip { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; font-size: var(--fs-caption); line-height: 1.45;
+  > .ti { flex: none; margin-top: 1px; }
 }
