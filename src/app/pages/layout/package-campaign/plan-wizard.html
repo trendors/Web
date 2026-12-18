@@ -150,11 +150,17 @@
           <p class="note">The follower range and platforms are applied strictly. Niches and audience countries are preferences: creators who match them come first, and nobody is shut out for missing them.</p>
         }
 
-        <div class="f"><span>Niches <small>(up to {{ maxCampaignNiches }}, optional)</small></span>
+        <div class="f"><span>Niches <small>(optional)</small></span>
+          <small>Creators in these niches are offered the campaign first. Pick up to {{ maxCampaignNiches }}.</small>
           <div class="chips" role="group" aria-label="Niches">
-            @for (n of nicheSuggestions; track n) {
+            @for (n of shownNiches(); track n) {
               <button type="button" class="chip" [class.on]="form.niches.includes(n)" [attr.aria-pressed]="form.niches.includes(n)"
                 [disabled]="!form.niches.includes(n) && form.niches.length >= maxCampaignNiches" (click)="toggleNiche(n)">{{ form.niches.includes(n) ? '✓ ' : '' }}{{ n }}</button>
+            }
+            @if (hiddenNiches() > 0) {
+              <button type="button" class="chip chip--more" (click)="showAllNiches = true">+ {{ hiddenNiches() }} more</button>
+            } @else if (showAllNiches) {
+              <button type="button" class="chip chip--more" (click)="showAllNiches = false">Show fewer</button>
             }
           </div>
         </div>

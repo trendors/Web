@@ -186,6 +186,20 @@ describe('PlanWizard', () => {
     expect(w.copy()).toMatchObject({ productLabel: 'Song and artist', aboutLabel: 'About the song', linkLabel: 'Where to listen' });
   });
 
+  it('shows a short list of niches that suit the goal, keeps picked ones, and opens the rest on request', () => {
+    const w = setup();
+    expect(w.shownNiches()).toHaveLength(8);
+    expect(w.hiddenNiches()).toBe(12);
+    w.toggleObjective('Push a song');
+    expect(w.shownNiches()).toContain('Music');
+    expect(w.shownNiches()).not.toContain('Cars');
+    w.form.niches = ['Cars'];
+    expect(w.shownNiches()).toContain('Cars'); // a niche already picked never disappears
+    w.showAllNiches = true;
+    expect(w.shownNiches()).toHaveLength(20);
+    expect(w.hiddenNiches()).toBe(0);
+  });
+
   it('makes a launch a 2-week burst, unless the brand already chose dates', () => {
     const w = setup();
     const start = new Date(w.form.start_date);

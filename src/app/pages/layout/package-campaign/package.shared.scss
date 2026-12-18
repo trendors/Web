@@ -121,6 +121,11 @@ textarea.tall { min-height: 140px; }
 .prio .link:disabled { opacity: .4; cursor: default; }
 
 .price-strip { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: var(--fs-secondary); }
+/* Hashtags typed into the box: small tags, not big pills. */
+.chips--field .chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 6px; font-size: var(--fs-caption); line-height: 1.6;
+  .x { font-size: 14px; margin-left: 2px; padding: 0 3px; border-radius: 4px; &:hover { background: var(--hover-tint); } }
+}
+.chip--more { border-style: dashed; color: var(--accent); background: none; }
 .chips--field { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); align-items: center; }
 .chips--field .chip-input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 160px; padding: 6px 4px; font: inherit; color: inherit; }
 .chip .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; margin-left: 4px; color: inherit; }

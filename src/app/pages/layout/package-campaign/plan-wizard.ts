@@ -59,6 +59,14 @@ const COPY: Record<'song' | 'launch' | 'sales' | 'seen', BriefCopy> = {
   },
 };
 
+/** The niches shown first for each goal (all of them are one tap away). */
+const NICHES_FOR: Record<'song' | 'launch' | 'sales' | 'seen', string[]> = {
+  song: ['Music', 'Comedy & skits', 'Entertainment & Nollywood', 'Lifestyle', 'Relationships', 'Fashion', 'Sports & football', 'Faith'],
+  launch: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Tech & gadgets', 'Food', 'Comedy & skits', 'Business', 'Fitness'],
+  sales: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Food', 'Tech & gadgets', 'Health', 'Parenting & family', 'Finance & money'],
+  seen: ['Lifestyle', 'Fashion', 'Beauty & skincare', 'Food', 'Comedy & skits', 'Tech & gadgets', 'Music', 'Entertainment & Nollywood'],
+};
+
 /** Why brands come to Trendors, in their words. Some also set up the form (see addObjective). */
 export const OBJECTIVE_CHOICES = ['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups'];
 const DEFAULT_USAGE_RIGHTS = 'The brand may repost the content on its own channels for 90 days.';
@@ -132,6 +140,17 @@ export class PlanWizard implements OnInit {
 
   form: PlanForm = blank();
   readonly nicheSuggestions = NICHE_SUGGESTIONS;
+  showAllNiches = false;
+  /**
+   * A short list first: the niches that suit the campaign's goal, plus any already picked, in the list's order.
+   * "Show all" opens the rest. Twenty chips at once was a wall to read through.
+   */
+  shownNiches(): readonly string[] {
+    if (this.showAllNiches) return NICHE_SUGGESTIONS;
+    const suits = new Set(NICHES_FOR[this.briefKind()]);
+    return NICHE_SUGGESTIONS.filter((n) => suits.has(n) || this.form.niches.includes(n));
+  }
+  hiddenNiches() { return NICHE_SUGGESTIONS.length - this.shownNiches().length; }
   readonly maxCampaignNiches = MAX_CAMPAIGN_NICHES;
   /** Niches come from the fixed list only: pick or unpick, up to MAX_CAMPAIGN_NICHES. */
   toggleNiche(n: string) {
