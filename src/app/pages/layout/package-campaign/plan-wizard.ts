@@ -332,9 +332,6 @@ export class PlanWizard implements OnInit {
     else if (e.key === 'Backspace' && !this.draft[list] && this.form[list].length) this.form[list].pop();
   }
   private flushDrafts() { (['niches', 'audience_countries', 'hash_tags'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
-  /** A tip shown under the goals after a goal set something up, so the brand knows what changed. */
-  goalTip = '';
-
   /** The most specific goal picked decides how the questions are worded: a song, then a launch, then sales. */
   briefKind(): keyof typeof COPY {
     if (this.hasObjective('Push a song')) return 'song';
@@ -345,8 +342,7 @@ export class PlanWizard implements OnInit {
   copy(): BriefCopy { return COPY[this.briefKind()]; }
 
   /**
-   * The goal is stored as one line of text: the chips picked first, then anything typed ("Push a song. Mostly
-   * students"). The box shows only what was typed, exactly as typed, so a chip's words do not appear in it.
+   * The goal is stored as one line of text: the chips picked first, then anything else (older campaigns typed it).
    */
   private goalParts(): { chips: string[]; rest: string } {
     let rest = this.form.objectives;
@@ -360,8 +356,6 @@ export class PlanWizard implements OnInit {
     return { chips, rest };
   }
   private setGoals(chips: string[], rest: string) { this.form.objectives = [...chips, rest].filter((x) => x !== '').join('. '); }
-  get goalNotes(): string { return this.goalParts().rest; }
-  set goalNotes(v: string) { this.setGoals(this.goalParts().chips, v ?? ''); }
 
   hasObjective(text: string) { return this.form.objectives.toLowerCase().includes(text.toLowerCase()); }
 
@@ -372,26 +366,20 @@ export class PlanWizard implements OnInit {
     if (chips.includes(text)) this.setGoals(chips.filter((c) => c !== text), rest);
     // Typed inside a sentence rather than picked: take the words out of what was typed.
     else this.setGoals(chips, rest.replace(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s{2,}/g, ' ').trim());
-    // The sections it opened stay open with whatever was typed; only the tip goes.
-    this.goalTip = '';
+    // The sections it opened stay open with whatever was typed.
   }
 
   addObjective(text: string) {
     if (this.hasObjective(text)) return;
     const { chips, rest } = this.goalParts();
     this.setGoals([...chips, text], rest);
-    // Some goals need a part of the brief: open it, and say so.
-    if (text === 'Push a song') {
-      this.showSound = true;
-      this.goalTip = 'Add the song below: the sound link creators must use, and which part.';
-    } else if (text === 'Get sales or sign-ups') {
-      this.showMore = true;
-      this.goalTip = 'Add a link to where people buy or sign up, and a promo code under More details, so you can count what creators bring in. Trendors counts views, not sales.';
-    } else if (text === 'Launch something new') {
+    // Some goals need a part of the brief: open it.
+    if (text === 'Push a song') this.showSound = true;
+    else if (text === 'Get sales or sign-ups') this.showMore = true;
+    else if (text === 'Launch something new') {
       // Launches work as a short burst. Only change dates the brand has not set themselves.
       const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
       if (untouched) this.setDuration(2);
-      this.goalTip = untouched ? 'Set to run for 2 weeks: launches work best as a short burst. Change the dates below if you need to.' : 'Launches work best as a short burst, 2 weeks or so.';
     }
   }
   setDuration(weeks: number) {

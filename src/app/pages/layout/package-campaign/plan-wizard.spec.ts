@@ -139,10 +139,8 @@ describe('PlanWizard', () => {
     expect(w.objectiveChoices).toEqual(['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups']);
     w.addObjective('Push a song');
     expect(w.showSound).toBe(true);
-    expect(w.goalTip).toContain('sound link');
     w.addObjective('Get sales or sign-ups');
     expect(w.showMore).toBe(true);
-    expect(w.goalTip).toContain('promo code');
     expect(w.form.objectives).toBe('Push a song. Get sales or sign-ups');
   });
 
@@ -156,22 +154,9 @@ describe('PlanWizard', () => {
     expect(w.form.objectives).toBe('Push a song. Mostly Lagos students');
     w.toggleObjective('Push a song');
     expect(w.form.objectives).toBe('Mostly Lagos students');
-    expect(w.goalTip).toBe('');
     w.form.objectives = 'We want to push a song fast';
     w.toggleObjective('Push a song');
     expect(w.hasObjective('Push a song')).toBe(false);
-  });
-
-  it('keeps typed goal notes apart from the chips, exactly as typed', () => {
-    const w = setup();
-    w.goalNotes = 'Mostly students. ';
-    expect(w.goalNotes).toBe('Mostly students. '); // a trailing full stop or space is not eaten while typing
-    w.toggleObjective('Push a song');
-    expect(w.form.objectives).toBe('Push a song. Mostly students. ');
-    expect(w.goalNotes).toBe('Mostly students. ');
-    w.goalNotes = 'Before the holidays';
-    expect(w.form.objectives).toBe('Push a song. Before the holidays');
-    expect(w.hasObjective('Push a song')).toBe(true);
   });
 
   it('words the questions for the goal: a song asks for the song and artist, not a product', () => {
@@ -210,7 +195,6 @@ describe('PlanWizard', () => {
     chosen.form.end_date = '2027-03-01';
     chosen.addObjective('Launch something new');
     expect(chosen.form.end_date).toBe('2027-03-01');
-    expect(chosen.goalTip).toContain('2 weeks or so');
   });
 
   it('keeps the brief short: the sound and the optional details are one line each until opened', async () => {
@@ -247,12 +231,12 @@ describe('PlanWizard', () => {
     expect(el.querySelector('textarea[placeholder^="Key messages"]')).not.toBeNull();
 
     // A song push: the questions ask about the song, and the sound sits right under it.
-    expect(text().indexOf('Song or sound to use')).toBeGreaterThan(text().indexOf('Anything else about the goal'));
+    expect(text().indexOf('Song or sound to use')).toBeGreaterThan(text().indexOf('Hashtags'));
     (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes('Push a song')) as HTMLButtonElement).click();
     fx.detectChanges();
     expect(text()).toContain('Song and artist');
     expect(text()).toContain('About the song');
-    expect(text().indexOf('Song or sound to use')).toBeLessThan(text().indexOf('Anything else about the goal'));
+    expect(text().indexOf('Song or sound to use')).toBeLessThan(text().indexOf('Hashtags'));
     await fx.whenStable(); // the moved field fills in what was typed on the next tick
     fx.detectChanges();
     expect((el.querySelector('input[placeholder^="https://www.tiktok.com/music"]') as HTMLInputElement).value).toBe('https://www.tiktok.com/music/Hook-123');
