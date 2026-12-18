@@ -74,6 +74,7 @@
               <button type="button" class="chip" [class.on]="form.objectives.toLowerCase().includes(o.toLowerCase())" (click)="addObjective(o)">{{ o }}</button>
             }
           </div>
+          @if (goalTip) { <p class="note note--ok goal-tip" role="status"><i class="ti ti-bulb" aria-hidden="true"></i> {{ goalTip }}</p> }
           <textarea [(ngModel)]="form.objectives" placeholder="Anything else you want creators to know about the goal"></textarea>
         </div>
         <div class="f"><span>Hashtags</span>

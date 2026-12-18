@@ -19,7 +19,8 @@ const STEPS = ['Package', 'About the campaign', 'Platforms & creators', 'Review 
 export { NICHE_SUGGESTIONS };
 import { COUNTRY_SUGGESTIONS } from '../../../core/utils/countries';
 export { COUNTRY_SUGGESTIONS };
-export const OBJECTIVE_CHOICES = ['Build brand awareness', 'Drive sales', 'Get app installs', 'Grow followers', 'Launch a product'];
+/** Why brands come to Trendors, in their words. Some also set up the form (see addObjective). */
+export const OBJECTIVE_CHOICES = ['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups'];
 const DEFAULT_USAGE_RIGHTS = 'The brand may repost the content on its own channels for 90 days.';
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -272,10 +273,26 @@ export class PlanWizard implements OnInit {
     else if (e.key === 'Backspace' && !this.draft[list] && this.form[list].length) this.form[list].pop();
   }
   private flushDrafts() { (['niches', 'audience_countries', 'hash_tags'] as const).forEach((k) => this.draft[k].trim() && this.addChip(k, this.draft[k])); }
+  /** A tip shown under the goals after a goal set something up, so the brand knows what changed. */
+  goalTip = '';
+
   addObjective(text: string) {
     const cur = this.form.objectives.trim();
     if (cur.toLowerCase().includes(text.toLowerCase())) return;
     this.form.objectives = cur ? `${cur}. ${text}` : text;
+    // Some goals need a part of the brief: open it, and say so.
+    if (text === 'Push a song') {
+      this.showSound = true;
+      this.goalTip = 'Add the song below: the sound link creators must use, and which part.';
+    } else if (text === 'Get sales or sign-ups') {
+      this.showMore = true;
+      this.goalTip = 'Add a link to where people buy or sign up, and a promo code under More details, so you can count what creators bring in. Trendors counts views, not sales.';
+    } else if (text === 'Launch something new') {
+      // Launches work as a short burst. Only change dates the brand has not set themselves.
+      const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
+      if (untouched) this.setDuration(2);
+      this.goalTip = untouched ? 'Set to run for 2 weeks: launches work best as a short burst. Change the dates below if you need to.' : 'Launches work best as a short burst, 2 weeks or so.';
+    }
   }
   setDuration(weeks: number) {
     const start = this.form.start_date ? new Date(this.form.start_date) : new Date();

@@ -134,6 +134,31 @@ describe('PlanWizard', () => {
     expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: '', sound_part: '', sound_rights: false });
   });
 
+  it('offers the four goals brands come for, and each sets up what it needs', () => {
+    const w = setup();
+    expect(w.objectiveChoices).toEqual(['Get seen by more people', 'Launch something new', 'Push a song', 'Get sales or sign-ups']);
+    w.addObjective('Push a song');
+    expect(w.showSound).toBe(true);
+    expect(w.goalTip).toContain('sound link');
+    w.addObjective('Get sales or sign-ups');
+    expect(w.showMore).toBe(true);
+    expect(w.goalTip).toContain('promo code');
+    expect(w.form.objectives).toBe('Push a song. Get sales or sign-ups');
+  });
+
+  it('makes a launch a 2-week burst, unless the brand already chose dates', () => {
+    const w = setup();
+    const start = new Date(w.form.start_date);
+    w.addObjective('Launch something new');
+    expect(Math.round((new Date(w.form.end_date).getTime() - start.getTime()) / 86_400_000)).toBe(14);
+    TestBed.resetTestingModule();
+    const chosen = setup();
+    chosen.form.end_date = '2027-03-01';
+    chosen.addObjective('Launch something new');
+    expect(chosen.form.end_date).toBe('2027-03-01');
+    expect(chosen.goalTip).toContain('2 weeks or so');
+  });
+
   it('keeps the brief short: the sound and the optional details are one line each until opened', async () => {
     const fx = TestBed.configureTestingModule({
       imports: [PlanWizard],
