@@ -82,6 +82,8 @@ export class CollaborationDetail implements OnInit {
 
   readonly isActive = computed(() => this.who().state === 'active');
   readonly rounds = computed(() => this.terms()?.revision_rounds ?? 0);
+  /** False on campaigns whose package skips draft review: creators post straight away. */
+  readonly draftReview = computed(() => this.terms()?.draft_review !== false);
 
   ngOnInit() { this.reload(); }
 
@@ -171,7 +173,7 @@ export class CollaborationDetail implements OnInit {
 
   /** For each draft the creator can hand in: may they upload, and up to what size (shown before they pick a file). */
   private async loadTickets() {
-    if (this.viewer !== 'creator' || !this.isActive()) return;
+    if (this.viewer !== 'creator' || !this.isActive() || !this.draftReview()) return;
     await Promise.all(this.items().filter((i) => DRAFTABLE.includes(i.state) && !this.up(i.id).ticket).map((i) => this.freshTicket(i.id).catch(() => null)));
   }
   private async freshTicket(id: number): Promise<DraftUploadTicket> {

@@ -86,7 +86,8 @@ describe('BrandHomePage', () => {
   });
 
   it('shows results across campaigns, and no price per 1,000 views before anyone is paid', async () => {
-    const { text } = await setup({ ...home, results: { campaigns: 2, views: 25_000, spent: 16_860, costPer1000Views: 674.4 } });
+    const { text } = await setup({ ...home, results: { campaigns: 2, videos: 6, views: 25_000, spent: 16_860, costPer1000Views: 674.4 } });
+    expect(text()).toContain('Videos6');
     expect(text()).toContain('Spent₦16,860');
     expect(text()).toContain('Views25k');
     expect(text()).toContain('Per 1,000 views₦674.4');

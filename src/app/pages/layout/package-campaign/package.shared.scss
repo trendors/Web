@@ -297,3 +297,12 @@ textarea.tall { min-height: 140px; }
 }
 .draft-note { color: var(--text2); overflow-wrap: anywhere; }
 .draft-media { display: block; width: 100%; max-width: 420px; max-height: 70vh; border-radius: 10px; background: #000; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+
+/* Create form: optional parts of the brief, folded into one line until the brand opens them. */
+.extra { display: grid; gap: 10px; margin: 4px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+  legend { padding: 0 6px; font-weight: 600; font-size: var(--fs-secondary); color: var(--text); small { font-weight: 400; color: var(--muted); } }
+  > .link { justify-self: start; }
+}
+.extra-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted);
+  .link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; font-weight: 600; &:hover { text-decoration: underline; } }
+}

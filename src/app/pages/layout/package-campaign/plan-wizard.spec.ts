@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { provideTestSettings } from '../../../core/testing/settings';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { TestBed } from '@angular/core/testing';
@@ -115,11 +116,53 @@ describe('PlanWizard', () => {
     expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
     wizard.form.platforms = ['instagram'];
     wizard.form.link = 'kicksco.ng';
-    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' };
+    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false };
     wizard.addChip('hash_tags', 'Sneaker Drop');
     const body: any = (wizard as any).payload();
     expect(body.hash_tags).toEqual(['#ad', '#SneakerDrop']);
     expect(body.link).toBe('kicksco.ng');
-    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '' });
+    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false });
+  });
+
+  it('sends a sound with its part and the rights confirmation, and removing it clears all three', () => {
+    const wizard = setup();
+    Object.assign(wizard.form.brief_details, { sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    wizard.showSound = true;
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    wizard.removeSound();
+    expect(wizard.showSound).toBe(false);
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: '', sound_part: '', sound_rights: false });
+  });
+
+  it('keeps the brief short: the sound and the optional details are one line each until opened', async () => {
+    const fx = TestBed.configureTestingModule({
+      imports: [PlanWizard],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: { packages: async () => [], connectablePlatforms: async () => ['twitter'] } }, { provide: ToastService, useValue: { show: () => undefined } }],
+    }).createComponent(PlanWizard);
+    const w = fx.componentInstance;
+    fx.detectChanges();
+    await vi.waitFor(() => expect(w.loading()).toBe(false));
+    w.step.set(1); // after loading, which opens the first step
+    fx.detectChanges();
+    const el = fx.nativeElement as HTMLElement;
+    const text = () => (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text()).toContain('Add a song or sound');
+    expect(text()).toContain('Add more details');
+    expect(el.querySelector('textarea[placeholder^="Key messages"]')).toBeNull();
+    (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Add a song or sound')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(text()).toContain('Song or sound to use');
+    // The rights box appears once there is a link.
+    expect(text()).not.toContain('I own this song or sound');
+    const soundInput = el.querySelector('input[placeholder^="https://www.tiktok.com/music"]') as HTMLInputElement;
+    soundInput.value = 'https://www.tiktok.com/music/Hook-123';
+    soundInput.dispatchEvent(new Event('input'));
+    fx.detectChanges();
+    await fx.whenStable();
+    fx.detectChanges();
+    expect(text()).toContain('I own this song or sound, or have permission to promote it.');
+    (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Add more details')) as HTMLButtonElement).click();
+    fx.detectChanges();
+    expect(el.querySelector('textarea[placeholder^="Key messages"]')).not.toBeNull();
   });
 });

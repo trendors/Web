@@ -30,6 +30,8 @@ export interface PackageInfo {
   managed: boolean;
   is_active: boolean;
   sort_order: number;
+  /** False: creators post straight away, with no draft for the brand to approve first. */
+  draft_review?: boolean;
   /** Per post. null = this package does not price creators and the brand sets budgets by hand. */
   base_fee: number | string | null;
   max_fee: number | string | null;
@@ -73,10 +75,15 @@ export interface CampaignBrief {
   dos: string | null;
   donts: string | null;
   notes: string | null;
+  /** A song or sound creators must use, and which part. */
+  sound?: { url: string; part: string | null } | null;
 }
 
 /** What the brand types for the brief beyond the description (sent as brief_details). */
-export interface BriefDetailsForm { handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string }
+export interface BriefDetailsForm {
+  handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string;
+  sound_url: string; sound_part: string; sound_rights: boolean;
+}
 
 export interface PlanForm {
   name: string;
@@ -126,6 +133,8 @@ export interface PlanSummary {
   usageRights: string | null;
   brief: string | null;
   briefDetails?: CampaignBrief;
+  /** The brand confirmed the rights to the sound. */
+  soundRights?: boolean;
   rewards: { milestones: Milestone[]; campaignBonusRule: BonusRule | null };
   filters: { niches: string[]; platforms: string[]; creatorCountries: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null };
   deliverables: Deliverable[];
@@ -171,6 +180,8 @@ export interface OfferTerms {
   cure_period_days: number;
   dispute_window_days: number;
   cancel_earned_fee_policy: string;
+  /** False: no draft review, the creator posts straight away. Absent means drafts are reviewed. */
+  draft_review?: boolean;
 }
 
 export type CollabState = 'applied' | 'invited' | 'selected' | 'active' | 'completed' | 'declined' | 'not_selected' | 'expired' | 'withdrawn' | 'cancelled';
@@ -296,7 +307,7 @@ export interface BrandHomeCampaign {
   views: number | null; postsLive: number | null; postsPromised: number | null; spent: number | null; funded: number | null;
 }
 /** Across live and finished campaigns: spent (creator pay plus the fee), views, and so the price of 1,000 views. */
-export interface BrandResults { campaigns: number; views: number; spent: number; costPer1000Views: number | null }
+export interface BrandResults { campaigns: number; /** Posts confirmed live. */ videos?: number; views: number; spent: number; costPer1000Views: number | null }
 export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCampaign[]; results?: BrandResults }
 
 /** A creator's Home: what needs them, money by stage, connected accounts and track record. */

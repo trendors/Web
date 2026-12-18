@@ -64,7 +64,7 @@
             </div>
             <p class="hint">
               @if (i.due_at) { Due {{ i.due_at | date: 'mediumDate' }} · }
-              Revisions {{ i.revision_count }}/{{ rounds() }}
+              @if (draftReview()) { Revisions {{ i.revision_count }}/{{ rounds() }} } @else { No draft review }
               @if (i.window_ends_at) { · Results window {{ windowLeft(i) }} }
             </p>
             @if (i.draft_file_id || i.draft_file_removed_at || i.draft_url) {
@@ -112,7 +112,7 @@
               @if (i.state === 'revision_requested') {
                 <p class="note note--warn"><strong>The brand asked for changes:</strong> {{ lastFeedback(i) ?? 'No details were given. Check History or message the brand.' }}</p>
               }
-              @if (i.state === 'awaiting_submission' || i.state === 'revision_requested') {
+              @if ((i.state === 'awaiting_submission' && draftReview()) || i.state === 'revision_requested') {
                 <div class="draft-form">
                   @if (up(i.id).ticket; as t) {
                     @if (t.available) {
@@ -160,13 +160,17 @@
                   </div>
                 </div>
               }
-              @if (i.state === 'awaiting_publication') {
+              @if (i.state === 'awaiting_publication' || (i.state === 'awaiting_submission' && !draftReview())) {
                 @if (lastPostRejection(i); as why) {
                   <div class="callout callout--bad" role="alert"><strong>Your last post was not accepted</strong><p>{{ why }}</p></div>
                 }
                 <div class="callout callout--action" role="status">
                   <strong>Next step: publish your post</strong>
-                  <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
+                  @if (i.state === 'awaiting_submission') {
+                    <p>No draft review on this campaign: post it straight away, following the brief, then send the live link below. Posting counts as approval, so make sure it has everything the brief asks for.</p>
+                  } @else {
+                    <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
+                  }
                   @if (terms()?.platforms; as anyOf) { @if (anyOf.length > 1) { <p>Post it once, on whichever of {{ anyOfText(anyOf) }} you prefer. Use an account you have connected under Profile → Socials.</p> } }
                   <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
                 </div>

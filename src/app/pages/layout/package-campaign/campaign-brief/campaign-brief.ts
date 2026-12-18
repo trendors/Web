@@ -14,6 +14,14 @@ import { platformName } from '../package-format';
     @let b = brief();
     <div class="brief">
       @if (b.description) { <p class="brief__desc">{{ b.description }}</p> }
+      @if (b.sound; as s) {
+        <div class="brief__row brief__sound"><span class="brief__label brief__label--ok">Use this sound</span>
+          <div>
+            <a class="brief__chip" [href]="s.url" target="_blank" rel="noopener noreferrer"><i class="ti ti-music" aria-hidden="true"></i> Open the sound <i class="ti ti-external-link" aria-hidden="true"></i></a>
+            <p class="brief__hint">@if (s.part) { Use {{ s.part }}. } Use this exact sound in your video (tap "Use this sound" on it), not a re-upload, so it counts for the artist.</p>
+          </div>
+        </div>
+      }
       @if (b.dos) { <div class="brief__row"><span class="brief__label brief__label--ok">Say or show</span><p>{{ b.dos }}</p></div> }
       @if (b.donts) { <div class="brief__row"><span class="brief__label brief__label--no">Avoid</span><p>{{ b.donts }}</p></div> }
       @if (handleList().length) {
@@ -57,6 +65,7 @@ import { platformName } from '../package-format';
     .brief__chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text);
       font: inherit; font-size: var(--fs-secondary); cursor: pointer; text-decoration: none; i { color: var(--muted); } &:hover { border-color: var(--border-strong); } }
     .brief__ad { font-size: var(--fs-caption) !important; color: var(--muted) !important; }
+    .brief__hint { margin-top: 6px !important; font-size: var(--fs-caption); }
   `],
 })
 export class CampaignBriefView {

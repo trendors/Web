@@ -50,6 +50,7 @@
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
               @if (p.features?.length) { <ul>@for (f of p.features; track f) { <li>{{ f }}</li> }</ul> }
+              @if (p.draft_review === false) { <span class="pill pill--blue">No draft review · creators post straight away</span> }
               @if (p.managed) { <span class="pill pill--amber">Managed · reviewed by Trendors</span> }
             </button>
           } @empty {
@@ -67,10 +68,6 @@
         <label class="f">Brand, product or service<input [(ngModel)]="form.product" maxlength="200" /></label>
         <label class="f">About the campaign<small>What you're promoting, who it's for, and how the post should feel. Creators read this first.</small>
           <textarea class="tall" [(ngModel)]="form.description" maxlength="10000" placeholder="e.g. We're launching the Kicks Runner 2, a light everyday sneaker for young professionals in Lagos. Show it in real life: on the way to work, out with friends. Keep it natural, not an advert."></textarea></label>
-        <div class="row">
-          <label class="f">What to say or show <small>(optional)</small><textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
-          <label class="f">What to avoid <small>(optional)</small><textarea [(ngModel)]="form.brief_details.donts" maxlength="3000" placeholder="e.g. No other brands in shot, no price claims"></textarea></label>
-        </div>
         <div class="f"><span>Goal <small>(optional)</small></span>
           <div class="chips">
             @for (o of objectiveChoices; track o) {
@@ -88,11 +85,36 @@
             <input class="chip-input" [(ngModel)]="draft.hash_tags" (keydown)="onChipKey($event, 'hash_tags')" (blur)="addChip('hash_tags', draft.hash_tags)" placeholder="Add a hashtag and press Enter" />
           </div>
         </div>
-        <div class="row">
-          <label class="f">Link <small>(optional)</small><input [(ngModel)]="form.link" maxlength="500" placeholder="yourbrand.com/product" inputmode="url" /></label>
-          <label class="f">Promo code <small>(optional)</small><input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. KICKS10" /></label>
-        </div>
-        <label class="f">Anything else <small>(optional)</small><textarea [(ngModel)]="form.brief_details.notes" maxlength="3000" placeholder="Timing, tone, a post you liked, anything creators should know"></textarea></label>
+        <label class="f">Link <small>(optional)</small><input [(ngModel)]="form.link" maxlength="500" placeholder="yourbrand.com/product" inputmode="url" /></label>
+
+        <!-- Optional extras stay folded away, so a simple campaign is a short form. -->
+        @if (showSound) {
+          <fieldset class="extra">
+            <legend>Song or sound to use</legend>
+            <label class="f">Sound link<small>The TikTok sound (or Instagram audio) every creator must use in their video.</small>
+              <input [(ngModel)]="form.brief_details.sound_url" maxlength="500" placeholder="https://www.tiktok.com/music/…" inputmode="url" /></label>
+            <label class="f">Which part <small>(optional)</small><input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. the hook, 0:45 to 1:00" /></label>
+            @if (form.brief_details.sound_url.trim()) {
+              <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.sound_rights" /> <span>I own this song or sound, or have permission to promote it.</span></label>
+            }
+            <button type="button" class="link" (click)="removeSound()">Remove the sound</button>
+          </fieldset>
+        } @else {
+          <p class="note extra-add"><button type="button" class="link" (click)="showSound = true"><i class="ti ti-music" aria-hidden="true"></i> Add a song or sound</button> for creators to use in their videos</p>
+        }
+        @if (showMore) {
+          <fieldset class="extra">
+            <legend>More details <small>(optional)</small></legend>
+            <div class="row">
+              <label class="f">What to say or show<textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
+              <label class="f">What to avoid<textarea [(ngModel)]="form.brief_details.donts" maxlength="3000" placeholder="e.g. No other brands in shot, no price claims"></textarea></label>
+            </div>
+            <label class="f">Promo code<input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. KICKS10" /></label>
+            <label class="f">Anything else<textarea [(ngModel)]="form.brief_details.notes" maxlength="3000" placeholder="Timing, tone, a post you liked, anything creators should know"></textarea></label>
+          </fieldset>
+        } @else {
+          <p class="note extra-add"><button type="button" class="link" (click)="showMore = true"><i class="ti ti-plus" aria-hidden="true"></i> Add more details</button> What to say or avoid, a promo code, other notes</p>
+        }
         <div class="f"><span>When</span>
           <div class="row">
             <label class="f">Starts<input type="date" [(ngModel)]="form.start_date" /></label>
@@ -139,7 +161,7 @@
       @if (priced()) {
         <section class="card">
           <h2>Platforms</h2>
-          <p class="note">Choose where creators can post. Each creator makes one post, on whichever of these platforms they use, so picking more platforms lets more creators take part without costing more. {{ summary()?.revisionPolicy?.includedRounds ?? 2 }} revision rounds are included.</p>
+          <p class="note">Choose where creators can post. Each creator makes one post, on whichever of these platforms they use, so picking more platforms lets more creators take part without costing more. @if (chosenPackage()?.draft_review === false) { There is no draft review: creators post straight away. } @else { {{ summary()?.revisionPolicy?.includedRounds ?? 2 }} revision rounds are included. }</p>
           @if (unavailableChosen().length) {
             <p class="note note--warn" role="alert">Creators cannot connect {{ unavailableChosen().map(platformName).join(', ') }} yet, so this campaign cannot be submitted. Remove it and choose {{ connectable().map(platformName).join(' or ') }}.</p>
           }
@@ -282,7 +304,7 @@
             <div><dt>Niches</dt><dd>{{ s.filters.niches.join(', ') || 'None' }}</dd></div>
             <div><dt>Followers</dt><dd>{{ s.filters.followerMin ?? 0 }} – {{ s.filters.followerMax ?? 'no limit' }}</dd></div>
             <div><dt>Runs</dt><dd>{{ s.deadlines.start | date: 'mediumDate' }} – {{ s.deadlines.end | date: 'mediumDate' }}</dd></div>
-            <div><dt>Revisions</dt><dd>{{ s.revisionPolicy.includedRounds }} included</dd></div>
+            <div><dt>Revisions</dt><dd>@if (chosenPackage()?.draft_review === false) { None: creators post straight away } @else { {{ s.revisionPolicy.includedRounds }} included }</dd></div>
             <div><dt>Measurement</dt><dd>{{ s.measurement.hours ? s.measurement.hours + ' hours' : s.measurement.days + ' days' }} from {{ s.measurement.startsAt }}</dd></div>
             <div><dt>Cancellation terms</dt><dd><a href="/terms#cancellation" target="_blank" rel="noopener">{{ s.cancellationTermsVersion }}</a></dd></div>
           </dl>

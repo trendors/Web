@@ -10,9 +10,9 @@ const terms = { lines: [], brief: null, base_fee_total: 5000, reward_allocation:
 const base = { id: 11, content_type: 'post', platform: 'instagram', unit: 1, base_fee: 5000, fee_state: 'reserved', revision_count: 0, due_at: null, draft_url: null, draft_note: null, post_url: null, approved_at: null, verified_at: null, window_ends_at: null, paid_at: null };
 const ticket = { available: true, uploadUrl: 'https://api.cloudinary.com/v1_1/t', params: { image: {}, video: {} }, maxMb: 40, maxSeconds: 90, brand: 'Auralis Audio' };
 
-async function setup(as: 'creator' | 'brand', item: Record<string, unknown>, tk: unknown = ticket) {
+async function setup(as: 'creator' | 'brand', item: Record<string, unknown>, tk: unknown = ticket, termsOver: Record<string, unknown> = {}) {
   const api = {
-    terms: vi.fn(async () => [{ terms }]), content: vi.fn(async () => [item]), rewards: vi.fn(async () => null), disputes: vi.fn(async () => []),
+    terms: vi.fn(async () => [{ terms: { ...terms, ...termsOver } }]), content: vi.fn(async () => [item]), rewards: vi.fn(async () => null), disputes: vi.fn(async () => []),
     mine: vi.fn(async () => [{ id: 5, campaign: 'Launch', state: 'active' }]), roster: vi.fn(async () => [{ id: 5, name: 'Chinedu', state: 'active' }]),
     contentHistory: vi.fn(async () => []), draftUploadTicket: vi.fn(async () => tk), submitDraft: vi.fn(async () => ({})),
     draftFile: vi.fn(async () => ({ url: 'https://res.cloudinary.com/t/video/authenticated/s--sig--/draft.mp4', kind: 'video' })),
@@ -25,7 +25,7 @@ async function setup(as: 'creator' | 'brand', item: Record<string, unknown>, tk:
   const f = TestBed.createComponent(CollaborationDetail);
   f.detectChanges();
   await f.componentInstance.reload();
-  await vi.waitFor(() => expect(as === 'creator' ? api.draftUploadTicket : api.content).toHaveBeenCalled());
+  await vi.waitFor(() => expect(as === 'creator' && termsOver['draft_review'] !== false ? api.draftUploadTicket : api.content).toHaveBeenCalled());
   await f.whenStable();
   f.detectChanges();
   const text = () => (f.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
@@ -76,5 +76,16 @@ describe('CollaborationDetail: drafts', () => {
   it('says when a settled draft\'s file was deleted', async () => {
     const { text } = await setup('brand', { ...base, state: 'verified', draft_file_id: null, draft_file_removed_at: '2026-12-01T00:00:00Z' });
     expect(text()).toContain('The uploaded file was deleted after the work was settled.');
+  });
+
+  it('on a campaign without draft review, asks the creator to post straight away, with no draft form', async () => {
+    const { el, api, text } = await setup('creator', { ...base, state: 'awaiting_submission' }, ticket, { draft_review: false, revision_rounds: 0 });
+    expect(text()).toContain('Next step: publish your post');
+    expect(text()).toContain('No draft review on this campaign: post it straight away');
+    expect(text()).toContain('No draft review');
+    expect(text()).not.toContain('Submit for review');
+    expect(text()).not.toContain('Revisions 0/0');
+    expect(el.querySelector('input[type=file]')).toBeNull();
+    expect(api.draftUploadTicket).not.toHaveBeenCalled();
   });
 });

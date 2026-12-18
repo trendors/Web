@@ -25,6 +25,15 @@ describe('the brief creators see', () => {
     }
   });
 
+  it('gives the sound to use, which part, and how to use it so it counts', () => {
+    const { el } = render({ ...brief, sound: { url: 'https://www.tiktok.com/music/Hook-123', part: 'the hook, 0:45 to 1:00' } });
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Use this sound');
+    expect(text).toContain('Use the hook, 0:45 to 1:00.');
+    expect(text).toContain('not a re-upload');
+    expect(el.querySelector('a[href="https://www.tiktok.com/music/Hook-123"]')).not.toBeNull();
+  });
+
   it('copies a handle in one tap', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.assign(navigator, { clipboard: { writeText } });
