@@ -116,22 +116,22 @@ describe('PlanWizard', () => {
     expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
     wizard.form.platforms = ['instagram'];
     wizard.form.link = 'kicksco.ng';
-    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false };
+    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false };
     wizard.addChip('hash_tags', 'Sneaker Drop');
     const body: any = (wizard as any).payload();
     expect(body.hash_tags).toEqual(['#ad', '#SneakerDrop']);
     expect(body.link).toBe('kicksco.ng');
-    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_rights: false });
+    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
   });
 
-  it('sends a sound with its part and the rights confirmation, and removing it clears all three', () => {
+  it('sends a sound with its part and the rights confirmation, and removing it clears them all', () => {
     const wizard = setup();
-    Object.assign(wizard.form.brief_details, { sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    Object.assign(wizard.form.brief_details, { sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_example_url: 'https://www.tiktok.com/@a/video/1', sound_rights: true });
     wizard.showSound = true;
-    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_rights: true });
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: 'https://www.tiktok.com/music/Hook-123', sound_part: 'the hook', sound_example_url: 'https://www.tiktok.com/@a/video/1', sound_rights: true });
     wizard.removeSound();
     expect(wizard.showSound).toBe(false);
-    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: '', sound_part: '', sound_rights: false });
+    expect((wizard as any).payload().brief_details).toMatchObject({ sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
   });
 
   it('offers the four goals brands come for, and each sets up what it needs', () => {

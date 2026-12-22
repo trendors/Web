@@ -77,7 +77,7 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_rights: false },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false },
   platforms: [], niches: [], audience_countries: [],
   follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
@@ -169,7 +169,7 @@ export class PlanWizard implements OnInit {
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
   removeSound() {
-    Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_rights: false });
+    Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
   }
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
@@ -203,7 +203,8 @@ export class PlanWizard implements OnInit {
       brief_details: {
         handles: { ...(s.briefDetails?.handles ?? {}) }, dos: s.briefDetails?.dos ?? '', donts: s.briefDetails?.donts ?? '',
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
-        sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '', sound_rights: !!s.soundRights,
+        sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '',
+        sound_example_url: s.briefDetails?.sound?.example ?? '', sound_rights: !!s.soundRights,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
