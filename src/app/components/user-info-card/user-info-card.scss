@@ -247,6 +247,15 @@ $space-4: 16px;
 // Card shell
 // ─────────────────────────────────────────────
 
+.stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: (-$space-1) 0 $space-1;
+  font-size: var(--fs-caption);
+  color: $faint;
+}
+
 .mini-dashboard {
   background: $surface;
   border: 1px solid $hairline;
@@ -425,7 +434,7 @@ $space-4: 16px;
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: $space-2;
   margin-bottom: $space-4;
 }
@@ -457,6 +466,7 @@ $space-4: 16px;
   font-weight: 700;
   font-size: var(--fs-body);
   color: $ink;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

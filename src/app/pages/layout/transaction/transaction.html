@@ -1,6 +1,7 @@
 <section class="tx-page">
   <header class="ui-page-header">
     <h1>Transactions</h1>
+    <app-hide-amounts-button />
   </header>
 
   <div class="ui-scroll-x filters" role="group" aria-label="Filter transactions">
@@ -49,7 +50,7 @@
               </div>
               <span class="tx-amount tabular" [class.credit]="tx.type === TransactionType.CREDIT && !isFailed(tx)" [class.failed]="isFailed(tx)"
                     [attr.aria-label]="isFailed(tx) ? 'Not charged: this transaction failed' : null">
-                {{ tx.type === TransactionType.CREDIT ? '+' : '−' }}{{ tx.amount | currency: (tx.currency || 'NGN') : 'symbol-narrow' : '1.0-2' }}
+                {{ tx.type === TransactionType.CREDIT ? '+' : '−' }}{{ (tx.amount | currency: (tx.currency || 'NGN') : 'symbol-narrow' : '1.0-2') ?? '' | privateAmount }}
               </span>
             </li>
           }

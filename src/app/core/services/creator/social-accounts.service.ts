@@ -7,6 +7,9 @@ import { environment } from '../../../../environments/environment';
 export interface SocialAccount {
   platform: string;
   handle: string | null;
+  /** The name and picture on the account itself, when the platform shares them. */
+  displayName?: string | null;
+  image?: string | null;
   followers: number | null;
   updatedAt: string | null;
   /** "today", "2 days ago". */

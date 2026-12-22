@@ -4,6 +4,7 @@ import { Store } from '@ngrx/store';
 import { catchError, throwError } from 'rxjs';
 import { logoutUser } from '../../store/auth/logout/logout.action';
 import { isPlatformBrowser } from '@angular/common';
+import { withReadableMessage } from '../utils/http-error';
 import { ToastService } from '../../components/toast/toast.service';
 
 function readToken(): string | null {
@@ -44,7 +45,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         toast.show('Your account is suspended. Contact support if you think this is a mistake.', 'error', 8000);
         store.dispatch(logoutUser());
       }
-      return throwError(() => error);
+      return throwError(() => (error instanceof HttpErrorResponse ? withReadableMessage(error) : error));
     }),
   );
 };

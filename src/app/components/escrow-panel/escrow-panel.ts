@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
 import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../toast/toast.service';
@@ -13,7 +14,7 @@ import { PlatformSettingsService } from '../../core/services/settings/platform-s
 @Component({
   selector: 'app-escrow-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PrivateAmountPipe],
   templateUrl: './escrow-panel.html',
   styleUrl: './escrow-panel.scss',
 })

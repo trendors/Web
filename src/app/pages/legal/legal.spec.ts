@@ -28,6 +28,9 @@ describe('Legal pages', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Privacy Policy');
     for (const s of ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list']) expect(el.textContent).toContain(s);
     expect(el.textContent).toContain('Nigeria Data Protection Act 2023');
+    // The weekly read of recent videos (usual views) has to be disclosed, not only the submitted ones.
+    expect(el.textContent).toContain('dates and view counts of your recent public videos');
+    expect(el.textContent).not.toContain('only the videos you submit');
   });
 
   it('shows the Acceptable Use Policy', () => {

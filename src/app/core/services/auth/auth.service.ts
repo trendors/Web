@@ -1,3 +1,4 @@
+import { httpErrorText } from '../../utils/http-error';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
@@ -33,7 +34,7 @@ export class AuthService {
         ? error.error.message[0]
         : error.error.message;
     } else {
-      errorMessage = `Server returned code: ${error.status}, error message is: ${error.message}`;
+      errorMessage = httpErrorText(error);
     }
 
     // Keep the server's reason code, so a screen can offer the right next step (for example, resend the link).

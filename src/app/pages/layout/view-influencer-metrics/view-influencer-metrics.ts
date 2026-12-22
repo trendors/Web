@@ -1,4 +1,5 @@
 import { Component, ChangeDetectorRef, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, filter } from 'rxjs';
 import { RealtimeEvent, SocketService } from '../../../socket.service';
@@ -47,7 +48,7 @@ const FALLBACK_AVATAR =
 
 @Component({
     selector: 'app-view-influencer-metrics',
-    imports: [CommonModule],
+    imports: [CommonModule, PrivateAmountPipe],
     templateUrl: './view-influencer-metrics.html',
     styleUrl: './view-influencer-metrics.scss',
 })

@@ -7,8 +7,9 @@
   <div class="topbar__actions">
     <a class="topbar__wallet tabular" routerLink="/home/profile" aria-label="Wallet balance">
       <i class="ti ti-wallet" aria-hidden="true"></i>
-      {{ balance() }}
+      {{ balance() | privateAmount }}
     </a>
+    <app-hide-amounts-button />
 
     <button class="ui-icon-btn topbar__menu" type="button" aria-label="Open menu" (click)="toggleDrawer()">
       <i class="ti ti-menu-2" aria-hidden="true"></i>

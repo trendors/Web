@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { RouterLink } from '@angular/router';
@@ -25,7 +26,7 @@ export interface ShareViewModel extends Share {
 
 @Component({
   selector: 'app-main',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PrivateAmountPipe],
   templateUrl: './shares.html',
   styleUrl: './shares.scss',
 })

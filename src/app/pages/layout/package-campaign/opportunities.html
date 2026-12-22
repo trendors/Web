@@ -228,9 +228,9 @@
           <section class="card">
             <h2>Earnings</h2>
             <dl class="kv">
-              <div><dt>Paid to you</dt><dd><strong>{{ naira(w.earnings.basePaid + w.earnings.bonusPaid) }}</strong></dd></div>
-              <div><dt>Base fees on the way</dt><dd>{{ naira(w.earnings.baseComing) }}</dd></div>
-              @if (w.earnings.bonusWaiting > 0) { <div><dt>Bonus earned, being paid</dt><dd>{{ naira(w.earnings.bonusWaiting) }}</dd></div> }
+              <div><dt>Paid to you</dt><dd><strong>{{ naira(w.earnings.basePaid + w.earnings.bonusPaid) | privateAmount }}</strong></dd></div>
+              <div><dt>Base fees on the way</dt><dd>{{ naira(w.earnings.baseComing) | privateAmount }}</dd></div>
+              @if (w.earnings.bonusWaiting > 0) { <div><dt>Bonus earned, being paid</dt><dd>{{ naira(w.earnings.bonusWaiting) | privateAmount }}</dd></div> }
               @if (w.earnings.nextBonusCheck) { <div><dt>Next bonus check</dt><dd>{{ w.earnings.nextBonusCheck | date: 'medium' }}</dd></div> }
             </dl>
             <p class="note">Base fees are paid after your post is verified live. A bonus is decided once the results window closes. Withdraw from your wallet under Profile.</p>

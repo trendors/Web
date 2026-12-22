@@ -1,4 +1,5 @@
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
@@ -29,7 +30,7 @@ const PAGE = 10;
 @Component({
   selector: 'app-opportunities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView],
+  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView, PrivateAmountPipe],
   templateUrl: './opportunities.html',
   styleUrl: './package.shared.scss',
 })

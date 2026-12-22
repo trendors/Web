@@ -60,8 +60,8 @@ describe('UserInfoCard', () => {
       await settle();
       expect(api.get).toHaveBeenCalledWith('creative');
       expect(stats()).toEqual([
-        { label: 'Available', value: '₦9,000', href: '/home/profile?tab=wallet' },
-        { label: 'Earned', value: '₦15,000', href: '/home/transactions' },
+        { label: 'Available', value: '₦9K', href: '/home/profile?tab=wallet' },
+        { label: 'Earned', value: '₦15K', href: '/home/transactions' },
         { label: 'Active', value: '4', href: '/home/opportunities?tab=mine' },
       ]);
     });
@@ -90,14 +90,23 @@ describe('UserInfoCard', () => {
       expect(stats()).toEqual([
         { label: 'Live', value: '13', href: '/home/view-campaign' },
         { label: 'Creators', value: '5', href: '/home/view-campaign' },
-        { label: 'Paid out', value: '₦22,000', href: '/home/transactions' },
+        { label: 'Paid out', value: '₦22K', href: '/home/transactions' },
       ]);
+    });
+
+    it('the eye button hides every value, the held amount too', async () => {
+      await openAs('brand', brand);
+      await settle();
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('app-hide-amounts-button button')!.click();
+      fixture.detectChanges();
+      expect(stats().map((s) => s.value)).toEqual(['••••', '••••', '₦••••']);
+      expect(hint()?.text).toBe('₦•••• held for creators');
     });
 
     it('says how much is still held for creators', async () => {
       await openAs('brand', brand);
       await settle();
-      expect(hint()).toEqual({ text: '₦48,000 held for creators', href: '/home/view-campaign' });
+      expect(hint()).toEqual({ text: '₦48K held for creators', href: '/home/view-campaign' });
     });
 
     it('shows no held line when nothing is held', async () => {
@@ -114,7 +123,7 @@ describe('UserInfoCard', () => {
       expect(stats().map((s) => s.value)).toEqual(['…', '…', '…']);
       release(creator);
       await settle();
-      expect(stats().map((s) => s.value)).toEqual(['₦9,000', '₦15,000', '4']);
+      expect(stats().map((s) => s.value)).toEqual(['₦9K', '₦15K', '4']);
     });
 
     it('shows a dash when they cannot be loaded', async () => {
@@ -155,6 +164,23 @@ describe('UserInfoCard', () => {
     });
   });
 
+  it('the exact amount is in the tooltip; the eye button hides every value in the card', async () => {
+    await openAs('creative', { ...creator, available: 447_900.5 });
+    await settle();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.stat-value')!.getAttribute('title')).toBe('₦447,900.5');
+    const eye = el.querySelector<HTMLButtonElement>('app-hide-amounts-button button')!;
+    expect(eye.getAttribute('aria-label')).toBe('Hide amounts');
+    eye.click();
+    fixture.detectChanges();
+    expect(stats().map((s) => s.value)).toEqual(['₦••••', '₦••••', '••••']);
+    expect(el.innerHTML).not.toContain('447');
+    expect(eye.getAttribute('aria-label')).toBe('Show amounts');
+    eye.click();
+    fixture.detectChanges();
+    expect(stats().map((s) => s.value)).toEqual(['₦447K', '₦15K', '4']);
+  });
+
   it('no longer shows the old made-up figures', async () => {
     await openAs('creative', creator);
     await settle();
@@ -166,7 +192,7 @@ describe('UserInfoCard', () => {
   });
 
   it.each([
-    [0, '₦0'], [9000, '₦9,000'], [447000, '₦447,000'], [999999, '₦999,999'], [1_250_000, '₦1.3M'], [12_000_000, '₦12M'], [1234.5, '₦1,234.5'], [null, '₦0'],
+[0, '₦0'], [950.75, '₦950'], [9000, '₦9K'], [1250, '₦1.2K'], [12_599, '₦12.5K'], [447_900, '₦447K'], [999_999, '₦999K'], [1_250_000, '₦1.2M'], [12_000_000, '₦12M'], [2_500_000_000, '₦2.5B'], [null, '₦0'],
   ])('writes %j as %s', async (n, text) => {
     await openAs('creative', creator);
     expect(component.money(n as number)).toBe(text);

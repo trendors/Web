@@ -1,4 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
@@ -9,7 +10,7 @@ import { errText } from '../package-campaign/package-format';
 /** One share campaign from the brand's side: how many shares are in each stage, what was paid, and what is left. */
 @Component({
   selector: 'app-share-manage',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, PrivateAmountPipe],
   templateUrl: './share-manage.html',
   styleUrl: '../package-campaign/package.shared.scss',
 })

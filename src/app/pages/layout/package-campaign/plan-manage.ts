@@ -1,4 +1,5 @@
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +21,7 @@ type Tab = 'creators' | 'find' | 'terms' | 'history' | 'report';
 @Component({
   selector: 'app-plan-manage',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel],
+  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel, PrivateAmountPipe],
   templateUrl: './plan-manage.html',
   styleUrl: './package.shared.scss',
 })

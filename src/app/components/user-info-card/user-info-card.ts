@@ -1,4 +1,7 @@
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { shortAmount } from '../../core/utils/short-amount';
+import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
+import { HideAmountsButton } from '../../components/hide-amounts-button/hide-amounts-button';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { selectCurrentUser } from '../../store/auth/sharedState/auth.selector';
 import { Store } from '@ngrx/store';
@@ -11,7 +14,7 @@ import { hasBrandProfile, hasCreativeProfile } from '../../core/utils/user-displ
 
 @Component({
   selector: 'app-user-info-card',
-  imports: [CommonModule, AsyncPipe, RouterLink],
+  imports: [CommonModule, AsyncPipe, RouterLink, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './user-info-card.html',
   styleUrls: ['./user-info-card.scss'],
 })
@@ -50,19 +53,24 @@ export class UserInfoCard {
     }
   }
 
-  /** ₦ with thousands separators; millions are shortened so it fits the card. */
+  /** The full amount, for the tooltip. */
+  exact(value: number | null | undefined): string {
+    return `₦${Number(value ?? 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+  }
+
   money(value: number | null | undefined): string {
-    const n = Number(value ?? 0);
-    if (n >= 1_000_000) return `₦${Number((n / 1_000_000).toFixed(1))}M`;
-    return `₦${n.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+    return shortAmount(value);
   }
 
   // What each slot reads from the summary. Each ignores a summary that belongs to the other profile.
   readonly brandLive = (s: ProfileSummary) => (s.profile === 'brand' ? String(s.live) : '—');
   readonly brandCreators = (s: ProfileSummary) => (s.profile === 'brand' ? String(s.creators) : '—');
   readonly brandPaidOut = (s: ProfileSummary) => (s.profile === 'brand' ? this.money(s.paidOut) : '—');
+  readonly brandPaidOutExact = (s: ProfileSummary) => (s.profile === 'brand' ? this.exact(s.paidOut) : '—');
   readonly creatorAvailable = (s: ProfileSummary) => (s.profile === 'creative' ? this.money(s.available) : '—');
+  readonly creatorAvailableExact = (s: ProfileSummary) => (s.profile === 'creative' ? this.exact(s.available) : '—');
   readonly creatorEarned = (s: ProfileSummary) => (s.profile === 'creative' ? this.money(s.earned) : '—');
+  readonly creatorEarnedExact = (s: ProfileSummary) => (s.profile === 'creative' ? this.exact(s.earned) : '—');
   readonly creatorActive = (s: ProfileSummary) => (s.profile === 'creative' ? String(s.active) : '—');
 
   /** Money still held in escrow for creators, shown under "Paid out", when there is any. */

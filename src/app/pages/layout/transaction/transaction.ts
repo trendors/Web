@@ -1,5 +1,7 @@
 
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
+import { HideAmountsButton } from '../../../components/hide-amounts-button/hide-amounts-button';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -19,7 +21,7 @@ export interface PageEvent {
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './transaction.html',
   styleUrl: './transaction.scss',
 })

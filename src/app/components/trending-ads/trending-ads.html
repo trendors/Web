@@ -7,9 +7,7 @@
 
     @if (loading) {
       <p class="trending__state">Loading campaigns…</p>
-    } @else if (error) {
-      <p class="trending__state trending__state--error">{{ error }}</p>
-    } @else if (campaigns.length === 0) {
+    } @else if (campaigns.length === 0 && !failed) {
       <p class="trending__state">No campaigns yet.</p>
     } @else {
       @for (campaign of campaigns; track campaign.id) {

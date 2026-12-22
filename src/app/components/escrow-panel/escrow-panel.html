@@ -7,17 +7,17 @@
       </header>
 
       <dl class="escrow__stats">
-        <div><dt>{{ viewer === 'brand' ? 'Creator pay' : 'Funded' }}</dt><dd>₦{{ e.amount | number }}</dd></div>
-        <div><dt>Held</dt><dd>₦{{ e.held | number }}</dd></div>
-        <div><dt>Paid out</dt><dd>₦{{ e.released | number }}</dd></div>
+        <div><dt>{{ viewer === 'brand' ? 'Creator pay' : 'Funded' }}</dt><dd>{{ '₦' + (e.amount | number) | privateAmount }}</dd></div>
+        <div><dt>Held</dt><dd>{{ '₦' + (e.held | number) | privateAmount }}</dd></div>
+        <div><dt>Paid out</dt><dd>{{ '₦' + (e.released | number) | privateAmount }}</dd></div>
         @if (viewer === 'brand' && e.service_fee > 0) {
-          <div><dt>Service fee</dt><dd>₦{{ e.service_fee | number }}</dd></div>
+          <div><dt>Service fee</dt><dd>{{ '₦' + (e.service_fee | number) | privateAmount }}</dd></div>
         }
         @if (viewer === 'brand' && e.fee_refunded > 0) {
-          <div><dt>Fee returned</dt><dd>₦{{ e.fee_refunded | number }}</dd></div>
+          <div><dt>Fee returned</dt><dd>{{ '₦' + (e.fee_refunded | number) | privateAmount }}</dd></div>
         }
         @if (e.refunded > 0) {
-          <div><dt>Refunded</dt><dd>₦{{ e.refunded | number }}</dd></div>
+          <div><dt>Refunded</dt><dd>{{ '₦' + (e.refunded | number) | privateAmount }}</dd></div>
         }
       </dl>
 

@@ -195,6 +195,18 @@ describe('SocialVerify: adding an account with a bio code', () => {
       expect(api.mine).toHaveBeenCalledTimes(2);
     });
 
+    it('shows the TikTok picture, name, username and followers, and hides a picture that no longer loads', async () => {
+      const { f, el } = await setup({ tiktokReady: true, accounts: [{ platform: 'tiktok', handle: 'ada.eats', displayName: 'Ada Eats', image: 'https://img.example/a.jpg', followers: 4200, updatedAgo: 'today', updatedAt: null, canRefreshAt: null, needsReconnect: false, via: 'login' }] });
+      const row = tiktokRow(el);
+      expect(row.querySelector('img')!.getAttribute('src')).toBe('https://img.example/a.jpg');
+      expect(row.querySelector('.platform-name')!.textContent).toBe('Ada Eats');
+      expect(row.querySelector('.platform-handle')!.textContent).toContain('@ada.eats');
+      expect(row.querySelector('.platform-handle')!.textContent).toContain('4,200 followers');
+      row.querySelector('img')!.dispatchEvent(new Event('error'));
+      f.detectChanges();
+      expect(row.querySelector('img')).toBeNull();
+    });
+
     it('explains a failed sign-in', async () => {
       const { tiktokErrorText } = await import('./social-verify');
       expect(tiktokErrorText('permissions_missing', ['user.info.stats'])).toMatch(/1 permission unticked/);

@@ -35,26 +35,26 @@
     </section>
 
     <section class="bh-card">
-      <div class="bh-card__head"><h2>Your money</h2><a class="bh-link" routerLink="/home/transactions">Transactions</a></div>
+      <div class="bh-card__head"><h2>Your money</h2><app-hide-amounts-button /><a class="bh-link" routerLink="/home/transactions">Transactions</a></div>
       <div class="ch-money">
         <div class="ch-tile ch-tile--main">
           <span class="ch-tile__label">Ready to withdraw</span>
-          <strong class="ch-tile__value">{{ naira(h.money.withdrawable) }}</strong>
+          <strong class="ch-tile__value">{{ naira(h.money.withdrawable) | privateAmount }}</strong>
           @if (h.money.withdrawable > 0) { <a class="ch-tile__action" routerLink="/home/profile" [queryParams]="{ tab: 'wallet' }">Withdraw <i class="ti ti-arrow-right" aria-hidden="true"></i></a> }
         </div>
         <div class="ch-tile">
           <span class="ch-tile__label">Earned, waiting</span>
-          <strong class="ch-tile__value">{{ naira(h.money.waiting) }}</strong>
+          <strong class="ch-tile__value">{{ naira(h.money.waiting) | privateAmount }}</strong>
           <span class="ch-tile__sub">@if (h.money.nextCheck) { Next payout check {{ h.money.nextCheck | date: 'd MMM, HH:mm' }} } @else { Paid once your post's results window ends }</span>
         </div>
         <div class="ch-tile">
           <span class="ch-tile__label">Still to earn</span>
-          <strong class="ch-tile__value">{{ naira(h.money.toEarn) }}</strong>
+          <strong class="ch-tile__value">{{ naira(h.money.toEarn) | privateAmount }}</strong>
           <span class="ch-tile__sub">Earned when the brand approves your draft</span>
         </div>
         <div class="ch-tile">
           <span class="ch-tile__label">Paid so far</span>
-          <strong class="ch-tile__value">{{ naira(h.money.paidSoFar) }}</strong>
+          <strong class="ch-tile__value">{{ naira(h.money.paidSoFar) | privateAmount }}</strong>
         </div>
       </div>
     </section>
