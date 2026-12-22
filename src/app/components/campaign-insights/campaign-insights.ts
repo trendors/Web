@@ -1,4 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
+import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
 import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, filter } from 'rxjs';
@@ -27,7 +28,7 @@ function rateText(pct: number) {
 @Component({
   selector: 'app-campaign-insights',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, PrivateAmountPipe],
   templateUrl: './campaign-insights.html',
   styleUrl: './campaign-insights.scss',
 })

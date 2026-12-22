@@ -200,6 +200,12 @@ export class SocialVerify {
 
   /** The creator's TikTok, however it was added. */
   tiktok() { return this.followersOf('tiktok'); }
+  /** The TikTok profile picture. TikTok's links expire, so one that fails to load is hidden until a newer one arrives. */
+  brokenImage = signal<string | null>(null);
+  tiktokImage(): string | null {
+    const src = this.tiktok()?.image ?? null;
+    return src && src !== this.brokenImage() ? src : null;
+  }
 
   /** "Connect" / "Reconnect" TikTok: sign in in a popup, opened inside the click so it is not blocked. */
   async connectTiktok(): Promise<void> {

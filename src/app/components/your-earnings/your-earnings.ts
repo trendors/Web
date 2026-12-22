@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
@@ -15,7 +16,7 @@ import { naira, timeLeft } from '../../pages/layout/package-campaign/package-for
  */
 @Component({
   selector: 'app-your-earnings',
-  imports: [RouterLink],
+  imports: [RouterLink, PrivateAmountPipe],
   templateUrl: './your-earnings.html',
   styleUrls: ['./your-earnings.scss'],
 })

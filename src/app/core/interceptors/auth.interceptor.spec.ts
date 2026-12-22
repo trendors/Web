@@ -64,6 +64,14 @@ describe('authInterceptor', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it('server down: screens get a readable message, not the URL', () => {
+    let message = '';
+    http.get('http://localhost:6001/campaign?limit=5').subscribe({ error: (e) => (message = e.message) });
+    backend.expectOne(() => true).error(new ProgressEvent('error'));
+    expect(message).toMatch(/can't connect right now/);
+    expect(message).not.toContain('localhost');
+  });
+
   it('signs a suspended account out once, with a message', () => {
     http.get('/s').subscribe({ error: () => {} });
     backend.expectOne('/s').flush({ code: 'ACCOUNT_SUSPENDED', message: 'suspended' }, { status: 403, statusText: 'x' });

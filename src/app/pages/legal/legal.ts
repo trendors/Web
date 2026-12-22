@@ -17,7 +17,7 @@ const NAMES: Record<LegalDoc, string> = { terms: 'Terms of Service', privacy: 'P
 })
 export class Legal {
   readonly doc: LegalDoc = ((d) => (d in NAMES ? d : 'terms'))(inject(ActivatedRoute).snapshot.data['doc']) as LegalDoc;
-  readonly updated = '6 December 2026';
+  readonly updated = this.doc === 'privacy' ? '22 December 2026' : '6 December 2026';
   /** The current service fee, from the admin setting, so the terms never quote an old rate. */
   readonly feePct = inject(PlatformSettingsService).platformFeePct;
   readonly email = 'info@trendors.app';

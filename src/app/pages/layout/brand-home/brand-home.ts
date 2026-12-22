@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BrandHome, BrandHomeCampaign, BrandHomeNeed } from '../../../core/models/package/package.model';
@@ -27,7 +28,7 @@ const ORDER: Record<string, number> = { active: 0, closing: 1, awaiting_payment:
 @Component({
   selector: 'app-brand-home',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PrivateAmountPipe],
   templateUrl: './brand-home.html',
   styleUrl: './brand-home.scss',
 })

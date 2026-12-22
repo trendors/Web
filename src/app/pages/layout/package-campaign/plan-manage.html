@@ -75,8 +75,8 @@
       <section class="card">
         <h2>Money so far</h2>
         <dl class="kv">
-          <div><dt>Paid to creators</dt><dd>{{ naira(paidOut()) }}</dd></div>
-          <div><dt>On the way</dt><dd>{{ naira(onTheWay()) }}</dd></div>
+          <div><dt>Paid to creators</dt><dd>{{ naira(paidOut()) | privateAmount }}</dd></div>
+          <div><dt>On the way</dt><dd>{{ naira(onTheWay()) | privateAmount }}</dd></div>
         </dl>
         @if (nextCheck()) { <p class="note">Next bonus is decided in {{ nextCheck() }}.</p> }
         <p class="note">Anything not earned is returned to your wallet when the campaign settles.</p>
@@ -334,12 +334,12 @@
         <section class="card">
           <h2>Final report</h2>
           <div class="lines">
-            @for (row of reportRows(); track row[0]) { <div><span>{{ row[0] }}</span><span>{{ naira(row[1]) }}</span></div> }
+            @for (row of reportRows(); track row[0]) { <div><span>{{ row[0] }}</span><span>{{ naira(row[1]) | privateAmount }}</span></div> }
           </div>
           <div class="list">
             @for (cr of report()!['creators']; track cr.userId) {
               <div class="item"><div class="top"><strong>{{ cr.name }}</strong><span class="pill" [ngClass]="'pill--' + tone(cr.outcome)">{{ label(cr.outcome) }}</span></div>
-                <p class="note">Base fees {{ naira(cr.baseFeesPaid) }} · rewards {{ naira(cr.rewardsPaid) }} · bonus {{ naira(cr.bonusPaid) }}</p></div>
+                <p class="note">Base fees {{ naira(cr.baseFeesPaid) | privateAmount }} · rewards {{ naira(cr.rewardsPaid) | privateAmount }} · bonus {{ naira(cr.bonusPaid) | privateAmount }}</p></div>
             }
           </div>
         </section>

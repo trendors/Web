@@ -1,4 +1,5 @@
 import { DatePipe, AsyncPipe, NgSwitchDefault, NgSwitch, NgSwitchCase, CommonModule } from '@angular/common';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -72,7 +73,7 @@ export interface InfluencerPostRow {
   selector: 'app-campaign-summary',
   imports: [DatePipe, AsyncPipe, Negotiation, EscrowPanel, PostReview, ChangeOrders, DeliverablesEditor, CampaignInsightsPanel, NgSwitch,
     NgSwitchCase, CommonModule, FormsModule,
-    NgSwitchDefault],
+    NgSwitchDefault, PrivateAmountPipe],
   templateUrl: './campaign-summary.html',
   styleUrl: './campaign-summary.scss',
 })

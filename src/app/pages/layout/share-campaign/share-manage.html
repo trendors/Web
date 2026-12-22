@@ -21,9 +21,9 @@
         <div><dt>Not paid</dt><dd>{{ c.counts.released + c.counts.expired }}</dd></div>
       </dl>
       <dl class="kv">
-        <div><dt>Paid to creators</dt><dd>₦{{ c.paid | number }}</dd></div>
-        <div><dt>On hold</dt><dd>₦{{ c.onHold | number }}</dd></div>
-        <div><dt>Left to give out</dt><dd>@if (c.remaining != null) { ₦{{ c.remaining | number }} } @else { — }</dd></div>
+        <div><dt>Paid to creators</dt><dd>{{ '₦' + (c.paid | number) | privateAmount }}</dd></div>
+        <div><dt>On hold</dt><dd>{{ '₦' + (c.onHold | number) | privateAmount }}</dd></div>
+        <div><dt>Left to give out</dt><dd>@if (c.remaining != null) { {{ '₦' + (c.remaining | number) | privateAmount }} } @else { — }</dd></div>
       </dl>
       @if (!c.closed) {
         <div class="row row--tight">

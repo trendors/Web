@@ -71,6 +71,11 @@
   }
 }
 
+// The eye button sits close to the balance it hides, so the bar still fits the narrowest phones.
+.topbar__actions app-hide-amounts-button {
+  margin: 0 -10px;
+}
+
 .topbar__menu {
   position: relative;
   color: var(--text);

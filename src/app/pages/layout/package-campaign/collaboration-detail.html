@@ -277,11 +277,11 @@
           <div class="bar"><i [style.width.%]="Math.min(100, (res.numbers.views / (res.reachLine.views || 1)) * 100)"></i></div>
         </div>
         <dl class="kv">
-          <div><dt>Results pay {{ res.decided ? '' : 'so far' }}</dt><dd>{{ naira(res.resultsPay.soFar) }}@if (res.resultsPay.capped) { <small> (the most it can be)</small> }</dd></div>
+          <div><dt>Results pay {{ res.decided ? '' : 'so far' }}</dt><dd>{{ naira(res.resultsPay.soFar) | privateAmount }}@if (res.resultsPay.capped) { <small> (the most it can be)</small> }</dd></div>
           @if (res.keptBack; as k) {
-            <div><dt>Kept back</dt><dd>{{ naira(k.amount) }} · {{ k.state === 'held' ? 'paid ' + (k.releaseAt | date: 'd MMM') + ' if the video is still up' : k.state === 'paid' ? 'paid' : 'not paid: the video came down' }}</dd></div>
+            <div><dt>Kept back</dt><dd>{{ naira(k.amount) | privateAmount }} · {{ k.state === 'held' ? 'paid ' + (k.releaseAt | date: 'd MMM') + ' if the video is still up' : k.state === 'paid' ? 'paid' : 'not paid: the video came down' }}</dd></div>
           }
-          <div><dt>{{ res.decided ? 'Total earned' : 'Estimated total' }}</dt><dd><strong>{{ naira(res.estimatedTotal) }}</strong> of up to {{ naira(res.terms.maximum) }}</dd></div>
+          <div><dt>{{ res.decided ? 'Total earned' : 'Estimated total' }}</dt><dd><strong>{{ naira(res.estimatedTotal) | privateAmount }}</strong> of up to {{ naira(res.terms.maximum) }}</dd></div>
         </dl>
         @if (res.minimum.state === 'missed') {
           <p class="hint">The video stayed up but had fewer than {{ res.reachLine.views | number }} views at the check, so the guaranteed minimum was not paid. Results pay still counts.</p>

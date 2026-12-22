@@ -17,11 +17,11 @@
   <!-- Wallet -->
   @if (activeTab === 'wallet') {
     <div class="ui-card balance-card">
-      <span class="balance-label">Available balance</span>
-      <span class="balance tabular">₦{{ ((wallet$ | async)?.balance ?? 0) | number: '1.0-2' }}</span>
+      <span class="balance-label">Available balance <app-hide-amounts-button /></span>
+      <span class="balance tabular">{{ '₦' + (((wallet$ | async)?.balance ?? 0) | number: '1.0-2') | privateAmount }}</span>
       @if (isCreator) {
         @if (withdrawable() < balance()) {
-          <p class="ui-hint">₦{{ withdrawable() | number: '1.0-2' }} can be withdrawn. Only money earned from campaigns can be withdrawn.</p>
+          <p class="ui-hint">{{ '₦' + (withdrawable() | number: '1.0-2') | privateAmount }} can be withdrawn. Only money earned from campaigns can be withdrawn.</p>
         }
         <div class="balance-actions">
           <button class="ui-btn secondary" type="button" (click)="openWithdraw()" [disabled]="!savedBank() || withdrawableNaira() < (minWithdrawal() || 1) || showWithdraw()">

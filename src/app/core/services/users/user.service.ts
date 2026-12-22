@@ -1,3 +1,4 @@
+import { httpErrorText } from '../../utils/http-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
@@ -19,7 +20,7 @@ export class UserService {
         ? error.error.message[0]
         : error.error.message;
     } else {
-      errorMessage = `Server returned code: ${error.status}, error message is: ${error.message}`;
+      errorMessage = httpErrorText(error);
     }
     return throwError(() => new Error(errorMessage));
   }

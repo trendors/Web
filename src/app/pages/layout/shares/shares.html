@@ -39,7 +39,7 @@
       </span>
     </div>
     @if (share.paid || share.status === 'verified') {
-    <div class="card-mid"><div class="reward-block"><div class="reward-val reward-claimed">+₦{{ share.rewardAmount }}</div><div class="reward-lbl">Paid</div></div></div>
+    <div class="card-mid"><div class="reward-block"><div class="reward-val reward-claimed">+{{ '₦' + share.rewardAmount | privateAmount }}</div><div class="reward-lbl">Paid</div></div></div>
     }
   </div>
   }

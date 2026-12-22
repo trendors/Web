@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { PrivateAmountPipe } from '../../../../core/pipes/private-amount.pipe';
 import { Component, computed, input, output } from '@angular/core';
 import { CampaignPulse } from '../../../../core/models/package/package.model';
 import { compact, naira, nairaShort, platformName } from '../package-format';
@@ -17,7 +18,7 @@ function rateText(pct: number) {
 @Component({
   selector: 'app-campaign-pulse',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PrivateAmountPipe],
   templateUrl: './campaign-pulse.html',
   styleUrls: ['../package.shared.scss', './campaign-pulse.scss'],
 })

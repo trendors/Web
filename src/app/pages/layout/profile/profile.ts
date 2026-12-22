@@ -1,4 +1,6 @@
 import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
+import { HideAmountsButton } from '../../../components/hide-amounts-button/hide-amounts-button';
 import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Actions, ofType } from '@ngrx/effects';
@@ -38,7 +40,7 @@ import { PlatformSettingsService } from '../../../core/services/settings/platfor
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, AddProfile],
+  imports: [ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, AddProfile, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

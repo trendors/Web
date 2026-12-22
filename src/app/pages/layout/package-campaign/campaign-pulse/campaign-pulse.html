@@ -27,10 +27,10 @@
     <div class="tile">
       <span class="tile__label">Cost per 1,000 views</span>
       @if (p.money?.costPer1000Views != null) {
-        <strong class="tile__value" [title]="naira(p.money!.costPer1000Views)">{{ nairaShort(p.money!.costPer1000Views) }}</strong>
+        <strong class="tile__value" [title]="naira(p.money!.costPer1000Views) | privateAmount">{{ nairaShort(p.money!.costPer1000Views) | privateAmount }}</strong>
       } @else { <strong class="tile__value">–</strong> }
-      @if (p.money?.costPer1000ViewsWithFee) { <span class="tile__sub" [title]="naira(p.money!.costPer1000ViewsWithFee)">{{ nairaShort(p.money!.costPer1000ViewsWithFee) }} including our fee</span> }
-      <span class="tile__sub">@if (p.money?.costPerEngagement) { <span [title]="naira(p.money!.costPerEngagement)">{{ nairaShort(p.money!.costPerEngagement) }}</span> per engagement } @else { once creators are paid }</span>
+      @if (p.money?.costPer1000ViewsWithFee) { <span class="tile__sub" [title]="naira(p.money!.costPer1000ViewsWithFee) | privateAmount">{{ nairaShort(p.money!.costPer1000ViewsWithFee) | privateAmount }} including our fee</span> }
+      <span class="tile__sub">@if (p.money?.costPerEngagement) { <span [title]="naira(p.money!.costPerEngagement) | privateAmount">{{ nairaShort(p.money!.costPerEngagement) | privateAmount }}</span> per engagement } @else { once creators are paid }</span>
     </div>
   </div>
 
@@ -41,7 +41,7 @@
           <span class="tile__label"><span aria-hidden="true">{{ x.icon }}</span> {{ x.label }}</span>
           <strong class="tile__value" [title]="x.count.toLocaleString('en-US')">{{ compact(x.count) }}</strong>
           <span class="tile__sub">@if (x.rate) { {{ x.rate }} of views } @else { – }</span>
-          <span class="tile__sub">@if (x.cost) { <span [title]="naira(x.cost)">{{ nairaShort(x.cost) }}</span> each } @else { cost once creators are paid }</span>
+          <span class="tile__sub">@if (x.cost) { <span [title]="naira(x.cost) | privateAmount">{{ nairaShort(x.cost) | privateAmount }}</span> each } @else { cost once creators are paid }</span>
         </div>
       }
     </div>
@@ -83,19 +83,19 @@
     <div class="budget">
       <div class="milestone__top">
         <span class="tile__label">Budget</span>
-        <span class="tile__sub">{{ b.usedPct }}% used or committed of {{ naira(p.money!.funded) }}</span>
+        <span class="tile__sub">{{ b.usedPct }}% used or committed of {{ naira(p.money!.funded) | privateAmount }}</span>
       </div>
       <div class="budget__bar" role="img" [attr.aria-label]="b.usedPct + '% of the budget used or committed'">
         <span class="budget__paid" [style.width.%]="b.paid"></span>
         <span class="budget__held" [style.width.%]="b.held"></span>
       </div>
       <ul class="budget__legend">
-        <li><i class="dot dot--paid"></i>Paid {{ naira(p.money!.paidToCreators) }}</li>
-        <li><i class="dot dot--held"></i>Held for creators {{ naira(b.heldAmount) }}</li>
-        <li><i class="dot"></i>Free {{ naira(p.money!.available) }}</li>
-        @if (p.money!.returned > 0) { <li><i class="dot dot--returned"></i>Returned to you {{ naira(p.money!.returned) }}</li> }
+        <li><i class="dot dot--paid"></i>Paid {{ naira(p.money!.paidToCreators) | privateAmount }}</li>
+        <li><i class="dot dot--held"></i>Held for creators {{ naira(b.heldAmount) | privateAmount }}</li>
+        <li><i class="dot"></i>Free {{ naira(p.money!.available) | privateAmount }}</li>
+        @if (p.money!.returned > 0) { <li><i class="dot dot--returned"></i>Returned to you {{ naira(p.money!.returned) | privateAmount }}</li> }
       </ul>
-      @if (onTheWay() > 0) { <p class="tile__sub">{{ naira(onTheWay()) }} is on its way to creators.@if (nextCheck()) { Next bonus is decided in {{ nextCheck() }}. }</p> }
+      @if (onTheWay() > 0) { <p class="tile__sub">{{ naira(onTheWay()) | privateAmount }} is on its way to creators.@if (nextCheck()) { Next bonus is decided in {{ nextCheck() }}. }</p> }
       <p class="tile__sub">Anything not earned is returned to your wallet when the campaign settles.</p>
     </div>
   }

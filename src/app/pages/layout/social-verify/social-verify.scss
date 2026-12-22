@@ -79,6 +79,14 @@
   &.facebook-icon { background: #1877f2; color: #fff; } // theme-ok: brand colour
 }
 
+.platform-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .platform-meta {
   display: flex;
   flex-direction: column;

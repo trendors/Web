@@ -44,38 +44,43 @@
 
   <hr class="divider" />
 
+  <div class="stats-head">
+    <span>Overview</span>
+    <app-hide-amounts-button />
+  </div>
+
   <div class="stats-grid" aria-live="polite">
     @if (activeProfile() === 'brand') {
     <a class="stat-item" routerLink="/home/view-campaign">
-      <span class="stat-value">{{ show(brandLive) }}</span>
+      <span class="stat-value">{{ show(brandLive) | privateAmount }}</span>
       <span class="stat-label">Live</span>
     </a>
     <a class="stat-item" routerLink="/home/view-campaign">
-      <span class="stat-value">{{ show(brandCreators) }}</span>
+      <span class="stat-value">{{ show(brandCreators) | privateAmount }}</span>
       <span class="stat-label">Creators</span>
     </a>
     <a class="stat-item" routerLink="/home/transactions">
-      <span class="stat-value">{{ show(brandPaidOut) }}</span>
+      <span class="stat-value" [title]="show(brandPaidOutExact) | privateAmount">{{ show(brandPaidOut) | privateAmount }}</span>
       <span class="stat-label">Paid out</span>
     </a>
     } @else {
     <a class="stat-item" routerLink="/home/profile" [queryParams]="{ tab: 'wallet' }">
-      <span class="stat-value">{{ show(creatorAvailable) }}</span>
+      <span class="stat-value" [title]="show(creatorAvailableExact) | privateAmount">{{ show(creatorAvailable) | privateAmount }}</span>
       <span class="stat-label">Available</span>
     </a>
     <a class="stat-item" routerLink="/home/transactions">
-      <span class="stat-value">{{ show(creatorEarned) }}</span>
+      <span class="stat-value" [title]="show(creatorEarnedExact) | privateAmount">{{ show(creatorEarned) | privateAmount }}</span>
       <span class="stat-label">Earned</span>
     </a>
     <a class="stat-item" routerLink="/home/opportunities" [queryParams]="{ tab: 'mine' }">
-      <span class="stat-value">{{ show(creatorActive) }}</span>
+      <span class="stat-value">{{ show(creatorActive) | privateAmount }}</span>
       <span class="stat-label">Active</span>
     </a>
     }
   </div>
 
   @if (brandHeld(); as held) {
-  <a class="card-hint" routerLink="/home/view-campaign">{{ held }} held for creators</a>
+  <a class="card-hint" routerLink="/home/view-campaign">{{ held | privateAmount }} held for creators</a>
   }
   @if (creatorToDo(); as todo) {
   <a class="card-hint card-hint--todo" routerLink="/home/opportunities" [queryParams]="{ tab: 'mine' }">{{ todo }} {{ todo === 1 ? 'thing needs' : 'things need' }} you</a>

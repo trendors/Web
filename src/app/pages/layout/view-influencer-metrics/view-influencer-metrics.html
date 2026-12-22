@@ -50,11 +50,11 @@
 
         <div class="summary-tile">
           <span class="tile-label">Total payout</span>
-          <span class="tile-value">₦{{ h.totalPayout | number }}</span>
+          <span class="tile-value">{{ '₦' + (h.totalPayout | number) | privateAmount }}</span>
           <div class="bar"><div class="bar-fill" [style.width.%]="paidPercentage()"></div></div>
           <span class="tile-note">
-            <span class="paid-text">₦{{ h.paid | number }} paid</span> ·
-            <span class="pending-text">₦{{ h.pending | number }} pending</span>
+            <span class="paid-text">{{ '₦' + (h.paid | number) | privateAmount }} paid</span> ·
+            <span class="pending-text">{{ '₦' + (h.pending | number) | privateAmount }} pending</span>
           </span>
         </div>
 
@@ -96,7 +96,7 @@
             </dl>
 
             <footer class="card-bottom">
-              <span class="payout">₦{{ content.payout | number }}</span>
+              <span class="payout">{{ '₦' + (content.payout | number) | privateAmount }}</span>
               @if (content.postUrl) {
                 <a class="post-link" [href]="content.postUrl" target="_blank" rel="noopener">View post ↗</a>
               }

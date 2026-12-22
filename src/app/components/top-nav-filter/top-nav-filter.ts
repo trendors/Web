@@ -1,4 +1,7 @@
 import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
+import { shortAmount } from '../../core/utils/short-amount';
+import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
+import { HideAmountsButton } from '../../components/hide-amounts-button/hide-amounts-button';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { Component, DestroyRef, HostListener, inject, Input, Renderer2, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,7 +17,7 @@ import { userDisplayName } from '../../core/utils/user-display';
 
 @Component({
   selector: 'app-top-nav-filter',
-  imports: [RouterLink, RouterLinkActive, ThemeToggle],
+  imports: [RouterLink, RouterLinkActive, ThemeToggle, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './top-nav-filter.html',
   styleUrl: './top-nav-filter.scss',
 })
@@ -55,7 +58,7 @@ export class TopNavFilter {
         takeUntilDestroyed(),
       )
       .subscribe((balance) => {
-        this.balance.set(`₦${balance.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`);
+        this.balance.set(shortAmount(balance));
       });
 
     // Keep profile selection (and avatar initials) in sync with the store user.

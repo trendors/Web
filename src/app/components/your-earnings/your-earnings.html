@@ -6,7 +6,7 @@
     </div>
 
     <div class="earnings__stat">
-      <div class="earnings__stat-value">{{ balance() === null ? '—' : naira(balance()!) }}</div>
+      <div class="earnings__stat-value">{{ (balance() === null ? '—' : naira(balance()!)) | privateAmount }}</div>
       <div class="earnings__stat-label">Available to spend</div>
     </div>
     <p class="earnings__hint">Money a campaign does not use comes back here when it settles.</p>
@@ -26,11 +26,11 @@
     </div>
 
     <div class="earnings__stat">
-      <div class="earnings__stat-value">{{ naira(earned()) }}</div>
+      <div class="earnings__stat-value">{{ naira(earned()) | privateAmount }}</div>
       <div class="earnings__stat-label">Paid to you</div>
     </div>
     <div class="earnings__stat">
-      <div class="earnings__stat-value">{{ naira(coming()) }}</div>
+      <div class="earnings__stat-value">{{ naira(coming()) | privateAmount }}</div>
       <div class="earnings__stat-label">On the way</div>
     </div>
 
@@ -38,7 +38,7 @@
       <p class="earnings__hint">Next payment check in {{ nextCheck() }}</p>
     }
     @if (keptBack() > 0) {
-      <p class="earnings__hint">{{ naira(keptBack()) }} of that is kept until your videos have stayed up long enough.</p>
+      <p class="earnings__hint">{{ naira(keptBack()) | privateAmount }} of that is kept until your videos have stayed up long enough.</p>
     }
 
     <div class="earnings__divider"></div>

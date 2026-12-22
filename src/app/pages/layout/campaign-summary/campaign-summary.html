@@ -336,7 +336,7 @@
                     <span class="post-card__date">Published {{ post.publishedAt | date:'MMM d, y' }}</span>
                   }
                   @if (post.payoutAmount > 0) {
-                    <span class="post-card__date">₦{{ post.payoutAmount | number }} · {{ post.paymentStatus }}</span>
+                    <span class="post-card__date">{{ '₦' + (post.payoutAmount | number) | privateAmount }} · {{ post.paymentStatus }}</span>
                   }
                 </div>
                 @if (post.reviewNote) {
@@ -513,9 +513,9 @@
         <div class="drawer-section">
           <h4>Rate card</h4>
           <div class="rate-grid">
-            <div class="rate-item"><span>Agreed fee</span><strong>₦{{ feeAgreedOf(detail) | number }}</strong></div>
-            <div class="rate-item"><span>Paid so far</span><strong>₦{{ amountPaidOf(detail) | number }}</strong></div>
-            <div class="rate-item"><span>Outstanding</span><strong>₦{{ (feeAgreedOf(detail) - amountPaidOf(detail)) | number }}</strong></div>
+            <div class="rate-item"><span>Agreed fee</span><strong>{{ '₦' + (feeAgreedOf(detail) | number) | privateAmount }}</strong></div>
+            <div class="rate-item"><span>Paid so far</span><strong>{{ '₦' + (amountPaidOf(detail) | number) | privateAmount }}</strong></div>
+            <div class="rate-item"><span>Outstanding</span><strong>{{ '₦' + ((feeAgreedOf(detail) - amountPaidOf(detail)) | number) | privateAmount }}</strong></div>
           </div>
           @if (profileText(detail, ['estimatedRates', 'estimated_rates'])) {
             <p class="drawer-muted">Listed rates: {{ profileText(detail, ['estimatedRates', 'estimated_rates']) }}</p>

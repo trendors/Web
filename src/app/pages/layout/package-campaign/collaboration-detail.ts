@@ -1,4 +1,5 @@
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +28,7 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
 @Component({
   selector: 'app-collaboration-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, PrivateAmountPipe],
   templateUrl: './collaboration-detail.html',
   styleUrl: './package.shared.scss',
 })

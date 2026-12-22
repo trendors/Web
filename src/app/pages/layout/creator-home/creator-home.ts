@@ -1,4 +1,6 @@
 import { DatePipe } from '@angular/common';
+import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
+import { HideAmountsButton } from '../../../components/hide-amounts-button/hide-amounts-button';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CreatorHome, CreatorHomeAccount, Need } from '../../../core/models/package/package.model';
@@ -16,7 +18,7 @@ const ICON: Record<string, string> = { twitter: 'ti-brand-x', x: 'ti-brand-x', i
 @Component({
   selector: 'app-creator-home',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './creator-home.html',
   styleUrls: ['../brand-home/brand-home.scss', './creator-home.scss'],
 })

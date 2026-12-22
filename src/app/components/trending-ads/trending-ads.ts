@@ -28,7 +28,8 @@ export class TrendingAds implements OnInit {
 
   campaigns: TrendingCampaign[] = [];
   loading = false;
-  error: string | null = null;
+  /** The campaigns could not be loaded: the list is left empty, with no message. */
+  failed = false;
 
   ngOnInit(): void {
     this.fetchCampaigns();
@@ -40,7 +41,7 @@ export class TrendingAds implements OnInit {
 
   fetchCampaigns(): void {
     this.loading = true;
-    this.error = null;
+    this.failed = false;
 
     this.campaignApi.campaignControllerFindAll(5, 0, 'DESC', undefined, 'body', false, { transferCache: false }).subscribe({
       next: (res) => {
@@ -60,9 +61,9 @@ export class TrendingAds implements OnInit {
           });
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.loading = false;
-        this.error = err?.message || 'Failed to load trending campaigns';
+        this.failed = true;
         this.cdr.detectChanges();
       },
     });

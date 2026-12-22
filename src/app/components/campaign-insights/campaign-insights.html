@@ -46,8 +46,8 @@
 
       <article class="tile">
         <span class="tile__label">Paid out</span>
-        <span class="tile__value">{{ naira(d.spend.paidOut) }}</span>
-        <span class="tile__sub">of {{ naira(d.spend.agreed) }} agreed@if (d.spend.budget) { · budget {{ naira(d.spend.budget) }} }</span>
+        <span class="tile__value">{{ naira(d.spend.paidOut) | privateAmount }}</span>
+        <span class="tile__sub">of {{ naira(d.spend.agreed) | privateAmount }} agreed@if (d.spend.budget) { · budget {{ naira(d.spend.budget) | privateAmount }} }</span>
       </article>
     </div>
 
@@ -58,7 +58,7 @@
             <span class="tile__label"><span aria-hidden="true">{{ x.icon }}</span> {{ x.label }}</span>
             <span class="tile__value">{{ compact(x.count) }}</span>
             <span class="tile__sub">{{ x.rate }} of views</span>
-            <span class="tile__sub">@if (x.cost) { {{ naira(x.cost) }} each } @else { cost once creators are paid }</span>
+            <span class="tile__sub">@if (x.cost) { {{ naira(x.cost) | privateAmount }} each } @else { cost once creators are paid }</span>
           </article>
         }
       </div>
@@ -192,30 +192,30 @@
           <figcaption class="card__head">
             <div>
               <h4>Spend</h4>
-              <p>{{ naira(d.spend.agreed) }} agreed across {{ d.creators.contracted + d.creators.active + d.creators.completed }} {{ (d.creators.contracted + d.creators.active + d.creators.completed) === 1 ? 'creator' : 'creators' }}</p>
+              <p>{{ naira(d.spend.agreed) | privateAmount }} agreed across {{ d.creators.contracted + d.creators.active + d.creators.completed }} {{ (d.creators.contracted + d.creators.active + d.creators.completed) === 1 ? 'creator' : 'creators' }}</p>
             </div>
           </figcaption>
 
           @if (d.spend.agreed === 0) {
             <p class="ci__state">No fees agreed yet.</p>
           } @else {
-            <div class="stack" role="img" [attr.aria-label]="'Paid out ' + naira(d.spend.paidOut) + ', held ' + naira(d.spend.held) + ', still to fund ' + naira(d.spend.toFund)">
+            <div class="stack" role="img" [attr.aria-label]="'Paid out ' + (naira(d.spend.paidOut) | privateAmount) + ', held ' + (naira(d.spend.held) | privateAmount) + ', still to fund ' + (naira(d.spend.toFund) | privateAmount)">
               @for (seg of spendSegments(); track seg.key) {
                 @if (seg.pct > 0) {
                   <span class="stack__seg" [ngClass]="'stack__seg--' + seg.key" [style.flex-basis.%]="seg.pct" tabindex="0">
-                    <span class="tip tip--static"><strong>{{ naira(seg.value) }}</strong><span>{{ seg.label }}</span></span>
+                    <span class="tip tip--static"><strong>{{ naira(seg.value) | privateAmount }}</strong><span>{{ seg.label }}</span></span>
                   </span>
                 }
               }
             </div>
             <ul class="legend">
               @for (seg of spendSegments(); track seg.key) {
-                <li><i class="swatch" [ngClass]="'swatch--' + seg.key"></i><span class="legend__label">{{ seg.label }}</span><strong>{{ naira(seg.value) }}</strong></li>
+                <li><i class="swatch" [ngClass]="'swatch--' + seg.key"></i><span class="legend__label">{{ seg.label }}</span><strong>{{ naira(seg.value) | privateAmount }}</strong></li>
               }
             </ul>
             <dl class="costs">
-              <div><dt>Cost per 1,000 views</dt><dd>{{ d.spend.costPer1kViews !== null ? naira(d.spend.costPer1kViews) : '—' }}</dd></div>
-              <div><dt>Cost per interaction</dt><dd>{{ d.spend.costPerEngagement !== null ? naira(d.spend.costPerEngagement) : '—' }}</dd></div>
+              <div><dt>Cost per 1,000 views</dt><dd>{{ (d.spend.costPer1kViews !== null ? naira(d.spend.costPer1kViews) : '—') | privateAmount }}</dd></div>
+              <div><dt>Cost per interaction</dt><dd>{{ (d.spend.costPerEngagement !== null ? naira(d.spend.costPerEngagement) : '—') | privateAmount }}</dd></div>
             </dl>
             <p class="note">Costs use the agreed fee for the work delivered so far.</p>
           }
@@ -240,7 +240,7 @@
                     <td class="num">{{ c.views | number }}</td>
                     <td class="num">{{ c.engagement | number }}</td>
                     <td class="num">{{ c.views > 0 ? rate(c.engagementRate) : '—' }}</td>
-                    <td class="num">{{ c.costPer1kViews !== null ? naira(c.costPer1kViews) : '—' }}</td>
+                    <td class="num">{{ (c.costPer1kViews !== null ? naira(c.costPer1kViews) : '—') | privateAmount }}</td>
                   </tr>
                 }
               </tbody>

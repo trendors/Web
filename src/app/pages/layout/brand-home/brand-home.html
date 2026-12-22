@@ -15,10 +15,10 @@
     @if (h.results?.campaigns; as n) {
       <!-- Across live and finished campaigns: what was spent, what it reached, and so the price of 1,000 views. -->
       <section class="bh-results" aria-label="Your results so far">
-        <div><span>Spent</span><strong>{{ naira(h.results!.spent) }}</strong></div>
+        <div><span>Spent</span><strong>{{ naira(h.results!.spent) | privateAmount }}</strong></div>
         <div><span>Videos</span><strong>{{ h.results!.videos ?? 0 }}</strong></div>
         <div><span>Views</span><strong>{{ compact(h.results!.views) }}</strong></div>
-        <div><span>Per 1,000 views</span><strong>{{ h.results!.costPer1000Views !== null ? naira(h.results!.costPer1000Views) : '—' }}</strong></div>
+        <div><span>Per 1,000 views</span><strong>{{ (h.results!.costPer1000Views !== null ? naira(h.results!.costPer1000Views) : '—') | privateAmount }}</strong></div>
         <p class="bh-results__foot">Across {{ n }} {{ n === 1 ? 'campaign' : 'campaigns' }}, live and finished. Spent is creator pay plus the service fee.@if (h.results!.costPer1000Views === null) { The price per 1,000 views shows once creators have been paid. }</p>
       </section>
     }
@@ -60,7 +60,7 @@
                       <span><b>{{ c.filled }}/{{ c.places }}</b> creators</span>
                       <span><b>{{ c.postsLive ?? 0 }}</b> {{ c.postsLive === 1 ? 'post' : 'posts' }} live</span>
                       <span><b>{{ compact(c.views ?? 0) }}</b> views</span>
-                      @if (c.funded) { <span><b>{{ naira(c.spent ?? 0) }}</b> of {{ naira(c.funded) }} paid out</span> }
+                      @if (c.funded) { <span><b>{{ naira(c.spent ?? 0) | privateAmount }}</b> of {{ naira(c.funded) | privateAmount }} paid out</span> }
                     </span>
                   }
                 </span>
