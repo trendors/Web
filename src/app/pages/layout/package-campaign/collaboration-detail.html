@@ -305,7 +305,7 @@
         @for (m of r.milestones; track m.id) {
           <div class="item">
             <div class="top">
-              <span>{{ m.metric === 'trending' ? 'Post trends' : (m.threshold | number) + ' ' + m.metric }} → <strong>{{ naira(m.amount) }}</strong></span>
+              <span>{{ m.metric === 'trending' ? 'Post trends' : milestoneText(m.threshold, m.metric) }} → <strong>{{ naira(m.amount) }}</strong></span>
               <span class="pill" [ngClass]="'pill--' + tone(m.state)">{{ label(m.state) }}</span>
             </div>
             <div class="bar"><i [style.width.%]="m.progress * 100"></i></div>

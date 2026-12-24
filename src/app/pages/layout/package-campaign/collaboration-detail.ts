@@ -49,10 +49,15 @@ export class CollaborationDetail implements OnInit {
     const open = (this.rewards()?.windows ?? []).filter((w) => w.msLeft > 0).map((w) => w.endsAt).sort();
     return open[0] ?? null;
   }
+  /** "1 view", "2,500 views": a milestone's target in words. */
+  milestoneText(threshold: number, metric: string) {
+    const word = threshold === 1 ? metric.replace(/s$/, '') : metric;
+    return `${threshold.toLocaleString('en-NG')} ${word}`;
+  }
   windowText(t: { measurement_hours?: number | null; measurement_days: number | null }) {
     const h = t.measurement_hours;
-    if (h) return h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hours`;
-    return `${t.measurement_days} days`;
+    if (h) return h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`;
+    return `${t.measurement_days} day${t.measurement_days === 1 ? '' : 's'}`;
   }
 
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
