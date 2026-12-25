@@ -9,26 +9,20 @@ import {
   selectCampaignList,
   selectCampaignLoading,
 } from '../../../store/campaign/campaign.selector';
-import { CampaignInfluencerService } from '../../../core/api';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { Campaign } from '../../../core/models/campaign/campaign.model';
 import { environment } from '../../../../environments/environment';
-import { extractApiList } from '../../../core/utils/api-response';
 import { campaignPhase } from '../../../core/utils/campaign-phase';
 import { platformIconKey, platformLabel } from '../../../core/utils/platform-icon';
 import {
   BehaviorSubject,
-  catchError,
   combineLatest,
-  forkJoin,
   map,
   Observable,
   of,
   Subject,
   distinctUntilChanged,
   filter,
-  from,
-  switchMap,
   takeUntil,
 } from 'rxjs';
 
@@ -37,11 +31,6 @@ export interface CampaignCounts {
   active: number;
   done: number;
 }
-
-const ACTIVE_STATUSES = ['active', 'contracted'];
-const DONE_STATUSES = ['completed'];
-/** For a package campaign: who counts as involved (declined, expired and withdrawn do not). */
-const PACKAGE_INVOLVED = ['applied', 'invited', 'selected', 'active', 'completed'];
 
 @Component({
   selector: 'app-view-campaign',
@@ -52,7 +41,6 @@ const PACKAGE_INVOLVED = ['applied', 'invited', 'selected', 'active', 'completed
 export class ViewCampaign implements OnInit, OnDestroy {
   private store = inject(Store);
   private router = inject(Router);
-  private campaignInfluencerApi = inject(CampaignInfluencerService);
   private packageApi = inject(PackageCampaignService);
   private destroy$ = new Subject<void>();
 
@@ -67,6 +55,8 @@ export class ViewCampaign implements OnInit, OnDestroy {
   private sortDir$ = new BehaviorSubject<'newest' | 'oldest'>('newest');
 
   counts = signal(new Map<number, CampaignCounts>());
+  /** Until the counts are in, the page says so rather than showing zeros. */
+  countsState = signal<'loading' | 'ready' | 'failed'>('loading');
   enrolledTotal = computed(() =>
     [...this.counts().values()].reduce((sum, counts) => sum + counts.total, 0),
   );
@@ -129,47 +119,8 @@ export class ViewCampaign implements OnInit, OnDestroy {
       )
       .subscribe((userId) => this.store.dispatch(CampaignActions.loadCampaigns({ userId })));
 
-    // Per-campaign influencer counts load independently: the list renders
-    // immediately and counts fill in on arrival (failures stay at zero).
-    // switchMap cancels the previous batch when the list changes, so a
-    // reload never leaves stale requests running or overwriting fresh counts.
-    this.campaigns$
-      .pipe(
-        filter((campaigns) => campaigns.length > 0),
-        switchMap((campaigns) =>
-          forkJoin(
-            campaigns.map((campaign) =>
-              // Package campaigns keep their creators in their own roster, not in campaign-influencer records.
-              campaign.is_package
-                ? from(this.packageApi.roster(campaign.id)).pipe(
-                    map((roster) => ({ id: campaign.id, rows: roster.filter((r) => PACKAGE_INVOLVED.includes(r.state)).map((r) => ({ status: r.state })) as any[] })),
-                    catchError(() => of({ id: campaign.id, rows: [] as any[] })),
-                  )
-                : this.campaignInfluencerApi
-                .campaignInfluencerControllerFindByCampaign(campaign.id, false, 'body', false, {
-                  transferCache: false,
-                })
-                .pipe(
-                  map((res) => ({ id: campaign.id, rows: extractApiList(res) as any[] })),
-                  catchError(() => of({ id: campaign.id, rows: [] as any[] })),
-                ),
-            ),
-          ),
-        ),
-        takeUntil(this.destroy$),
-      )
-      .subscribe((results) => {
-        const next = new Map<number, CampaignCounts>();
-        for (const { id, rows } of results) {
-          const statuses = rows.map((row) => String(row?.status ?? '').trim().toLowerCase());
-          next.set(id, {
-            total: rows.length,
-            active: statuses.filter((s) => ACTIVE_STATUSES.includes(s)).length,
-            done: statuses.filter((s) => DONE_STATUSES.includes(s)).length,
-          });
-        }
-        this.counts.set(next);
-      });
+    // The list shows straight away; the creator counts fill in when they arrive.
+    void this.loadCounts();
   }
 
   ngOnDestroy() {
@@ -192,12 +143,30 @@ export class ViewCampaign implements OnInit, OnDestroy {
     this.sortDir$.next(this.sortDir);
   }
 
+  private async loadCounts(): Promise<void> {
+    this.countsState.set('loading');
+    try {
+      const rows = await this.packageApi.creatorCounts();
+      this.counts.set(new Map(rows.map(({ campaignId, total, active, done }) => [campaignId, { total, active, done }])));
+      this.countsState.set('ready');
+    } catch {
+      this.countsState.set('failed');
+    }
+  }
+
+  /** One number for a campaign's row: "…" while loading, a dash if the counts could not be read. */
+  countText(campaignId: number, key: keyof CampaignCounts): string {
+    const state = this.countsState();
+    return state === 'ready' ? String(this.countsFor(campaignId)[key]) : state === 'loading' ? '…' : '—';
+  }
+
   countsFor(campaignId: number): CampaignCounts {
     return this.counts().get(campaignId) ?? { total: 0, active: 0, done: 0 };
   }
 
+  /** Exactly the campaigns labelled "Live" in the list, so the total and the labels always agree. */
   isActiveCampaign(campaign: Campaign): boolean {
-    return !this.stateChip(campaign) && campaignPhase(campaign) === 'active';
+    return this.statusOf(campaign).label === 'Live';
   }
 
   /**

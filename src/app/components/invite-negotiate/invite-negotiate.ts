@@ -9,6 +9,7 @@ import { CampaignDeliverableService, CampaignService } from '../../core/api';
 import { extractApiList } from '../../core/utils/api-response';
 import { formatHumanDate, relativeDay, RelativeDay } from '../../core/utils/human-date';
 import { platformLabel } from '../../core/utils/platform-icon';
+import { campaignPhase } from '../../core/utils/campaign-phase';
 
 export interface DeliverableRow {
   label: string;
@@ -154,6 +155,11 @@ export class InviteNegotiate implements OnInit, OnDestroy {
 
   get deadline(): string {
     return formatHumanDate(this.campaign?.end_date);
+  }
+
+  /** Past its end date: the invite can only be declined now. */
+  get hasEnded(): boolean {
+    return !!this.campaign && campaignPhase(this.campaign) === 'ended';
   }
 
   get deadlineRelative(): RelativeDay | null {

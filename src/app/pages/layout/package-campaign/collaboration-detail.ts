@@ -302,6 +302,8 @@ export class CollaborationDetail implements OnInit {
   windowLeft(i: ContentItem) { return timeLeft(i.window_ends_at); }
   /** The payout check runs hourly; well past its time and still undecided, a person is reading the post. */
   payTimePassed(iso: string | null | undefined) { return !!iso && Date.now() - new Date(iso).getTime() > 2 * 3_600_000; }
+  /** A day and more past the payout check: "usually less than a day" would no longer be true. */
+  payCheckLate(iso: string | null | undefined) { return !!iso && Date.now() - new Date(iso).getTime() > 26 * 3_600_000; }
   /** The platform reads this post's numbers for us (X), with the latest reading if there is one. */
   reading(i: ContentItem) { return (this.rewards()?.readings ?? []).find((r) => r.itemId === i.id) ?? null; }
   readonly anyOfText = anyOfText;

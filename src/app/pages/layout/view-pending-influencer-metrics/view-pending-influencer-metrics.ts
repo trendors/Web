@@ -4,7 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { InfluencerProfilesService } from '../../../core/api';
+import { CampaignService, InfluencerProfilesService } from '../../../core/api';
+import { campaignPhase } from '../../../core/utils/campaign-phase';
 import { Negotiation } from '../../../components/negotiation/negotiation';
 import { extractFollowers, formatCompactNumber } from '../../../core/utils/influencer-stats';
 
@@ -17,6 +18,7 @@ import { extractFollowers, formatCompactNumber } from '../../../core/utils/influ
 export class ViewPendingInfluencerMetricsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private influencerProfileApi = inject(InfluencerProfilesService);
+  private campaignApi = inject(CampaignService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
@@ -27,6 +29,8 @@ export class ViewPendingInfluencerMetricsComponent implements OnInit {
   campaignId = 0;
   influencerId = 0;
   campaignInfluencerId: number | null = null;
+  /** Past its end date: the server refuses new terms, so the brand can only decline. */
+  campaignEnded = false;
 
   /** Falls back to the username when first/last name aren't set. */
   get influencerDisplayName(): string {
@@ -47,6 +51,21 @@ export class ViewPendingInfluencerMetricsComponent implements OnInit {
       this.campaignInfluencerId = Number(params.get('id')) || null;
       this.cdr.markForCheck();
     });
+
+    this.route.queryParamMap
+      .pipe(
+        map((params) => Number(params.get('campaignId')) || 0),
+        distinctUntilChanged(),
+        tap(() => (this.campaignEnded = false)),
+        // If the campaign cannot be read the actions stay: the server still checks them.
+        switchMap((id) => (id ? this.campaignApi.campaignControllerFindOne(id, 'body', false, { transferCache: false }).pipe(catchError(() => of(null))) : of(null))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        const campaign = (res as any)?.data ?? res;
+        this.campaignEnded = !!campaign && campaignPhase(campaign) === 'ended';
+        this.cdr.markForCheck();
+      });
 
     this.route.queryParamMap
       .pipe(

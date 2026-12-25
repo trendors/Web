@@ -2,7 +2,9 @@
 
   <div class="topbar">
     <button type="button" class="btn-back" (click)="goBack()" aria-label="Back to campaigns" title="Back to campaigns"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
-    <span class="status-pill"><span class="dot"></span>Awaiting your response</span>
+    @if (campaign) {
+      <span class="status-pill"><span class="dot"></span>{{ hasEnded ? 'Campaign ended' : 'Awaiting your response' }}</span>
+    }
   </div>
 
   @if (isLoading) {
@@ -99,6 +101,7 @@
         <app-negotiation
           [viewMode]="viewMode"
           [campaignId]="campaignId"
+          [campaignEnded]="hasEnded"
           [campaignInfluencerId]="campaignInfluencerId">
         </app-negotiation>
       </div>

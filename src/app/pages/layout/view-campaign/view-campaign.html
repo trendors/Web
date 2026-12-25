@@ -2,9 +2,10 @@
   <div class="list-header">
     <div class="list-heading">
       <h1>Campaigns</h1>
-      @if (activeCount$ | async; as activeCount) {
+      @let activeCount = activeCount$ | async;
+      @if (activeCount !== null && (campaigns$ | async)?.length && !(isLoading$ | async) && !(error$ | async)) {
         <p class="list-sub">
-          {{ activeCount }} active campaign{{ activeCount === 1 ? '' : 's' }} · {{ enrolledTotal() }} influencer{{ enrolledTotal() === 1 ? '' : 's' }} enrolled
+          {{ activeCount }} live campaign{{ activeCount === 1 ? '' : 's' }}@if (countsState() === 'ready') { · {{ enrolledTotal() }} influencer{{ enrolledTotal() === 1 ? '' : 's' }} enrolled }
         </p>
       }
     </div>
@@ -51,7 +52,7 @@
           <article class="campaign-card" (click)="openModal(campaign)">
             <div class="campaign-main">
               <div class="campaign-thumb">
-                <span class="campaign-initial">{{ campaign.name.charAt(0).toUpperCase() }}</span>
+                <span class="campaign-initial">{{ (campaign.name || 'Untitled').charAt(0).toUpperCase() }}</span>
                 @if (campaignImage(campaign); as image) {
                   <img
                     class="campaign-thumb-img"
@@ -63,7 +64,7 @@
               </div>
 
               <div class="campaign-info">
-                <div class="campaign-name" [title]="campaign.name">{{ campaign.name }}</div>
+                <div class="campaign-name" [title]="campaign.name || 'Untitled campaign'">{{ campaign.name || 'Untitled campaign' }}</div>
                 <div class="campaign-tags">
                   @let st = statusOf(campaign);
                   <span [class]="'state-chip state-chip--' + st.tone">{{ st.label }}</span>
@@ -105,15 +106,15 @@
             <div class="campaign-side">
               <div class="campaign-stats">
                 <div class="campaign-stat campaign-stat--total">
-                  <span class="stat-num">{{ countsFor(campaign.id).total }}</span>
+                  <span class="stat-num">{{ countText(campaign.id, 'total') }}</span>
                   <span class="stat-label">Total</span>
                 </div>
                 <div class="campaign-stat">
-                  <span class="stat-num stat-num--blue">{{ countsFor(campaign.id).active }}</span>
+                  <span class="stat-num stat-num--blue">{{ countText(campaign.id, 'active') }}</span>
                   <span class="stat-label">Active</span>
                 </div>
                 <div class="campaign-stat">
-                  <span class="stat-num stat-num--green">{{ countsFor(campaign.id).done }}</span>
+                  <span class="stat-num stat-num--green">{{ countText(campaign.id, 'done') }}</span>
                   <span class="stat-label">Done</span>
                 </div>
               </div>

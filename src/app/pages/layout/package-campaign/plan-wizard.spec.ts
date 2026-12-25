@@ -47,6 +47,96 @@ describe('PlanWizard', () => {
     expect(wizard.step()).toBe(0);
   });
 
+  describe('problems are shown on the step they belong to', () => {
+    const ready = () => {
+      const w = setup();
+      w.packages.set([{ key: 'basic', name: 'Basic', base_fee: 3000 } as any]);
+      w.form.package_key = 'basic';
+      vi.spyOn(w, 'save').mockResolvedValue(true);
+      w.step.set(1);
+      return w;
+    };
+    const fill = (w: PlanWizard) => Object.assign(w.form, { name: 'Glow', product: 'Glow Butter', niches: ['Lifestyle'] });
+
+    it('will not leave "About the campaign" with required answers empty, and saves nothing', async () => {
+      const w = ready();
+      await w.next();
+      expect(w.step()).toBe(1);
+      expect(w.problems()).toEqual(['Give the campaign a name.', 'Fill in "Brand, product or service".', 'Choose at least one creator niche.']);
+      expect(w.save).not.toHaveBeenCalled();
+    });
+
+    it('brings the problems into view: they are listed above the form, far from the button', async () => {
+      const scroll = vi.fn();
+      const before = (HTMLElement.prototype as any).scrollIntoView;
+      (HTMLElement.prototype as any).scrollIntoView = scroll;
+      try {
+        setup();
+        const f = TestBed.createComponent(PlanWizard);
+        f.detectChanges();
+        await f.whenStable();
+        expect(scroll).not.toHaveBeenCalled();
+        await f.componentInstance.next();
+        f.detectChanges();
+        await f.whenStable();
+        expect(scroll).toHaveBeenCalledTimes(1);
+      } finally { (HTMLElement.prototype as any).scrollIntoView = before; }
+    });
+
+    it('refuses dates that are missing, back to front or already over', async () => {
+      const w = ready();
+      fill(w);
+      Object.assign(w.form, { start_date: '2020-11-01', end_date: '2020-11-20' });
+      expect(w.stepProblems(1)).toEqual(['Choose an end date after today.']);
+      Object.assign(w.form, { start_date: '2999-02-01', end_date: '2999-01-01' });
+      expect(w.stepProblems(1)).toEqual(['The end date must be after the start date.']);
+      w.form.end_date = '';
+      expect(w.stepProblems(1)).toEqual(['Set the campaign start and end dates.']);
+    });
+
+    it('goes on once the step is complete, then asks for a platform', async () => {
+      const w = ready();
+      fill(w);
+      await w.next();
+      expect(w.step()).toBe(2);
+      await w.next();
+      expect(w.step()).toBe(2);
+      expect(w.problems()).toEqual(['Choose at least one platform.']);
+    });
+
+    it('jumping ahead stops at the first unfinished step', async () => {
+      const w = ready();
+      w.step.set(0);
+      await w.openStep(3);
+      expect(w.step()).toBe(1);
+      expect(w.problems()).toContain('Give the campaign a name.');
+    });
+  });
+
+  it('says when the number of creators had to change to fit the package', () => {
+    const w = setup();
+    w.packages.set([{ key: 'rising', name: 'Rising', pay_model: 'results', base_fee: 500, max_fee: 1000, min_budget: 5000, max_budget: 20000 } as any]);
+    w.form.package_key = 'rising';
+    const { min } = w.places();
+    w.setCreators(min - 1);
+    expect(w.form.creators_count).toBe(min);
+    expect(w.creatorsNote()).toContain(`needs at least ${min} creators`);
+    w.setCreators(min);
+    expect(w.creatorsNote()).toBe('');
+  });
+
+  it('shows one follower range per package, the real one', () => {
+    const w = setup();
+    const p = { min_followers: 100, max_followers: 999, features: ['300 - 999 followers', 'Paid 48 hours after posting'] } as any;
+    expect(w.perks(p)).toEqual(['Paid 48 hours after posting']);
+    expect(w.perks({ ...p, min_followers: null, max_followers: null })).toHaveLength(2);
+    expect(w.perks({ ...p, features: ['1,000 - 4,999 followers'] })).toBeNull();
+  });
+
+  it('explains a review in words, not codes', () => {
+    expect(setup().reviewReasons(['budget_outside_package_range', 'high_budget'])).toBe("its budget is outside the package's usual range and its budget is high");
+  });
+
   describe('how many creators a package pays for', () => {
     const basic = { key: 'basic', name: 'Basic', base_fee: 5000, max_fee: 10000, min_budget: 75000, max_budget: 150000 } as any;
 

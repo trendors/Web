@@ -40,7 +40,10 @@ export class Negotiation implements OnInit, OnChanges {
 
   /** Display values fed by the hosting page; the counter form + history below stay static until wired. */
   @Input() influencerName = '';
-  @Input() dealStatus = 'Waiting on client';
+  /** Label from the hosting page; without one, the card says whose turn it is. */
+  @Input() dealStatus = '';
+  /** The campaign's end date has passed: the offer can be declined, but not accepted or countered. */
+  @Input() campaignEnded = false;
   @Input() offerAmount = 0;
   @Input() contentsCount = 0;
   @Input() brandName = '';
@@ -258,7 +261,8 @@ export class Negotiation implements OnInit, OnChanges {
   /** Deal status label: the latest real offer wins over the static input. */
   get effectiveDealStatus(): string {
     const status = this.latestOffer?.status;
-    if (!status) return this.dealStatus;
+    if (this.isOpen && this.campaignEnded) return 'Campaign ended';
+    if (!status) return this.dealStatus || (this.isMyTurn ? 'Your turn' : 'Waiting for a reply');
     return status.charAt(0).toUpperCase() + status.slice(1);
   }
 
@@ -268,7 +272,9 @@ export class Negotiation implements OnInit, OnChanges {
     return !status || status === 'proposed';
   }
   get isMyTurn() { return this.isOpen && this.effectiveLastOfferBy !== this.viewMode; }
-  get isWaiting() { return this.isOpen && !this.isMyTurn; }
+  /** Accepting or countering needs terms on the table and a campaign that is still running. */
+  get canAgree(): boolean { return this.isMyTurn && !this.campaignEnded && (this.currentItems.length > 0 || this.offerAmount > 0); }
+  get isWaiting() { return this.isOpen && !this.isMyTurn && !this.campaignEnded; }
   get closedMessage(): string | null {
     if (this.isOpen) return null;
     switch (this.latestOffer?.status) {

@@ -248,7 +248,7 @@
           @if (payTimePassed(res.payAt)) {
             <p class="note">
               <strong>Checking the final numbers.</strong>
-              The Trendors team is confirming this post's numbers by hand, because they could not be read automatically. This usually takes less than a day.
+              The Trendors team is confirming this post's numbers by hand, because they could not be read automatically. {{ payCheckLate(res.payAt) ? 'It is taking longer than usual. Nothing is lost: pay is decided as soon as the numbers are confirmed.' : 'This usually takes less than a day.' }}
               @if (viewer === 'creator') { Keep your video up until your pay shows here. } @else { Anything the creator doesn't earn comes back to your wallet once it is decided. }
             </p>
           } @else {

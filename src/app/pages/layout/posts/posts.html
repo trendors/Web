@@ -165,15 +165,15 @@
                   <span class="applied-pill applied-pill--muted"><i class="ti ti-clock-off" aria-hidden="true"></i> {{ status.label }}</span>
                 }
               } @else {
-                <a class="ui-btn sm apply-btn" routerLink="/home/opportunities" [queryParams]="{ tab: 'discover', campaign: post.campaign?.id }">{{ packageOffer(post)?.evaluation?.eligible ? 'Apply' : 'View terms' }}</a>
+                <a class="ui-btn sm apply-btn" routerLink="/home/opportunities" [queryParams]="{ tab: 'discover', campaign: post.campaign?.id }">{{ packageAction(post) }}</a>
               }
             } @else if (applyingPostIds.has(post.id)) {
               <span class="ui-btn sm apply-btn" aria-live="polite">
                 <span class="ui-spinner" aria-hidden="true"></span> Applying…
               </span>
-            } @else if (isAppliedByCurrentUser(post)) {
-              <span class="applied-pill">
-                <i class="ti ti-circle-check" aria-hidden="true"></i> Applied
+            } @else if (assignmentStatus(post); as status) {
+              <span class="applied-pill" [class.applied-pill--muted]="status.muted">
+                <i class="ti" [class.ti-circle-check]="!status.muted" [class.ti-circle-minus]="status.muted" aria-hidden="true"></i> {{ status.label }}
               </span>
             } @else {
               <button type="button" class="ui-btn sm apply-btn" (click)="applyToCampaign(post)">

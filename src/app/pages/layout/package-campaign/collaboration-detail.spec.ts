@@ -55,6 +55,8 @@ describe('CollaborationDetail: the brief and the caption check', () => {
     expect(c.payTimePassed(ago(1))).toBe(false); // the hourly check may simply not have run yet
     expect(c.payTimePassed(ago(-5))).toBe(false);
     expect(c.payTimePassed(null)).toBe(false);
+    expect(c.payCheckLate(ago(20))).toBe(false);
+    expect(c.payCheckLate(ago(48))).toBe(true); // no longer "usually less than a day"
   });
 
   it('names the site a draft or post link points to instead of printing the whole address', () => {

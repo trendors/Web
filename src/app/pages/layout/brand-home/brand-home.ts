@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { BrandHome, BrandHomeCampaign, BrandHomeNeed } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { compact, naira } from '../package-campaign/package-format';
+import { campaignPhase } from '../../../core/utils/campaign-phase';
 
 /** Where each lifecycle stands, in the brand's words. */
 const STAGE: Record<string, { label: string; tone: 'green' | 'amber' | 'blue' | '' }> = {
@@ -44,6 +45,8 @@ export class BrandHomePage implements OnInit {
     .sort((a, b) => (ORDER[a.lifecycle] ?? 9) - (ORDER[b.lifecycle] ?? 9) || b.campaignId - a.campaignId)
     .slice(0, HOME_LIMIT));
   readonly totalCampaigns = computed(() => this.home()?.campaigns.length ?? 0);
+  /** "Open" is wider than "live": it also covers drafts and campaigns waiting for review or payment. */
+  readonly hasDrafts = computed(() => (this.home()?.campaigns ?? []).some((c) => c.lifecycle === 'draft'));
   readonly compact = compact;
   readonly naira = naira;
 
@@ -66,6 +69,11 @@ export class BrandHomePage implements OnInit {
     return n.kind === 'finish' ? ['/home/plan', n.campaignId, 'edit'] : ['/home/plan', n.campaignId];
   }
 
-  stage(c: BrandHomeCampaign) { return STAGE[c.lifecycle] ?? { label: c.lifecycle, tone: '' as const }; }
+  /** Past its end date, even if the hourly job has not moved it to closing yet. */
+  ended(c: BrandHomeCampaign) { return campaignPhase({ end_date: c.endDate }) === 'ended'; }
+  stage(c: BrandHomeCampaign) {
+    if (c.lifecycle === 'active' && this.ended(c)) return STAGE['closing'];
+    return STAGE[c.lifecycle] ?? { label: c.lifecycle, tone: '' as const };
+  }
   live(c: BrandHomeCampaign) { return c.lifecycle === 'active' || c.lifecycle === 'closing'; }
 }
