@@ -32,6 +32,15 @@ describe('the brief creators see', () => {
     expect(text).toContain('Use the hook, 0:45 to 1:00.');
     expect(text).toContain('not a re-upload');
     expect(el.querySelector('a[href="https://www.tiktok.com/music/Hook-123"]')).not.toBeNull();
+    expect(text).not.toContain('See the example');
+  });
+
+  it('links the example video when the brand added one', () => {
+    const { el } = render({ ...brief, sound: { url: 'https://www.tiktok.com/music/Hook-123', part: null, example: 'https://www.tiktok.com/@artist/video/1' } });
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('See the example');
+    expect(text).toContain('Make your own version of the example.');
+    expect(el.querySelector('a[href="https://www.tiktok.com/@artist/video/1"]')).not.toBeNull();
   });
 
   it('copies a handle in one tap', async () => {

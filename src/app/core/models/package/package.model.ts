@@ -75,14 +75,14 @@ export interface CampaignBrief {
   dos: string | null;
   donts: string | null;
   notes: string | null;
-  /** A song or sound creators must use, and which part. */
-  sound?: { url: string; part: string | null } | null;
+  /** A song or sound creators must use, which part, and an optional video showing the format. */
+  sound?: { url: string; part: string | null; example?: string | null } | null;
 }
 
 /** What the brand types for the brief beyond the description (sent as brief_details). */
 export interface BriefDetailsForm {
   handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string;
-  sound_url: string; sound_part: string; sound_rights: boolean;
+  sound_url: string; sound_part: string; sound_example_url: string; sound_rights: boolean;
 }
 
 export interface PlanForm {

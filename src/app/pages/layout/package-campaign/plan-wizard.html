@@ -20,7 +20,7 @@
     </nav>
 
     @if (problems().length) {
-      <ul class="errors">@for (p of problems(); track p) { <li>{{ p }}</li> }</ul>
+      <ul class="errors" role="alert" #problemList>@for (p of problems(); track p) { <li>{{ p }}</li> }</ul>
     }
 
     <!-- 1. Package -->
@@ -46,7 +46,7 @@
               } @else if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
-              @if (p.features?.length) { <ul>@for (f of p.features; track f) { <li>{{ f }}</li> }</ul> }
+              @if (perks(p); as perks) { <ul>@for (f of perks; track f) { <li>{{ f }}</li> }</ul> }
               @if (p.draft_review === false) { <span class="pill pill--blue">No draft review · creators post straight away</span> }
               @if (p.managed) { <span class="pill pill--amber">Managed · reviewed by Trendors</span> }
             </button>
@@ -103,8 +103,8 @@
         }
         <div class="f"><span>When</span>
           <div class="row">
-            <label class="f">Starts<input type="date" [(ngModel)]="form.start_date" /></label>
-            <label class="f">Ends<input type="date" [(ngModel)]="form.end_date" /></label>
+            <label class="f">Starts<input type="date" [min]="today" [(ngModel)]="form.start_date" /></label>
+            <label class="f">Ends<input type="date" [min]="form.start_date > today ? form.start_date : today" [(ngModel)]="form.end_date" /></label>
           </div>
           <div class="chips">
             <button type="button" class="chip" (click)="setDuration(2)">2 weeks</button>
@@ -124,7 +124,10 @@
             <legend>Song or sound to use</legend>
             <label class="f">Sound link<small>The TikTok or Instagram sound creators must use.</small>
               <input [(ngModel)]="form.brief_details.sound_url" maxlength="500" placeholder="https://www.tiktok.com/music/…" inputmode="url" /></label>
-            <label class="f"><span class="f__title">Which part <small>(optional)</small></span><input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. the hook, 0:45 to 1:00" /></label>
+            <label class="f"><span class="f__title">The hook <small>(optional)</small></span><small>The part you want everyone to use.</small>
+              <input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. from 0:42, the chorus" /></label>
+            <label class="f"><span class="f__title">Example video <small>(optional)</small></span><small>A video showing the dance, trend or idea to copy.</small>
+              <input [(ngModel)]="form.brief_details.sound_example_url" maxlength="500" placeholder="https://www.tiktok.com/@you/video/…" inputmode="url" /></label>
             @if (form.brief_details.sound_url.trim()) {
               <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.sound_rights" /> <span>I own this song or sound, or have permission to promote it.</span></label>
             }
@@ -137,8 +140,8 @@
       </section>
 
       <section class="card">
-        <div class="f"><span>Which creators? <small>(optional)</small></span>
-          <small>Creators in these niches get it first. Pick up to {{ maxCampaignNiches }}.</small>
+        <div class="f"><span>Which creators?</span>
+          <small>Creators in these niches get it first. Pick at least one, up to {{ maxCampaignNiches }}.</small>
           <div class="chips" role="group" aria-label="Niches">
             @for (n of shownNiches(); track n) {
               <button type="button" class="chip" [class.on]="form.niches.includes(n)" [attr.aria-pressed]="form.niches.includes(n)"
@@ -251,6 +254,7 @@
           @if (results()) {
             <label class="f">How many creators?
               <input type="number" name="creators" [min]="places().min" [max]="places().max" step="1" [ngModel]="creators()" (ngModelChange)="setCreators($event)" />
+              @if (creatorsNote()) { <small class="note--warn" role="status">{{ creatorsNote() }}</small> }
               <small>At least {{ places().min }} for the {{ chosenPackage()?.name }} package. Each place holds the most one creator can earn ({{ naira(fee().max) }}).</small>
             </label>
           }
@@ -376,7 +380,7 @@
             </section>
           }
           @if (s.validation.flags.length) {
-            <p class="note note--warn">This campaign will be reviewed by Trendors before you can pay ({{ s.validation.flags.join(', ').replace('_', ' ') }}).</p>
+            <p class="note note--warn">This campaign will be reviewed by Trendors before you can pay because {{ reviewReasons(s.validation.flags) }}.</p>
           }
           <div class="row row--end row--tight">
             <button class="btn" type="button" (click)="saveAndExit()" [disabled]="busy() !== null">Save draft</button>

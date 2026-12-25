@@ -187,8 +187,8 @@ export class Opportunities implements OnInit {
   hasEarnings() { const e = this.work$()?.earnings; return !!e && (e.basePaid + e.baseComing + e.bonusPaid + e.bonusWaiting) > 0; }
   windowText(o: { measurement_hours?: number | null; measurement_days: number | null }) {
     const h = o.measurement_hours;
-    if (h) return h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hours`;
-    return `${o.measurement_days} days`;
+    if (h) return h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`;
+    return `${o.measurement_days} day${o.measurement_days === 1 ? '' : 's'}`;
   }
   /** Offers waiting for an answer, the one expiring soonest first. */
   offers() {

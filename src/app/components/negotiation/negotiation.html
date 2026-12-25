@@ -32,7 +32,7 @@
           <div class="summary-row">
             <span class="summary-label">{{ itemLabel(item) }}</span>
             <span class="summary-value">{{ itemRateText(item) }}</span>
-            @if (isMyTurn) {
+            @if (canAgree) {
               <button type="button" class="btn-counter-row" [disabled]="actionLoading" (click)="startCounter(item, i)">Counter this</button>
             }
           </div>
@@ -60,10 +60,16 @@
       <p class="offer-empty offer-error">{{ actionError }}</p>
     }
 
-    @if (isMyTurn && !showCounter) {
+    @if (isOpen && campaignEnded) {
+      <p class="offer-empty">This campaign has ended, so this offer can no longer be accepted.</p>
+    }
+
+    @if (isMyTurn && !(canAgree && showCounter)) {
       <div class="offer-actions">
-        <button class="btn btn-accept" [disabled]="actionLoading" (click)="accept()">Accept offer</button>
-        <button class="btn btn-counter" [disabled]="actionLoading" (click)="openCounter()">Counter</button>
+        @if (canAgree) {
+          <button class="btn btn-accept" [disabled]="actionLoading" (click)="accept()">Accept offer</button>
+          <button class="btn btn-counter" [disabled]="actionLoading" (click)="openCounter()">Counter</button>
+        }
         <button class="btn btn-decline" [disabled]="actionLoading" (click)="decline()">Decline</button>
       </div>
     }
@@ -86,7 +92,7 @@
   </div>
 
   <!-- Counter form: only opens on your turn -->
-  @if (isMyTurn && showCounter) {
+  @if (canAgree && showCounter) {
     <div class="negotiation-form">
       <div class="form-heading">
       Your counter offer

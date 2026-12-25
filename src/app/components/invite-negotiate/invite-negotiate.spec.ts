@@ -99,6 +99,32 @@ describe('InviteNegotiate', () => {
     expect(component.deadlineRelative?.text).toBeTruthy();
   });
 
+  const buttons = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.offer-actions button')).map((b) => b.textContent!.trim());
+
+  it('only lets an invite to an ended campaign be declined', async () => {
+    await create(); // ended in March 2026
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(text).toContain('Campaign ended');
+    expect(text).not.toContain('Awaiting your response');
+    expect(buttons()).toEqual(['Decline']);
+  });
+
+  it('offers accept, counter and decline while the campaign is running', async () => {
+    campaignApi.campaignControllerFindOne.mockReturnValueOnce(of({ data: { id: 7, name: 'GlowSkin', platforms: [], end_date: '2999-01-01T00:00:00.000Z' } }));
+    await create();
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(text).toContain('Awaiting your response');
+    expect(text).toContain('Your turn');
+    expect(buttons()).toEqual(['Accept offer', 'Counter', 'Decline']);
+  });
+
+  it('does not offer to accept when there are no terms', async () => {
+    campaignApi.campaignControllerFindOne.mockReturnValueOnce(of({ data: { id: 7, name: 'GlowSkin', platforms: [], end_date: '2999-01-01T00:00:00.000Z' } }));
+    deliverableApi.campaignDeliverableControllerFindByCampaign.mockReturnValue(of({ data: [] }));
+    await create();
+    expect(buttons()).toEqual(['Decline']);
+  });
+
   it('says so when the deliverables fail to load', async () => {
     deliverableApi.campaignDeliverableControllerFindByCampaign.mockReturnValueOnce(
       throwError(() => ({ error: { message: 'Campaign not found' } })),

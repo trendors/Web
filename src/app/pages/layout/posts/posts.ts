@@ -99,7 +99,9 @@ export class Posts implements OnInit, OnDestroy {
   editCommentText: string = '';
   applyingPostIds = new Set<number>();
   /** Campaigns this user already has an assignment on (loaded from the server). */
-  appliedCampaignIds = signal(new Set<number>());
+  appliedCampaigns = signal(new Map<number, string>());
+  /** Already on the most campaigns at once: no "Apply" until one finishes. */
+  private atLimit = signal(false);
   /** The signed-in creator's standing on each package campaign, by campaign id. */
   private packageStanding = signal(new Map<number, string>());
   /** Package campaigns the creator could join, with their terms and how the creator fits. */
@@ -356,7 +358,28 @@ export class Posts implements OnInit, OnDestroy {
   }
 
   isAppliedByCurrentUser(post: Post): boolean {
-    return this.appliedCampaignIds().has(this.campaignIdOf(post));
+    return this.appliedCampaigns().has(this.campaignIdOf(post));
+  }
+
+  /** Where the creator stands on an older campaign: being on it is not the same as having applied. */
+  assignmentStatus(post: Post): { label: string; muted: boolean } | null {
+    const status = this.appliedCampaigns().get(this.campaignIdOf(post));
+    if (status === undefined) return null;
+    switch (status) {
+      case 'invited': return { label: 'Invited', muted: false };
+      case 'contracted': return { label: 'Accepted', muted: false };
+      case 'active': return { label: 'In progress', muted: false };
+      case 'completed': return { label: 'Completed', muted: false };
+      case 'withdrawn': return { label: 'You withdrew', muted: true };
+      case 'rejected': return { label: 'Not selected', muted: true };
+      case 'cancelled': return { label: 'Closed', muted: true };
+      default: return { label: 'Applied', muted: false };
+    }
+  }
+
+  /** "Apply" only when applying would work: the creator fits and has room for another campaign. */
+  packageAction(post: Post): string {
+    return this.packageOffer(post)?.evaluation?.eligible && !this.atLimit() ? 'Apply' : 'View terms';
   }
 
   /** Seed "Applied" state from the user's existing assignments. */
@@ -372,6 +395,7 @@ export class Posts implements OnInit, OnDestroy {
     const [mine, found] = await Promise.all([safely(() => this.packageApi.mine()), safely(() => this.packageApi.discover(true))]);
     // Not a creator, or a call failed: the feed simply shows "View terms".
     if (mine) this.packageStanding.set(new Map(mine.map((r: MyCollab) => [r.campaignId, r.state])));
+    this.atLimit.set(!!found?.atLimit);
     if (found) this.packageOffers.set(new Map([...found.eligible, ...(found.ineligible ?? [])].map((r) => [r.campaignId, r])));
   }
 
@@ -418,12 +442,12 @@ export class Posts implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          const ids = new Set<number>();
+          const ids = new Map<number, string>();
           for (const row of extractApiList(res)) {
             const id = Number(row?.campaign?.id ?? row?.campaignId);
-            if (Number.isFinite(id)) ids.add(id);
+            if (Number.isFinite(id)) ids.set(id, String(row?.status ?? 'applied').toLowerCase());
           }
-          this.appliedCampaignIds.set(ids);
+          this.appliedCampaigns.set(ids);
         },
         error: (err) => console.error('Failed to load applications', err),
       });
@@ -449,7 +473,7 @@ export class Posts implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.applyingPostIds.delete(post.id);
-          this.appliedCampaignIds.update((ids) => new Set(ids).add(campaignId));
+          this.appliedCampaigns.update((ids) => new Map(ids).set(campaignId, 'applied'));
           this.toast.show('Application sent to the brand.', 'success');
         },
         error: (err) => {

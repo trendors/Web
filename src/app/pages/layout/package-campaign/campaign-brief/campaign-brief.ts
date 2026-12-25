@@ -18,7 +18,8 @@ import { platformName } from '../package-format';
         <div class="brief__row brief__sound"><span class="brief__label brief__label--ok">Use this sound</span>
           <div>
             <a class="brief__chip" [href]="s.url" target="_blank" rel="noopener noreferrer"><i class="ti ti-music" aria-hidden="true"></i> Open the sound <i class="ti ti-external-link" aria-hidden="true"></i></a>
-            <p class="brief__hint">@if (s.part) { Use {{ s.part }}. } Use this exact sound in your video (tap "Use this sound" on it), not a re-upload, so it counts for the artist.</p>
+            @if (s.example) { <a class="brief__chip" [href]="s.example" target="_blank" rel="noopener noreferrer"><i class="ti ti-player-play" aria-hidden="true"></i> See the example <i class="ti ti-external-link" aria-hidden="true"></i></a> }
+            <p class="brief__hint">@if (s.part) { Use {{ s.part }}. } @if (s.example) { Make your own version of the example. } Use this exact sound in your video (tap "Use this sound" on it), not a re-upload, so it counts for the artist.</p>
           </div>
         </div>
       }

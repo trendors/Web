@@ -110,6 +110,8 @@ export class PackageCampaignService {
   myWork() { return this.get<MyWork>('/collaboration/mine/summary'); }
   /** A brand's Home: what needs them, and their open package campaigns at a glance. */
   brandHome() { return this.get<BrandHome>('/collaboration/brand-home'); }
+  /** How many creators are on each of the brand's campaigns, of every kind, in one read. */
+  creatorCounts() { return this.get<{ campaignId: number; total: number; active: number; done: number }[]>('/collaboration/brand-creator-counts'); }
   creatorHome() { return this.get<CreatorHome>('/collaboration/creator-home'); }
   apply(campaignId: number, pitch?: string) { return this.post<unknown>('/collaboration/apply', { campaignId, pitch }); }
   accept(id: number) { return this.post<unknown>(`/collaboration/${id}/accept`); }

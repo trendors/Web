@@ -53,6 +53,20 @@ describe('BrandHomePage', () => {
     expect(text()).toContain('Their pay and terms are private.');
   });
 
+  it('does not call a campaign live once its end date has passed', async () => {
+    const { rows } = await setup({ ...home, needsYou: [], campaigns: [{ ...home.campaigns[0], endDate: '2020-01-01T00:00:00Z' }] });
+    expect(rows()[0].textContent).toContain('Wrapping up');
+    expect(rows()[0].textContent).toContain('ended 1 Jan');
+    expect(rows()[0].querySelector('.bh-stage')!.textContent).not.toContain('Live');
+  });
+
+  it('names a draft that has no name yet, and says that the open count includes drafts', async () => {
+    const { rows, text } = await setup({ needsYou: [{ ...home.needsYou[1], campaign: '' }], campaigns: [{ ...home.campaigns[1], name: '', lifecycle: 'draft' }] });
+    expect(rows()[0].textContent).toContain('Untitled draft');
+    expect(rows()[1].textContent).toContain('Untitled draft');
+    expect(text()).toContain('1 open, drafts included');
+  });
+
   it('keeps Home short: 3 to-dos with "Show more", 3 campaigns (live first) with "See all"', async () => {
     const need = (i: number) => ({ key: `drafts-${i}`, kind: 'drafts' as const, campaignId: i, campaign: `C${i}`, label: `Review draft ${i}`, count: 1 });
     const camp = (i: number, lifecycle: string) => ({ campaignId: i, name: `Camp ${i}`, lifecycle, endDate: null, places: 1, filled: 0, views: 0, postsLive: 0, postsPromised: 0, spent: 0, funded: 0 });

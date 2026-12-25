@@ -1,12 +1,11 @@
 import { provideAppMockStore } from '../../../core/testing/mock-store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 import { MockStore } from '@ngrx/store/testing';
 
 import { ViewCampaign } from './view-campaign';
-import { CampaignInfluencerService } from '../../../core/api';
 import { selectCampaignList } from '../../../store/campaign/campaign.selector';
 import { selectCurrentUser } from '../../../store/auth/sharedState/auth.selector';
 import { environment } from '../../../../environments/environment';
@@ -14,7 +13,6 @@ import { PackageCampaignService } from '../../../core/services/package/package-c
 import {
   mockBrandUser,
   mockCampaigns,
-  rosterEnvelopeFor,
 } from '../../../core/testing/campaign.fixtures';
 
 describe('ViewCampaign', () => {
@@ -23,21 +21,15 @@ describe('ViewCampaign', () => {
   let router: Router;
   let store: MockStore;
 
-  const rosterApi = {
-    campaignInfluencerControllerFindByCampaign: vi.fn((campaignId: number) =>
-      of(rosterEnvelopeFor(campaignId)),
-    ),
-  };
-
-  const packageApi = { roster: vi.fn(async (_id: number): Promise<unknown[]> => []) };
+  const packageApi = { creatorCounts: vi.fn(async () => [{ campaignId: 1, total: 5, active: 2, done: 1 }, { campaignId: 2, total: 1, active: 0, done: 0 }]) };
 
   beforeEach(async () => {
+    packageApi.creatorCounts.mockClear();
     await TestBed.configureTestingModule({
       imports: [ViewCampaign],
       providers: [
         provideRouter([]),
         provideAppMockStore(),
-        { provide: CampaignInfluencerService, useValue: rosterApi },
         { provide: PackageCampaignService, useValue: packageApi },
       ],
     }).compileComponents();
@@ -81,28 +73,37 @@ describe('ViewCampaign', () => {
     expect(options).toEqual(['instagram', 'tiktok', 'twitter', 'youtube']);
   });
 
-  it('should count influencers per campaign from the roster endpoint', () => {
-    expect(rosterApi.campaignInfluencerControllerFindByCampaign).toHaveBeenCalledWith(1, false, 'body', false, {
-      transferCache: false,
-    });
+  it('reads the creator counts of the whole list in one request', () => {
+    expect(packageApi.creatorCounts).toHaveBeenCalledTimes(1);
     expect(component.countsFor(1)).toEqual({ total: 5, active: 2, done: 1 });
-    expect(component.countsFor(2)).toEqual({ total: 1, active: 0, done: 0 });
     expect(component.countsFor(3)).toEqual({ total: 0, active: 0, done: 0 });
     expect(component.enrolledTotal()).toBe(6);
   });
 
-  it('counts a package campaign from its own roster, and not the old records', async () => {
-    rosterApi.campaignInfluencerControllerFindByCampaign.mockClear();
-    packageApi.roster.mockResolvedValue([
-      { id: 1, state: 'applied' }, { id: 2, state: 'selected' }, { id: 3, state: 'active' }, { id: 4, state: 'active' },
-      { id: 5, state: 'completed' }, { id: 6, state: 'declined' }, { id: 7, state: 'not_selected' },
-    ]);
-    store.overrideSelector(selectCampaignList, [{ ...mockCampaigns[0], id: 48, is_package: true }]);
+  it('does not show zeros while the counts are loading or when they failed', () => {
+    const stats = () => { fixture.detectChanges(); return (fixture.nativeElement as HTMLElement).querySelector('.campaign-stat--total .stat-num')!.textContent!.trim(); };
+    const heading = () => (fixture.nativeElement as HTMLElement).querySelector('.list-sub')!.textContent!;
+    expect(stats()).toBe('5');
+    expect(heading()).toContain('6 influencers enrolled');
+    component.countsState.set('loading');
+    expect(stats()).toBe('…');
+    expect(heading()).not.toContain('enrolled');
+    component.countsState.set('failed');
+    expect(stats()).toBe('—');
+  });
+
+  it('gives no totals when there is no list to total: not loaded, or failed to load', () => {
+    const heading = () => { store.refreshState(); fixture.detectChanges(); return (fixture.nativeElement as HTMLElement).querySelector('.list-sub'); };
+    expect(heading()).not.toBeNull();
+    store.overrideSelector(selectCampaignList, []);
+    expect(heading()).toBeNull();
+  });
+
+  it('counts as live exactly the campaigns labelled Live, dates or no dates', async () => {
+    const c = (id: number, over: object) => ({ ...mockCampaigns[0], id, lifecycle: 'active', payment_status: 'paid', start_date: null, end_date: null, ...over }) as any;
+    store.overrideSelector(selectCampaignList, [c(1, {}), c(2, { start_date: '2000-01-01', end_date: '2999-01-01' }), c(3, { end_date: '2000-01-01' }), c(4, { lifecycle: 'draft' })]);
     store.refreshState();
-    await fixture.whenStable();
-    expect(packageApi.roster).toHaveBeenCalledWith(48);
-    expect(rosterApi.campaignInfluencerControllerFindByCampaign).not.toHaveBeenCalledWith(48, expect.anything(), expect.anything(), expect.anything(), expect.anything());
-    expect(component.countsFor(48)).toEqual({ total: 5, active: 2, done: 1 });
+    expect(await firstValueFrom(component.activeCount$)).toBe(2);
   });
 
   it('should parse JSON-wrapped and plain platform entries', () => {

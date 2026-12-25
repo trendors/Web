@@ -104,6 +104,28 @@ describe('Posts', () => {
     expect(like.wasLiked).toBe(true);
   });
 
+  it('says where the creator stands on a campaign, not always "Applied"', () => {
+    const label = (status: string) => { component.appliedCampaigns.set(new Map([[9, status]])); return component.assignmentStatus(post); };
+    expect(label('applied')).toEqual({ label: 'Applied', muted: false });
+    expect(label('invited')?.label).toBe('Invited');
+    expect(label('contracted')?.label).toBe('Accepted');
+    expect(label('withdrawn')).toEqual({ label: 'You withdrew', muted: true });
+    expect(label('rejected')).toEqual({ label: 'Not selected', muted: true });
+    component.appliedCampaigns.set(new Map());
+    expect(component.assignmentStatus(post)).toBeNull();
+  });
+
+  it('offers "Apply" on a package campaign only while there is room for another', async () => {
+    const row = { campaignId: 9, evaluation: { eligible: true, score: 90, checks: [] } };
+    const load = async (atLimit: unknown) => {
+      packageApi.discover.mockResolvedValue({ eligible: [row], ineligible: [], ineligibleCount: 0, atLimit });
+      await (component as any).loadPackageStanding();
+      return component.packageAction(post);
+    };
+    expect(await load(null)).toBe('Apply');
+    expect(await load({ active: 3, max: 3 })).toBe('View terms');
+  });
+
   it('should mark campaigns the user already applied to, from the server', () => {
     expect(campaignInfluencerApi.campaignInfluencerControllerFindByUser).toHaveBeenCalledWith(1, false);
     expect(component.isAppliedByCurrentUser(post)).toBe(true);

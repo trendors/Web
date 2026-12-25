@@ -1,7 +1,7 @@
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule, Location } from '@angular/common';
 import { MAX_CAMPAIGN_NICHES, NICHE_SUGGESTIONS } from '../../../core/utils/niches';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
@@ -77,7 +77,7 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_rights: false },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false },
   platforms: [], niches: [], audience_countries: [],
   follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
@@ -85,6 +85,14 @@ const blank = (): PlanForm => ({
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
   reward_milestones: [], bonus_rule: null,
 });
+
+/** Why a campaign goes to a person before it can be paid for, in words a brand can use. */
+const REVIEW_REASONS: Record<string, string> = {
+  managed_package: 'its package is managed by Trendors',
+  budget_outside_package_range: "its budget is outside the package's usual range",
+  high_budget: 'its budget is high',
+  restricted_keyword: 'its brief mentions something we check by hand',
+};
 
 type ChipList = 'niches' | 'audience_countries' | 'hash_tags';
 
@@ -111,6 +119,9 @@ export class PlanWizard implements OnInit {
   private readonly platform = inject(PlatformSettingsService);
 
   readonly steps = STEPS;
+  readonly today = isoDay(new Date());
+  /** Why the number of creators is not the one typed, when it had to be changed to fit the package. */
+  readonly creatorsNote = signal('');
   readonly campaignPlatforms = CAMPAIGN_PLATFORMS;
   readonly deliverablePlatforms = DELIVERABLE_PLATFORMS;
   readonly packagePlatforms = PACKAGE_PLATFORMS;
@@ -137,6 +148,11 @@ export class PlanWizard implements OnInit {
   readonly summary = signal<PlanSummary | null>(null);
   readonly payStep = signal('');
   readonly problems = signal<string[]>([]);
+  private readonly problemList = viewChild<ElementRef<HTMLElement>>('problemList');
+  /** The list is above the form and the buttons are below it: bring it into view, or nothing seems to happen. */
+  private readonly showProblems = afterRenderEffect(() => {
+    if (this.problems().length) this.problemList()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  });
 
   form: PlanForm = blank();
   readonly nicheSuggestions = NICHE_SUGGESTIONS;
@@ -169,7 +185,7 @@ export class PlanWizard implements OnInit {
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
   removeSound() {
-    Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_rights: false });
+    Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
   }
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
@@ -203,7 +219,8 @@ export class PlanWizard implements OnInit {
       brief_details: {
         handles: { ...(s.briefDetails?.handles ?? {}) }, dos: s.briefDetails?.dos ?? '', donts: s.briefDetails?.donts ?? '',
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
-        sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '', sound_rights: !!s.soundRights,
+        sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '',
+        sound_example_url: s.briefDetails?.sound?.example ?? '', sound_rights: !!s.soundRights,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
@@ -227,11 +244,43 @@ export class PlanWizard implements OnInit {
     this.problems.set([]);
   }
 
-  async next() {
-    if (this.step() === 0 && !this.form.package_key) {
-      this.problems.set(['Choose a package to continue.']);
-      return;
+  /** What is missing or wrong on a step, by the rules the server applies at submit, so nobody finds out only at the end. */
+  stepProblems(step: number): string[] {
+    const f = this.form;
+    const out: string[] = [];
+    if (step === 0 && !f.package_key) out.push('Choose a package to continue.');
+    if (step === 1) {
+      if (!f.name.trim()) out.push('Give the campaign a name.');
+      if (!f.product.trim()) out.push(`Fill in "${this.copy().productLabel}".`);
+      if (f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
+      if (!f.start_date || !f.end_date) out.push('Set the campaign start and end dates.');
+      else if (f.end_date <= f.start_date) out.push('The end date must be after the start date.');
+      else if (f.end_date <= isoDay(new Date())) out.push('Choose an end date after today.');
+      if (!f.niches.length) out.push('Choose at least one creator niche.');
     }
+    if (step === 2 && this.priced()) {
+      if (!f.platforms.length) out.push('Choose at least one platform.');
+      const locked = this.unavailableChosen();
+      if (locked.length) out.push(`Creators cannot connect ${locked.map((p) => this.platformName(p)).join(', ')} yet. Remove it to continue.`);
+    }
+    return out;
+  }
+
+  /** Stops on the first step between here and `target` that still needs something, and says what. */
+  private blockedBefore(target: number): boolean {
+    this.flushDrafts();
+    for (let i = this.step(); i < target; i++) {
+      const problems = this.stepProblems(i);
+      if (!problems.length) continue;
+      this.step.set(i);
+      this.problems.set(problems);
+      return true;
+    }
+    return false;
+  }
+
+  async next() {
+    if (this.blockedBefore(this.step() + 1)) return;
     if (!(await this.save())) return;
     this.go(this.step() + 1);
     if (this.step() === STEPS.length - 1) await this.refreshReview();
@@ -239,10 +288,7 @@ export class PlanWizard implements OnInit {
 
   async openStep(i: number) {
     if (i === this.step()) return;
-    if (i > this.step() && !this.form.package_key) {
-      this.problems.set(['Choose a package to continue.']);
-      return;
-    }
+    if (i > this.step() && this.blockedBefore(i)) return;
     if (i > this.step() && !(await this.save())) return;
     this.go(i);
     if (i === STEPS.length - 1) await this.refreshReview();
@@ -403,6 +449,7 @@ export class PlanWizard implements OnInit {
   /* ---------------------------------------------------------------- package */
 
   pickPackage(p: PackageInfo) {
+    this.creatorsNote.set('');
     this.form.package_key = p.key;
     // Base fee packages decide how many creators the campaign pays for; pay-for-results packages let the brand choose.
     if (isResults(p)) this.form.creators_count = clampCreators(p, this.form.creators_count);
@@ -416,7 +463,13 @@ export class PlanWizard implements OnInit {
   /** The brand changes how many creators; kept inside the package's range. */
   setCreators(v: unknown) {
     const p = this.chosenPackage();
-    if (p && isResults(p)) this.form.creators_count = clampCreators(p, v);
+    if (!p || !isResults(p)) return;
+    this.form.creators_count = clampCreators(p, v);
+    const typed = Number(v);
+    const { min, max } = places(p);
+    this.creatorsNote.set(v === null || v === '' || !Number.isFinite(typed) ? ''
+      : typed < min ? `The ${p.name} package needs at least ${min} creators, so this is priced for ${min}.`
+      : typed > max ? `The ${p.name} package takes up to ${max} creators, so this is priced for ${max}.` : '');
   }
   minimumText(p: PackageInfo) { return minimumText(ratesOf(p)); }
   ratesText(p: PackageInfo) { return ratesText(ratesOf(p)); }
@@ -460,6 +513,13 @@ export class PlanWizard implements OnInit {
     if (!(perPlace > 0)) return 0;
     return Math.max(1, p.max_budget != null ? Math.floor(Number(p.max_budget) / perPlace) : Math.ceil(Number(p.min_budget) / perPlace));
   }
+
+  /** A package's selling points. Its follower range is shown above from the real limits, so a written copy is left out. */
+  perks(p: PackageInfo): string[] | null {
+    const list = (p.features ?? []).filter((f) => !(this.followers(p) && /^[\d,\s–+-]+followers$/i.test(f.trim())));
+    return list.length ? list : null;
+  }
+  reviewReasons(flags: string[]): string { return flags.map((f) => REVIEW_REASONS[f] ?? f.replace(/_/g, ' ')).join(' and '); }
 
   followers(p: PackageInfo) {
     if (p.min_followers == null && p.max_followers == null) return '';
