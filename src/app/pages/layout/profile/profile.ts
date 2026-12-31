@@ -29,7 +29,6 @@ import { TopupModalComponent } from '../../../components/topup-modal/topup-modal
 import { WalletService } from '../../../core/services/wallet/wallet.service';
 import { ToastService } from '../../../components/toast/toast.service';
 import { SocialVerify } from "../social-verify/social-verify";
-import { AddProfile } from './add-profile';
 import { Niches } from '../niches/niches';
 import { ActiveProfileService } from '../../../core/services/activeprofile.service';
 import { ActivatedRoute } from '@angular/router';
@@ -40,7 +39,7 @@ import { PlatformSettingsService } from '../../../core/services/settings/platfor
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, AddProfile, PrivateAmountPipe, HideAmountsButton],
+  imports: [ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
