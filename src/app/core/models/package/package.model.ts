@@ -30,7 +30,11 @@ export interface PackageInfo {
   managed: boolean;
   is_active: boolean;
   sort_order: number;
-  /** False: creators post straight away, with no draft for the brand to approve first. */
+  /**
+   * Draft review: 'choose' (the brand decides per campaign; off unless they ask), 'always', or 'never'.
+   * Older servers sent `draft_review` (false = never) instead.
+   */
+  draft_review_mode?: 'choose' | 'always' | 'never';
   draft_review?: boolean;
   /** Per post. null = this package does not price creators and the brand sets budgets by hand. */
   base_fee: number | string | null;
@@ -102,6 +106,8 @@ export interface PlanForm {
   follower_max: number | null;
   package_key: string;
   creators_count: number | null;
+  /** Review each draft before creators post. Off by default; only sent when the package lets the brand choose. */
+  draft_review: boolean;
   /** Bonus money a creator did not earn: back to the brand's wallet, or kept so more creators can join. */
   unclaimed_bonus: UnclaimedBonus;
   platform_priority: string[];
@@ -140,6 +146,8 @@ export interface PlanSummary {
   deliverables: Deliverable[];
   deadlines: { start: string | null; end: string | null };
   revisionPolicy: { includedRounds: number };
+  /** Whether creators send a draft for approval before posting, and who decides (missing on older servers). */
+  draftReview?: { mode: 'choose' | 'always' | 'never'; on: boolean };
   compensation: { baseFee: number; rewardPool: number; campaignBonusPool: number; creatorBudget: number };
   charges: { serviceFeePct: number; serviceFee: number; other: { label: string; amount: number }[] };
   totalPayable: number;
