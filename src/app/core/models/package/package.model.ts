@@ -312,8 +312,15 @@ export interface BrandHome { needsYou: BrandHomeNeed[]; campaigns: BrandHomeCamp
 
 /** A creator's Home: what needs them, money by stage, connected accounts and track record. */
 export interface CreatorHomeAccount { platform: string; handle: string | null; followers: number | null; usualViews: number | null; recentVideos: number | null; signedIn: boolean; reconnect: boolean }
+/**
+ * Setup that stops pay or offers, not a campaign task. `goTo` is a Profile tab; a post opens its collaboration.
+ * `amount` (bank only) is the money ready to withdraw, shown with the hide-amounts setting.
+ */
+export interface SetupNeed { key: string; kind: 'post' | 'reconnect' | 'bank' | 'connect' | 'location' | 'niches'; label: string; sub: string; goTo: 'socials' | 'wallet' | 'niches' | null; collaborationId: number | null; amount?: number }
 export interface CreatorHome {
   needsYou: Need[];
+  /** Missing on an older server: treated as nothing to set up. */
+  setup?: SetupNeed[];
   money: { waiting: number; toEarn: number; withdrawable: number; paidSoFar: number; nextCheck: string | null };
   accounts: CreatorHomeAccount[];
   notConnected: { platform: string; name: string }[];

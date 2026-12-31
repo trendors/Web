@@ -16,11 +16,12 @@
       <div class="bh-card__head"><h2>Needs you</h2>@if (needsTotal()) { <span class="bh-count">{{ needsTotal() }}</span> }</div>
       @if (needsTotal()) {
         <ul class="bh-list">
-          @if (needsNiches()) {
+          @for (s of setup(); track s.key) {
             <li>
-              <a class="bh-row" routerLink="/home/profile" [queryParams]="{ tab: 'niches' }">
-                <span class="bh-row__main"><strong>Add your niches</strong><span class="bh-row__sub">Campaigns are matched to creators by niche. Without one, no offers can reach you.</span></span>
-                <i class="ti ti-plus" aria-hidden="true"></i>
+              <a class="bh-row" [routerLink]="setupLink(s).link" [queryParams]="setupLink(s).query">
+                <span class="bh-row__main"><strong>{{ s.label }}</strong><span class="bh-row__sub">@if (s.kind === 'bank' && s.amount) { {{ naira(s.amount) | privateAmount }} {{ s.sub }} } @else { {{ s.sub }} }</span></span>
+                @if (s.kind === 'post') { <span class="ch-due ch-due--late">Pay at risk</span> }
+                <i class="ti" [class]="'ti ' + setupIcon(s)" aria-hidden="true"></i>
               </a>
             </li>
           }
