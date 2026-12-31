@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { NichesService } from '../../../core/services/creator/niches.service';
 import { CreatorHome } from '../../../core/models/package/package.model';
 import { CreatorHomePage } from './creator-home';
 
@@ -19,9 +20,10 @@ const home: CreatorHome = {
 };
 
 describe('CreatorHomePage', () => {
-  const setup = async (data: CreatorHome | Error = home) => {
+  const setup = async (data: CreatorHome | Error = home, niches: string[] | Error = ['Beauty']) => {
     const api = { creatorHome: vi.fn(async () => { if (data instanceof Error) throw data; return data; }) };
-    TestBed.configureTestingModule({ imports: [CreatorHomePage], providers: [provideRouter([]), { provide: PackageCampaignService, useValue: api }] });
+    const nichesApi = { load: vi.fn(async () => { if (niches instanceof Error) throw niches; return { niches, pendingFrom: null }; }) };
+    TestBed.configureTestingModule({ imports: [CreatorHomePage], providers: [provideRouter([]), { provide: PackageCampaignService, useValue: api }, { provide: NichesService, useValue: nichesApi }] });
     const f = TestBed.createComponent(CreatorHomePage);
     f.detectChanges();
     await f.componentInstance.load();
@@ -74,5 +76,26 @@ describe('CreatorHomePage', () => {
   it('offers a retry when Home cannot load', async () => {
     const { text } = await setup(new Error('down'));
     expect(text()).toContain('Could not load your Home.');
+  });
+
+  it('asks a creator with no niches to add them, first in Needs you, and counts it', async () => {
+    const { el, text } = await setup(home, []);
+    const first = el.querySelector('section:first-of-type a.bh-row') as HTMLAnchorElement;
+    expect(first.textContent).toContain('Add your niches');
+    expect(first.getAttribute('href')).toBe('/home/profile?tab=niches');
+    expect(el.querySelector('section:first-of-type .bh-count')?.textContent?.trim()).toBe('5');
+    expect(text()).toContain('Without one, no offers can reach you');
+  });
+
+  it('with nothing else to do, the niches item still shows instead of "all caught up"', async () => {
+    const { text } = await setup({ ...home, needsYou: [] }, []);
+    expect(text()).toContain('Add your niches');
+    expect(text()).not.toContain('You are all caught up');
+  });
+
+  it('says nothing about niches when the creator has some, or when they could not be read', async () => {
+    expect((await setup(home, ['Food'])).text()).not.toContain('Add your niches');
+    TestBed.resetTestingModule();
+    expect((await setup(home, new Error('offline'))).text()).not.toContain('Add your niches');
   });
 });

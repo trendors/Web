@@ -5,6 +5,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CreatorHome, CreatorHomeAccount, Need } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { NichesService } from '../../../core/services/creator/niches.service';
 import { compact, naira, platformName } from '../package-campaign/package-format';
 
 /** How many to-dos Home shows before "See all in My work". */
@@ -24,6 +25,15 @@ const ICON: Record<string, string> = { twitter: 'ti-brand-x', x: 'ti-brand-x', i
 })
 export class CreatorHomePage implements OnInit {
   private readonly api = inject(PackageCampaignService);
+  private readonly nichesApi = inject(NichesService);
+  /**
+   * Niches are what campaigns match creators on: with none, no offer can come. Null until read; a failed read
+   * shows nothing rather than a wrong nudge.
+   */
+  readonly nichesCount = signal<number | null>(null);
+  readonly needsNiches = computed(() => this.nichesCount() === 0);
+  /** Everything in Needs you: campaign to-dos plus setting up niches. */
+  readonly needsTotal = computed(() => (this.home()?.needsYou.length ?? 0) + (this.needsNiches() ? 1 : 0));
   readonly home = signal<CreatorHome | null>(null);
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -38,6 +48,7 @@ export class CreatorHomePage implements OnInit {
   async load() {
     this.loading.set(true);
     this.failed.set(false);
+    void this.nichesApi.load().then((n) => this.nichesCount.set(n.niches.length), () => undefined);
     try {
       this.home.set(await this.api.creatorHome());
     } catch {
