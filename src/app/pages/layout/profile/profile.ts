@@ -31,7 +31,7 @@ import { ToastService } from '../../../components/toast/toast.service';
 import { SocialVerify } from "../social-verify/social-verify";
 import { Niches } from '../niches/niches';
 import { ActiveProfileService } from '../../../core/services/activeprofile.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UpdateUserDto, User } from '../../../core/api';
 import { WalletService as WalletApiService } from '../../../core/api';
 import { userFirstName, userLastName } from '../../../core/utils/user-display';
@@ -39,7 +39,7 @@ import { PlatformSettingsService } from '../../../core/services/settings/platfor
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, PrivateAmountPipe, HideAmountsButton],
+  imports: [RouterLink, ReactiveFormsModule, AsyncPipe, DecimalPipe, TopupModalComponent, SocialVerify, Niches, PrivateAmountPipe, HideAmountsButton],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

@@ -40,7 +40,10 @@
             <i class="ti ti-plus" aria-hidden="true"></i> Top up
           </button>
         </div>
-        <p class="ui-hint">Your balance can be spent on campaigns. Money a campaign does not use comes back here. For a refund to your card or bank, email <a href="mailto:info@trendors.app">info@trendors.app</a>.</p>
+        <p class="ui-hint">Your balance can be spent on campaigns. Money a campaign does not use comes back here. For a refund to your card or bank, <a routerLink="/home/help" [queryParams]="{ new: 1, topic: 'payment' }">message Trendors</a>.</p>
+      }
+      @if (isCreator) {
+        <p class="ui-hint">A payment or withdrawal looks wrong? <a routerLink="/home/help" [queryParams]="{ new: 1, topic: 'payment' }">Message Trendors</a>.</p>
       }
 
       @if (isCreator && showWithdraw() && savedBank()) {

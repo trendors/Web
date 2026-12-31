@@ -86,6 +86,14 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'help',
+        loadComponent: () => import('./pages/layout/help/help').then((m) => m.Help),
+      },
+      {
+        path: 'help/:id',
+        loadComponent: () => import('./pages/layout/help/help-thread').then((m) => m.HelpThread),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./pages/layout/notification/notification').then((m) => m.NotificationsPage),
@@ -173,6 +181,8 @@ export const routes: Routes = [
       import('./components/activate/activate').then((m) => m.ActivateComponent),
   },
   // Public legal pages (linked from TikTok, Meta and app store listings).
+  { path: 'contact', loadComponent: () => import('./pages/contact/contact').then((m) => m.Contact) },
+  { path: 'contact/:token', loadComponent: () => import('./pages/contact/contact').then((m) => m.Contact) },
   { path: 'terms', data: { doc: 'terms' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'privacy', data: { doc: 'privacy' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'acceptable-use', data: { doc: 'acceptable-use' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },

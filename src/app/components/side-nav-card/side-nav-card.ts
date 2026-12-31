@@ -13,6 +13,7 @@ import { selectUnreadCount } from '../../store/notification/notification.selecto
 import { AsyncPipe } from '@angular/common';
 import { PendingInvitesService } from '../../core/services/invitation/pending-invites.service';
 import { ActiveProfileService } from '../../core/services/activeprofile.service';
+import { SupportService } from '../../core/services/support/support.service';
 
 @Component({
   selector: 'app-side-nav-card',
@@ -30,6 +31,9 @@ export class SideNavCard implements OnInit {
 
   pendingInvites = inject(PendingInvitesService).count;
   legacyOn = inject(PlatformSettingsService).legacyOn;
+  private support = inject(SupportService);
+  /** Conversations with a reply from Trendors not read yet. */
+  supportUnread = this.support.unread;
 
   /** Find campaigns and My work are one page; the tab in the link says which one is open. */
   private readonly url = toSignal(
@@ -47,6 +51,7 @@ export class SideNavCard implements OnInit {
   
 
   ngOnInit() {
+    this.currentUser$.pipe(take(1)).subscribe((user) => { if (user?.id) this.support.refreshUnread(); });
     this.currentUser$.pipe(take(1)).subscribe((user) => {
       if (user?.id) {
         this.store.dispatch(NotificationActions.loadNotifications({ trendorId: user.trendors_id as string }));

@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { SupportService } from '../support/support.service';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -30,6 +31,7 @@ export class RealtimeNotificationsService {
   private readonly socket = inject(SocketService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly support = inject(SupportService);
   private readonly destroyRef = inject(DestroyRef);
   private started = false;
 
@@ -48,6 +50,7 @@ export class RealtimeNotificationsService {
       .pipe(untilDestroyed)
       .subscribe((notification) => {
         this.store.dispatch(NotificationActions.notificationReceived({ notification }));
+        if ((notification as any)?.type === 'SUPPORT_REPLY') this.support.refreshUnread();
         const here = linkPath(this.router.url);
         const target = linkPath(notification.data?.link);
         if (!target || target !== here) this.toast.show(notification.message, 'info', 5000);

@@ -106,6 +106,10 @@
     <a class="drawer__item" routerLink="/home/transactions" routerLinkActive="active" (click)="closeDrawer()">
       <i class="ti ti-receipt" aria-hidden="true"></i>Transactions
     </a>
+    <a class="drawer__item" routerLink="/home/help" routerLinkActive="active" (click)="closeDrawer()">
+      <i class="ti ti-message-circle" aria-hidden="true"></i>Help &amp; messages
+      @if (supportUnread() > 0) { <span class="drawer__soon">{{ supportUnread() }} new</span> }
+    </a>
     <a class="drawer__item" routerLink="/home/notifications" routerLinkActive="active" (click)="closeDrawer()">
       <i class="ti ti-bell" aria-hidden="true"></i>Notifications
     </a>
