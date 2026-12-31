@@ -36,7 +36,8 @@ describe('CollaborationDetail: drafts', () => {
   it('tells the creator their upload is protected, warns against posting early, and offers a private link with a watermark tip', async () => {
     const { el, text } = await setup('creator', { ...base, state: 'awaiting_submission' });
     expect(text()).toContain('Your draft is protected');
-    expect(text()).toContain('Only Auralis Audio and Trendors can view it.');
+    expect(text()).toContain('Only Auralis Audio and Trendors can view it, and there is no download option.');
+    expect(text()).toContain("the brand's name and your @username");
     expect(text()).toContain('there is no download option');
     expect(text()).toContain('A photo, or a video up to 40 MB and 90 seconds.');
     expect(text()).toContain('Do not post it on your account yet.');

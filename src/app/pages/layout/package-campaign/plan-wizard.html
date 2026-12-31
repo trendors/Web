@@ -47,7 +47,8 @@
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
               @if (perks(p); as perks) { <ul>@for (f of perks; track f) { <li>{{ f }}</li> }</ul> }
-              @if (p.draft_review === false) { <span class="pill pill--blue">No draft review · creators post straight away</span> }
+              @if (reviewMode(p) === 'never') { <span class="pill pill--blue">No draft review · creators post straight away</span> }
+              @else if (reviewMode(p) === 'always') { <span class="pill pill--blue">Draft review included</span> }
               @if (p.managed) { <span class="pill pill--amber">Managed · reviewed by Trendors</span> }
             </button>
           } @empty {
@@ -116,6 +117,30 @@
           <label class="f">Content usage rights<small>How you may reuse the content. Creators see this before they accept.</small><textarea [(ngModel)]="form.usage_rights"></textarea></label>
         } @else {
           <p class="note">Content rights: {{ form.usage_rights }} <button type="button" class="link" (click)="showUsage = true">Change</button></p>
+        }
+        @if (reviewMode() === 'choose') {
+          <fieldset class="f unclaimed">
+            <legend>How should creators post?</legend>
+            <label class="unclaimed__opt">
+              <input type="radio" name="draft_review" [value]="false" [(ngModel)]="form.draft_review" />
+              <span><strong>Post straight away</strong><small>Creators post as soon as they accept. Fastest, and best for trends and songs. Each post's caption is checked for your hashtags and handles.</small></span>
+            </label>
+            <label class="unclaimed__opt">
+              <input type="radio" name="draft_review" [value]="true" [(ngModel)]="form.draft_review" />
+              <span><strong>Review drafts first</strong><small>Each creator sends you a draft to approve before posting, with rounds of changes included. Slower: posts go live only after you approve.</small></span>
+            </label>
+          </fieldset>
+        } @else {
+          <p class="note">@if (reviewMode() === 'always') { Creators send you a draft to approve before posting. } @else { Creators post straight away; this package has no draft review. }</p>
+        }
+        @if (reviewOn()) {
+          <div class="protect" role="note">
+            <i class="ti ti-shield-lock" aria-hidden="true"></i>
+            <div>
+              <strong>Drafts are protected</strong>
+              <p>Drafts uploaded to Trendors are private to you, the creator and Trendors. They play here only, with no download option, and every frame is stamped "DRAFT, Not for posting" with your brand name and the creator's &#64;username. They are deleted once the work is settled.</p>
+            </div>
+          </div>
         }
         <!-- The song or sound: right under "About the song" for a song push, further down for everything else. -->
         <ng-template #soundBlock>
@@ -310,7 +335,7 @@
             <div><dt>Niches</dt><dd>{{ s.filters.niches.join(', ') || 'None' }}</dd></div>
             <div><dt>Followers</dt><dd>{{ s.filters.followerMin ?? 0 }} – {{ s.filters.followerMax ?? 'no limit' }}</dd></div>
             <div><dt>Runs</dt><dd>{{ s.deadlines.start | date: 'mediumDate' }} – {{ s.deadlines.end | date: 'mediumDate' }}</dd></div>
-            <div><dt>Revisions</dt><dd>@if (chosenPackage()?.draft_review === false) { None: creators post straight away } @else { {{ s.revisionPolicy.includedRounds }} included }</dd></div>
+            <div><dt>Revisions</dt><dd>@if (!(s.draftReview ? s.draftReview.on : reviewOn())) { No draft review: creators post straight away } @else { Draft review, {{ s.revisionPolicy.includedRounds }} rounds of changes included }</dd></div>
             <div><dt>Measurement</dt><dd>{{ s.measurement.hours ? s.measurement.hours + ' hours' : s.measurement.days + ' days' }} from {{ s.measurement.startsAt }}</dd></div>
             <div><dt>Cancellation terms</dt><dd><a href="/terms#cancellation" target="_blank" rel="noopener">{{ s.cancellationTermsVersion }}</a></dd></div>
           </dl>

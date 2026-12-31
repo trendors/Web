@@ -79,7 +79,7 @@ const blank = (): PlanForm => ({
   // #ad from the start: paid posts must be labelled.
   hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false },
   platforms: [], niches: [], audience_countries: [],
-  follower_min: null, follower_max: null, package_key: '', creators_count: null, unclaimed_bonus: 'return', platform_priority: [],
+  follower_min: null, follower_max: null, package_key: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
   start_date: inDays(3), end_date: inDays(31),
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
@@ -191,6 +191,12 @@ export class PlanWizard implements OnInit {
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
   /** The package sets creator fees and the milestone, so the brand only picks platforms and a creator count. */
   priced() { return Number(this.chosenPackage()?.base_fee) > 0; }
+  /** Who decides draft review for a package: the brand ('choose'), or the package ('always' / 'never'). */
+  reviewMode(p: PackageInfo | null = this.chosenPackage()): 'choose' | 'always' | 'never' {
+    return p?.draft_review_mode ?? (p?.draft_review === false ? 'never' : 'choose');
+  }
+  /** Whether creators will send drafts for approval, as chosen so far. */
+  reviewOn() { const m = this.reviewMode(); return m === 'always' || (m === 'choose' && this.form.draft_review); }
 
   async ngOnInit() {
     try {
@@ -224,7 +230,7 @@ export class PlanWizard implements OnInit {
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
-      creators_count: s.creators, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
+      creators_count: s.creators, draft_review: !!s.draftReview?.on, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
       base_fee_budget: s.compensation.baseFee, reward_pool_budget: s.compensation.rewardPool, bonus_pool_budget: s.compensation.campaignBonusPool,
       start_date: day(s.deadlines.start), end_date: day(s.deadlines.end),
       deliverables: s.deliverables.length ? s.deliverables.map((d) => ({ ...d })) : blank().deliverables,
@@ -311,12 +317,14 @@ export class PlanWizard implements OnInit {
         };
     // With a priced package the server works out deliverables, budgets and the reward from the platforms and creator count.
     // Follower range and audience location are not the brand's to set: the package decides who can take part.
-    const { follower_min: _fmin, follower_max: _fmax, audience_countries: _ac, ...all } = f;
+    const { follower_min: _fmin, follower_max: _fmax, audience_countries: _ac, draft_review: _dr, ...all } = f;
     const { deliverables: _d, reward_milestones: _m, bonus_rule: _b, base_fee_budget: _bf, reward_pool_budget: _rp, bonus_pool_budget: _bp, ...rest } = all;
     return {
       ...(priced ? rest : all),
       creators_count: f.creators_count === null || (f.creators_count as any) === '' ? null : Number(f.creators_count),
       platform_priority: [...f.platforms],
+      // The brand's choice counts only where the package lets them choose.
+      ...(this.reviewMode() === 'choose' ? { draft_review: !!f.draft_review } : {}),
       // Only the handles for platforms still chosen, and only filled ones.
       brief_details: { ...f.brief_details, handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
       start_date: f.start_date || (null as any),

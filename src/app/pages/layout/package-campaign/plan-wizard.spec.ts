@@ -201,6 +201,54 @@ describe('PlanWizard', () => {
     expect((wizard as any).payload().unclaimed_bonus).toBe('reopen');
   });
 
+  it('lets the brand choose draft review where the package allows, off by default, and sends the choice', () => {
+    const wizard = setup();
+    expect(wizard.form.draft_review).toBe(false);
+    expect((wizard as any).payload().draft_review).toBe(false);
+    wizard.form.draft_review = true;
+    expect(wizard.reviewOn()).toBe(true);
+    expect((wizard as any).payload().draft_review).toBe(true);
+  });
+
+  it('does not send a choice when the package fixes draft review, and reads older packages', () => {
+    const wizard = setup();
+    const pkg = (mode: any, old?: boolean) => ({ key: 'p', draft_review_mode: mode, draft_review: old }) as any;
+    wizard.packages.set([pkg('always')]);
+    wizard.form.package_key = 'p';
+    expect(wizard.reviewOn()).toBe(true);
+    expect('draft_review' in (wizard as any).payload()).toBe(false);
+    wizard.packages.set([pkg('never')]);
+    wizard.form.draft_review = true;
+    expect(wizard.reviewOn()).toBe(false);
+    expect(wizard.reviewMode(pkg(undefined, false))).toBe('never');
+    expect(wizard.reviewMode(pkg(undefined, true))).toBe('choose');
+  });
+
+  it('shows the choice on the brief, and that drafts are protected once review is on', async () => {
+    const fx = TestBed.configureTestingModule({
+      imports: [PlanWizard],
+      providers: [provideTestSettings(), provideRouter([]), { provide: PackageCampaignService, useValue: { packages: async () => [], connectablePlatforms: async () => ['twitter'] } }, { provide: ToastService, useValue: { show: () => undefined } }],
+    }).createComponent(PlanWizard);
+    const w = fx.componentInstance;
+    fx.detectChanges();
+    await vi.waitFor(() => expect(w.loading()).toBe(false));
+    w.step.set(1);
+    fx.detectChanges();
+    await fx.whenStable();
+    const el = fx.nativeElement as HTMLElement;
+    const text = () => (el.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text()).toContain('How should creators post?');
+    expect(text()).toContain('Post straight away');
+    expect(text()).not.toContain('Drafts are protected');
+    (el.querySelectorAll('input[name="draft_review"]')[1] as HTMLInputElement).click();
+    fx.detectChanges();
+    await fx.whenStable();
+    fx.detectChanges();
+    expect(w.form.draft_review).toBe(true);
+    expect(text()).toContain('Drafts are protected');
+    expect(text()).toContain("the creator's @username");
+  });
+
   it('sends the brief: hashtags, link, and handles only for the platforms still chosen', () => {
     const wizard = setup();
     expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
