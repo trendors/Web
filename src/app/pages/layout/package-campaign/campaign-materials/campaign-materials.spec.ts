@@ -69,6 +69,20 @@ describe('campaign materials', () => {
     expect(el.textContent).toContain('Add photos or videos');
   });
 
+  it('after the campaign ends, says when the files go; once gone, says they were removed', async () => {
+    const a = await setup(view({ total: 1, items: [item()], removeOn: '2027-02-10T12:00:00Z' }));
+    expect(a.text()).toContain('This campaign has ended. These files will be removed on 10 Feb 2027, so download what you need before then.');
+    TestBed.resetTestingModule();
+    const b = await setup(view({ access: 'manage', removeOn: '2027-02-10T12:00:00Z', total: 1, items: [item()] }));
+    expect(b.text()).toContain('These files will be removed on 10 Feb 2027.');
+    expect(b.text()).not.toContain('download what you need');
+    TestBed.resetTestingModule();
+    const c = await setup(view({ access: 'manage', removed: { count: 4, at: '2027-02-10T04:00:00Z', afterDays: 30 } }));
+    expect(c.el.hidden).toBe(false);
+    expect(c.text()).toContain('4 photos and videos were removed 30 days after this campaign ended.');
+    expect(c.el.querySelector('img')).toBeNull();
+  });
+
   it('a creator browsing a campaign that keeps them until acceptance sees how many, not the files', async () => {
     const { el, text } = await setup(view({ access: 'browsing', afterAccept: true, total: 3 }));
     expect(el.hidden).toBe(false);

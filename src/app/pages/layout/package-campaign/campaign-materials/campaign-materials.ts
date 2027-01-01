@@ -43,6 +43,8 @@ type Uploading = { key: number; name: string; progress: number; cancel?: () => v
           @if (heading()) { <span class="mat__label">Photos and videos</span> }
           @if (d.access === 'browsing' && d.afterAccept) {
             <p class="mat__hint"><i class="ti ti-lock" aria-hidden="true"></i> The brand shared {{ d.total }} {{ d.total === 1 ? 'photo or video' : 'photos or videos' }} for this campaign. You'll see them once you accept.</p>
+          } @else if (d.removed; as r) {
+            <p class="mat__hint"><i class="ti ti-clock" aria-hidden="true"></i> {{ r.count }} {{ r.count === 1 ? 'photo or video was' : 'photos and videos were' }} removed {{ r.afterDays }} days after this campaign ended.</p>
           } @else {
             @if (d.editable) {
               <p class="mat__hint">Show creators the product, the look you want, or files to put in their post (your logo, product shots, footage). Up to {{ d.max }}: photos up to 10 MB, videos up to 60 seconds.</p>
@@ -84,6 +86,9 @@ type Uploading = { key: number; name: string; progress: number; cancel?: () => v
                 <i class="ti ti-photo-plus" aria-hidden="true"></i> Add photos or videos
                 <small>{{ d.items.length }} of {{ d.max }}</small>
               </label>
+            }
+            @if (d.removeOn) {
+              <p class="mat__hint"><i class="ti ti-clock" aria-hidden="true"></i> This campaign has ended. These files will be removed on {{ day(d.removeOn) }}@if (d.access !== 'manage') {, so download what you need before then}.</p>
             }
             @if (!d.editable && d.access === 'accepted' && hasUse()) {
               <p class="mat__hint">Files marked "Use in your post" are yours to put in this campaign's posts. The rest are to show you what the brand wants.</p>
@@ -153,7 +158,7 @@ export class CampaignMaterialsView {
   readonly visible = computed(() => {
     const d = this.data();
     if (!d) return this.editor() && this.failed();
-    return (d.editable || d.items.length > 0 || this.uploading().length > 0 || (d.access === 'browsing' && d.afterAccept && d.total > 0));
+    return (d.editable || d.items.length > 0 || this.uploading().length > 0 || (d.access === 'browsing' && d.afterAccept && d.total > 0) || !!d.removed);
   });
 
   constructor() {
@@ -165,6 +170,7 @@ export class CampaignMaterialsView {
   }
 
   hasUse() { return !!this.data()?.items.some((m) => m.use === 'use'); }
+  day(iso: string) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
   secs(d: number) { const s = Math.round(d); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
   async pick(e: Event) {

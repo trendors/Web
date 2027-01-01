@@ -101,6 +101,8 @@ export interface CampaignMaterial {
 /** The materials as the viewer may see them. `browsing` with `afterAccept` gets the count only. */
 export interface CampaignMaterials {
   access: 'manage' | 'accepted' | 'browsing'; afterAccept: boolean; total: number; max: number; editable: boolean; items: CampaignMaterial[];
+  /** After the campaign ends: when its files will be removed; once they are, how many went. */
+  removeOn?: string | null; removed?: { count: number; at: string | null; afterDays: number } | null;
 }
 export type MaterialTicket =
   | { available: true; uploadUrl: string; params: Record<'image' | 'video', Record<string, string | number>>; maxImageMb: number; maxVideoMb: number; maxSeconds: number; room: number }
