@@ -329,5 +329,6 @@ textarea.tall { min-height: 140px; }
 }
 
 /* The brief's photos and videos in the wizard: the checkbox's explanation sits under its label. */
+.materials .check input { width: auto; flex: none; margin-top: 3px; }
 .materials .check span small { display: block; color: var(--muted); font-size: var(--fs-caption); margin-top: 2px; }
 .materials legend small { color: var(--muted); font-weight: 400; }

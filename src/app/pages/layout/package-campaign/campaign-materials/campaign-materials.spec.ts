@@ -47,6 +47,28 @@ describe('campaign materials', () => {
     expect(b.el.hidden).toBe(true);
   });
 
+  it("in the brand's form, a list that cannot load says so and can be tried again", async () => {
+    let fail = true;
+    const materials = vi.fn(async () => { if (fail) throw new Error('404'); return view({ access: 'manage', editable: true }); });
+    TestBed.configureTestingModule({ imports: [CampaignMaterialsView], providers: [{ provide: PackageCampaignService, useValue: { materials } }, { provide: ToastService, useValue: { show: vi.fn() } }] });
+    const fx = TestBed.createComponent(CampaignMaterialsView);
+    fx.componentRef.setInput('campaignId', 7);
+    fx.componentRef.setInput('editor', true);
+    fx.detectChanges();
+    await vi.waitFor(() => expect(materials).toHaveBeenCalled());
+    await fx.whenStable();
+    fx.detectChanges();
+    const el = fx.nativeElement as HTMLElement;
+    expect(el.hidden).toBe(false);
+    expect(el.textContent).toContain('Photos and videos could not load.');
+    fail = false;
+    (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Try again')) as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(materials).toHaveBeenCalledTimes(2));
+    await fx.whenStable();
+    fx.detectChanges();
+    expect(el.textContent).toContain('Add photos or videos');
+  });
+
   it('a creator browsing a campaign that keeps them until acceptance sees how many, not the files', async () => {
     const { el, text } = await setup(view({ access: 'browsing', afterAccept: true, total: 3 }));
     expect(el.hidden).toBe(false);

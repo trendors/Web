@@ -105,7 +105,7 @@
         @if (campaignId(); as cid) {
           <fieldset class="extra materials">
             <legend>Photos and videos for creators <small>(optional)</small></legend>
-            <app-campaign-materials [campaignId]="cid" [heading]="false" />
+            <app-campaign-materials [campaignId]="cid" [heading]="false" [editor]="true" />
             <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.materials_after_accept" /> <span>Only show them after a creator accepts <small>For products that are not out yet. Creators deciding whether to take part see how many there are, not what they show.</small></span></label>
           </fieldset>
         }

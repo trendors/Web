@@ -34,6 +34,9 @@ type Uploading = { key: number; name: string; progress: number; cancel?: () => v
   // Nothing to show (no files, not the brand's to edit): the element hides, so a card around it does too.
   host: { '[hidden]': '!visible()' },
   template: `
+    @if (!data() && failed()) {
+      <p class="mat__hint mat__hint--bad"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Photos and videos could not load. <button type="button" class="link" (click)="load()">Try again</button></p>
+    }
     @if (data(); as d) {
       @if (visible()) {
         <div class="mat">
@@ -107,6 +110,7 @@ type Uploading = { key: number; name: string; progress: number; cancel?: () => v
     :host([hidden]) { display: none !important; }
     .mat { display: grid; gap: 8px; font-size: var(--fs-secondary); }
     .mat__label { color: var(--muted); font-size: var(--fs-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+    .mat__hint--bad { color: var(--danger); button { font: inherit; color: var(--primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; } }
     .mat__hint { margin: 0; color: var(--muted); font-size: var(--fs-caption); line-height: 1.5; i { margin-right: 4px; } }
     .mat__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
     .mat__item { display: grid; gap: 6px; align-content: start; min-width: 0; }
@@ -136,6 +140,9 @@ export class CampaignMaterialsView {
   readonly campaignId = input.required<number>();
   /** Show the "Photos and videos" label (off where the page gives its own heading). */
   readonly heading = input(true);
+  /** The brand's own form: if the list cannot load, say so and offer a retry instead of showing nothing. */
+  readonly editor = input(false);
+  readonly failed = signal(false);
 
   readonly accept = MATERIAL_ACCEPT;
   readonly data = signal<CampaignMaterials | null>(null);
@@ -145,7 +152,8 @@ export class CampaignMaterialsView {
   private seq = 0;
   readonly visible = computed(() => {
     const d = this.data();
-    return !!d && (d.editable || d.items.length > 0 || this.uploading().length > 0 || (d.access === 'browsing' && d.afterAccept && d.total > 0));
+    if (!d) return this.editor() && this.failed();
+    return (d.editable || d.items.length > 0 || this.uploading().length > 0 || (d.access === 'browsing' && d.afterAccept && d.total > 0));
   });
 
   constructor() {
@@ -153,7 +161,7 @@ export class CampaignMaterialsView {
   }
 
   async load(id = this.campaignId()) {
-    try { this.data.set(await this.api.materials(id)); } catch { this.data.set(null); }
+    try { this.data.set(await this.api.materials(id)); this.failed.set(false); } catch { this.data.set(null); this.failed.set(true); }
   }
 
   hasUse() { return !!this.data()?.items.some((m) => m.use === 'use'); }
