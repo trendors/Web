@@ -327,3 +327,7 @@ textarea.tall { min-height: 140px; }
 .goal-tip { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; font-size: var(--fs-caption); line-height: 1.45;
   > .ti { flex: none; margin-top: 1px; }
 }
+
+/* The brief's photos and videos in the wizard: the checkbox's explanation sits under its label. */
+.materials .check span small { display: block; color: var(--muted); font-size: var(--fs-caption); margin-top: 2px; }
+.materials legend small { color: var(--muted); font-weight: 400; }

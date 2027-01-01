@@ -73,7 +73,7 @@
         <label class="f">{{ copy().productLabel }}<input [(ngModel)]="form.product" maxlength="200" [placeholder]="copy().productPlaceholder" /></label>
         <label class="f">{{ copy().aboutLabel }}<small>{{ copy().aboutHint }}</small>
           <textarea class="tall" [(ngModel)]="form.description" maxlength="10000" [placeholder]="copy().aboutPlaceholder"></textarea></label>
-        @if (briefKind() === 'song') { <ng-container [ngTemplateOutlet]="soundBlock" /> }
+        @if (soundShown()) { <ng-container [ngTemplateOutlet]="soundBlock" /> }
         <div class="f"><span>Hashtags</span>
           <small>Keep #ad so the post is labelled as paid.</small>
           <div class="chips chips--field">
@@ -89,7 +89,6 @@
           <label class="f"><span class="f__title">Promo code <small>(optional)</small></span><input [(ngModel)]="form.brief_details.promo_code" maxlength="50" placeholder="e.g. GLOW15" /></label>
         }
 
-        @if (briefKind() !== 'song') { <ng-container [ngTemplateOutlet]="soundBlock" /> }
         @if (showMore) {
           <fieldset class="extra">
             <legend>More details</legend>
@@ -101,6 +100,14 @@
           </fieldset>
         } @else {
           <p class="note extra-add"><button type="button" class="link" (click)="showMore = true"><i class="ti ti-plus" aria-hidden="true"></i> Add more details</button></p>
+        }
+        <!-- Saved with the first "Save & continue", so a draft always has an id by this step. -->
+        @if (campaignId(); as cid) {
+          <fieldset class="extra materials">
+            <legend>Photos and videos for creators <small>(optional)</small></legend>
+            <app-campaign-materials [campaignId]="cid" [heading]="false" />
+            <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.materials_after_accept" /> <span>Only show them after a creator accepts <small>For products that are not out yet. Creators deciding whether to take part see how many there are, not what they show.</small></span></label>
+          </fieldset>
         }
         <div class="f"><span>When</span>
           <div class="row">
@@ -142,9 +149,8 @@
             </div>
           </div>
         }
-        <!-- The song or sound: right under "About the song" for a song push, further down for everything else. -->
+        <!-- The song or sound, right under "About the song". Only for a song push (or an older campaign that has one). -->
         <ng-template #soundBlock>
-        @if (showSound) {
           <fieldset class="extra">
             <legend>Song or sound to use</legend>
             <label class="f">Sound link<small>The TikTok or Instagram sound creators must use.</small>
@@ -156,11 +162,8 @@
             @if (form.brief_details.sound_url.trim()) {
               <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.sound_rights" /> <span>I own this song or sound, or have permission to promote it.</span></label>
             }
-            <button type="button" class="link" (click)="removeSound()">Remove the sound</button>
+            @if (!hasObjective('Push a song')) { <button type="button" class="link" (click)="removeSound()">Remove the sound</button> }
           </fieldset>
-        } @else {
-          <p class="note extra-add"><button type="button" class="link" (click)="showSound = true"><i class="ti ti-music" aria-hidden="true"></i> Add a song or sound</button></p>
-        }
         </ng-template>
       </section>
 
@@ -371,6 +374,7 @@
             <h2>The brief creators get</h2>
             <p class="note">Creators see this before they accept, and it becomes part of their agreed terms.</p>
             <app-campaign-brief [brief]="s.briefDetails!" />
+            @if (campaignId(); as cid) { <app-campaign-materials [campaignId]="cid" /> }
           </section>
         }
 

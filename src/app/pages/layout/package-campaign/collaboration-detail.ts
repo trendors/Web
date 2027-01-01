@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
@@ -28,7 +29,7 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
 @Component({
   selector: 'app-collaboration-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './collaboration-detail.html',
   styleUrl: './package.shared.scss',
 })
@@ -68,6 +69,8 @@ export class CollaborationDetail implements OnInit {
   readonly error = signal('');
   readonly busy = signal<string | null>(null);
   readonly who = signal<{ name?: string; campaign?: string; state?: string }>({});
+  /** The campaign, for its brief photos and videos: from the address for the brand, from their own list for the creator. */
+  readonly campaignOf = signal<number | null>(this.campaignId);
   readonly terms = signal<OfferTerms | null>(null);
   readonly items = signal<ContentItem[]>([]);
   readonly rewards = signal<RewardsView | null>(null);
@@ -123,7 +126,7 @@ export class CollaborationDetail implements OnInit {
     try {
       if (this.viewer === 'creator') {
         const row = (await this.api.mine()).find((c) => c.id === this.id);
-        if (row) this.who.set({ campaign: row.campaign, state: row.state });
+        if (row) { this.who.set({ campaign: row.campaign, state: row.state }); this.campaignOf.set(row.campaignId); }
       } else if (this.campaignId) {
         const row = (await this.api.roster(this.campaignId)).find((c) => c.id === this.id);
         if (row) this.who.set({ name: row.name, state: row.state });

@@ -39,7 +39,7 @@
               <p class="note">{{ r.product }} · {{ platformsText(r.platforms) }}@if (r.endsAt) { · ends {{ r.endsAt | date: 'mediumDate' }} }</p>
               @if (r.terms) { <app-campaign-terms [terms]="r.terms" /> }
               @if (hasBrief(r.brief)) {
-                <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" /></details>
+                <details class="brief-box" (toggle)="briefOpened(r.campaignId)"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" />@if (briefsOpen().has(r.campaignId)) { <app-campaign-materials [campaignId]="r.campaignId" /> }</details>
               }
               @if (r.evaluation.eligible) {
                 <p class="hint">Why you fit:</p>
@@ -99,7 +99,7 @@
                 @if (c.offer; as o) {
                   <p class="offer__line">{{ offerLine(o) }}@if (o.due_date) { · due {{ o.due_date | date: 'MMM d' }} }</p>
                   @if (hasBrief(o.brief)) {
-                    <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" /></details>
+                    <details class="brief-box" (toggle)="briefOpened(c.campaignId)"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" />@if (briefsOpen().has(c.campaignId)) { <app-campaign-materials [campaignId]="c.campaignId" /> }</details>
                   }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">

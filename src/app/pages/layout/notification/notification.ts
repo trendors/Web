@@ -173,6 +173,7 @@ export class NotificationsPage implements OnInit {
       CAMPAIGN_CLOSED: 'ti-lock',
       CAMPAIGN_RESUMED: 'ti-player-play',
       CAMPAIGN_DATES_CHANGED: 'ti-calendar-event',
+      CAMPAIGN_MATERIALS: 'ti-photo',
       'POST LIKED': 'ti-heart',
       'POST COMMENTED': 'ti-message-circle',
       'INVITATION RECEIVED': 'ti-user-plus',

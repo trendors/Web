@@ -39,7 +39,10 @@ export function videoSeconds(file: File): Promise<number | null> {
 }
 
 /** Sends the file with the signed permission; resolves with the stored file's id. */
-export function sendDraft(uploadUrl: string, kind: DraftKind, params: Record<string, string | number>, file: File, onProgress: (pct: number) => void): { done: Promise<string>; cancel: () => void } {
+export function sendDraft(
+  uploadUrl: string, kind: DraftKind, params: Record<string, string | number>, file: File, onProgress: (pct: number) => void,
+  failText = 'Upload failed. Check your connection and try again, or share a private link.',
+): { done: Promise<string>; cancel: () => void } {
   const xhr = new XMLHttpRequest();
   const done = new Promise<string>((resolve, reject) => {
     const form = new FormData();
@@ -51,9 +54,9 @@ export function sendDraft(uploadUrl: string, kind: DraftKind, params: Record<str
       let body: any = null;
       try { body = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
       if (xhr.status >= 200 && xhr.status < 300 && body?.public_id) { onProgress(100); resolve(String(body.public_id)); }
-      else reject(new Error(body?.error?.message ? `Upload failed: ${body.error.message}` : 'Upload failed. Check your connection and try again, or share a private link.'));
+      else reject(new Error(body?.error?.message ? `Upload failed: ${body.error.message}` : failText));
     };
-    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again, or share a private link.'));
+    xhr.onerror = () => reject(new Error(failText));
     xhr.onabort = () => reject(new Error('Upload cancelled.'));
     xhr.send(form);
   });

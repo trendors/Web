@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule, Location } from '@angular/common';
 import { MAX_CAMPAIGN_NICHES, NICHE_SUGGESTIONS } from '../../../core/utils/niches';
@@ -77,7 +78,7 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, materials_after_accept: false },
   platforms: [], niches: [], audience_countries: [],
   follower_min: null, follower_max: null, package_key: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
@@ -106,7 +107,7 @@ const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) 
 @Component({
   selector: 'app-plan-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, CampaignMaterialsView],
   templateUrl: './plan-wizard.html',
   styleUrl: './package.shared.scss',
 })
@@ -178,12 +179,18 @@ export class PlanWizard implements OnInit {
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
   draft = { niches: '', audience_countries: '', hash_tags: '' };
   showUsage = false;
-  /** Folded-away parts of the brief: opened by the brand, or already when they hold something. */
+  /**
+   * An older campaign that has a sound but not the "Push a song" goal: its sound stays on screen so it is not
+   * dropped unseen, with a button to remove it. New campaigns only get the sound with the song goal.
+   */
   showSound = false;
+  /** Folded-away parts of the brief: opened by the brand, or already when they hold something. */
   showMore = false;
   bonusOn = false;
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
+  /** The song box shows only for a song push (or an older campaign that already has a sound). */
+  soundShown() { return this.hasObjective('Push a song') || this.showSound; }
   removeSound() {
     Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
@@ -227,6 +234,7 @@ export class PlanWizard implements OnInit {
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
         sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '',
         sound_example_url: s.briefDetails?.sound?.example ?? '', sound_rights: !!s.soundRights,
+        materials_after_accept: !!s.materialsAfterAccept,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
       follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
@@ -238,7 +246,7 @@ export class PlanWizard implements OnInit {
     };
     this.showUsage = !!this.form.usage_rights && this.form.usage_rights !== DEFAULT_USAGE_RIGHTS;
     const bd = this.form.brief_details;
-    this.showSound = !!bd.sound_url;
+    this.showSound = !!bd.sound_url && !this.hasObjective('Push a song');
     this.showMore = !!(bd.dos || bd.donts || bd.notes);
     this.bonusOn = !!this.form.bonus_rule;
   }
@@ -258,7 +266,7 @@ export class PlanWizard implements OnInit {
     if (step === 1) {
       if (!f.name.trim()) out.push('Give the campaign a name.');
       if (!f.product.trim()) out.push(`Fill in "${this.copy().productLabel}".`);
-      if (f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
+      if (this.soundShown() && f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
       if (!f.start_date || !f.end_date) out.push('Set the campaign start and end dates.');
       else if (f.end_date <= f.start_date) out.push('The end date must be after the start date.');
       else if (f.end_date <= isoDay(new Date())) out.push('Choose an end date after today.');
@@ -326,7 +334,8 @@ export class PlanWizard implements OnInit {
       // The brand's choice counts only where the package lets them choose.
       ...(this.reviewMode() === 'choose' ? { draft_review: !!f.draft_review } : {}),
       // Only the handles for platforms still chosen, and only filled ones.
-      brief_details: { ...f.brief_details, handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
+      // No song goal, no sound: what was typed stays in the form in case the goal is picked again, but is not saved.
+      brief_details: { ...f.brief_details, ...(this.soundShown() ? {} : { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false }), handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
       start_date: f.start_date || (null as any),
       end_date: f.end_date || (null as any),
       ...manual,
@@ -428,8 +437,7 @@ export class PlanWizard implements OnInit {
     const { chips, rest } = this.goalParts();
     this.setGoals([...chips, text], rest);
     // Some goals need a part of the brief: open it.
-    if (text === 'Push a song') this.showSound = true;
-    else if (text === 'Launch something new') {
+    if (text === 'Launch something new') {
       // Launches work as a short burst. Only change dates the brand has not set themselves.
       const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
       if (untouched) this.setDuration(2);

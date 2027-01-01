@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
@@ -30,7 +31,7 @@ const PAGE = 10;
 @Component({
   selector: 'app-opportunities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './opportunities.html',
   styleUrl: './package.shared.scss',
 })
@@ -198,6 +199,9 @@ export class Opportunities implements OnInit {
 
   /** Offers whose full terms are unfolded. */
   readonly expanded = signal<ReadonlySet<number>>(new Set());
+  /** Briefs opened so far: their photos and videos load then, not for every card on the list. */
+  readonly briefsOpen = signal<ReadonlySet<number>>(new Set());
+  briefOpened(campaignId: number) { if (!this.briefsOpen().has(campaignId)) this.briefsOpen.update((s) => new Set(s).add(campaignId)); }
   toggleTerms(id: number) {
     const next = new Set(this.expanded());
     next.has(id) ? next.delete(id) : next.add(id);

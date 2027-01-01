@@ -87,7 +87,24 @@ export interface CampaignBrief {
 export interface BriefDetailsForm {
   handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string;
   sound_url: string; sound_part: string; sound_example_url: string; sound_rights: boolean;
+  /** Keep the brief's photos and videos until a creator accepts (unreleased products). */
+  materials_after_accept: boolean;
 }
+
+/** A photo or short video on a campaign brief. "use": creators may put it in their post; "reference": to look at. */
+export type MaterialUse = 'reference' | 'use';
+export interface CampaignMaterial {
+  id: number; kind: 'image' | 'video'; use: MaterialUse; note: string | null; duration: number | null;
+  /** Signed addresses: the full file, a small square picture, and (when allowed) a download. */
+  url: string; thumb: string; download: string | null;
+}
+/** The materials as the viewer may see them. `browsing` with `afterAccept` gets the count only. */
+export interface CampaignMaterials {
+  access: 'manage' | 'accepted' | 'browsing'; afterAccept: boolean; total: number; max: number; editable: boolean; items: CampaignMaterial[];
+}
+export type MaterialTicket =
+  | { available: true; uploadUrl: string; params: Record<'image' | 'video', Record<string, string | number>>; maxImageMb: number; maxVideoMb: number; maxSeconds: number; room: number }
+  | { available: false; reason: 'not_set_up' };
 
 export interface PlanForm {
   name: string;
@@ -141,6 +158,8 @@ export interface PlanSummary {
   briefDetails?: CampaignBrief;
   /** The brand confirmed the rights to the sound. */
   soundRights?: boolean;
+  /** The brief's photos and videos stay hidden from creators until they accept. */
+  materialsAfterAccept?: boolean;
   rewards: { milestones: Milestone[]; campaignBonusRule: BonusRule | null };
   filters: { niches: string[]; platforms: string[]; creatorCountries: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null };
   deliverables: Deliverable[];

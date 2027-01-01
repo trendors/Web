@@ -23,6 +23,7 @@
         <section class="card">
           <h2>The brief</h2>
           <app-campaign-brief [brief]="t.brief!" />
+          @if (campaignOf(); as cid) { <app-campaign-materials [campaignId]="cid" /> }
         </section>
       }
       <section class="card">

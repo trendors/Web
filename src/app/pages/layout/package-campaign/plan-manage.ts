@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
@@ -21,7 +22,7 @@ type Tab = 'creators' | 'find' | 'terms' | 'history' | 'report';
 @Component({
   selector: 'app-plan-manage',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './plan-manage.html',
   styleUrl: './package.shared.scss',
 })
