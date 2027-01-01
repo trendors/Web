@@ -98,6 +98,8 @@ textarea.tall { min-height: 140px; }
   &--action { border-color: var(--warning); background: var(--warning-soft); strong { color: var(--warning); } }
   &--bad { border-color: var(--danger); background: var(--danger-soft); strong { color: var(--danger); } }
   &--ok { border-color: var(--success); background: var(--success-soft); strong { color: var(--success); } }
+  &--bio { flex-direction: row; gap: 10px; align-items: flex-start; margin-top: 8px; > i { color: var(--info); font-size: 18px; margin-top: 1px; }
+    > div { display: grid; gap: 6px; justify-items: start; } }
 }
 .note--bad { color: var(--danger); }
 .hint { margin: 0; font-size: var(--fs-caption); color: var(--muted); }

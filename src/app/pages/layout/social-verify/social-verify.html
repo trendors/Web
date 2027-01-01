@@ -48,7 +48,7 @@
       </div>
     </div>
     @if (xViaBio() && !(user$ | async)?.twitter_handle) {
-    <p class="platform-note">Added with a bio code, so our team checks your posts by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    <p class="platform-note">Added with a bio code, so our team checks your posts and reads their numbers by hand, and your pay waits until they do. Sign in instead to be paid automatically as soon as the results are in, watch your views grow, and keep your follower count up to date.</p>
     }
 
     <div class="item-divider"></div>
@@ -110,7 +110,7 @@
       </div>
     </div>
     @if (metaConnection(p.id)?.via === 'bio') {
-    <p class="platform-note">Added with a bio code, so our team checks your posts by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    <p class="platform-note">Added with a bio code, so our team checks your posts and reads their numbers by hand, and your pay waits until they do. Sign in instead to be paid automatically as soon as the results are in, watch your views grow, and keep your follower count up to date.</p>
     }
 
     @if (metaGuide(); as g) {
@@ -231,7 +231,7 @@
       </div>
     </div>
     @if (tiktok()?.via === 'bio' && tiktokReady()) {
-    <p class="platform-note">Added with a bio code, so our team checks your videos by hand. Sign in instead to have them checked automatically: no waiting, and your follower count stays up to date.</p>
+    <p class="platform-note">Added with a bio code, so our team checks your videos and reads their numbers by hand, and your pay waits until they do. Sign in instead to be paid automatically as soon as the results are in, watch your views grow, and keep your follower count up to date.</p>
     }
     @if (!tiktok() && tiktokReady()) {
     <p class="platform-note">Signing in with TikTok lets Trendors see your profile, follower count and the views on your videos. It can never post, read your messages or see your password.</p>

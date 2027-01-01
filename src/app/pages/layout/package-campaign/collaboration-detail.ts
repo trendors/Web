@@ -8,8 +8,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { ContentItem, Dispute, DraftUploadTicket, MetricInput, OfferTerms, RewardsView, WorkflowEvent } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { SocialAccountsService } from '../../../core/services/creator/social-accounts.service';
 import { DraftKind, draftProblem, kindOf, sendDraft, videoSeconds } from './draft-upload';
 import { anyOfText, errText, label, naira, platformName, timeLeft, tone } from './package-format';
+
+/** Posts on these, from an account added with a bio code, are read by a person (no sign-in to read them with). */
+const BIO_READ_BY_HAND = ['instagram', 'facebook', 'tiktok'];
 
 interface ItemForm { url: string; screenshot: string; note: string; reason: string }
 /** One item's draft upload: the server's permission, then the file's progress and stored id. */
@@ -39,6 +43,7 @@ export class CollaborationDetail implements OnInit {
   private readonly api = inject(PackageCampaignService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly socials = inject(SocialAccountsService);
 
   readonly label = label;
   readonly tone = tone;
@@ -71,6 +76,8 @@ export class CollaborationDetail implements OnInit {
   readonly who = signal<{ name?: string; campaign?: string; state?: string }>({});
   /** The campaign, for its brief photos and videos: from the address for the brand, from their own list for the creator. */
   readonly campaignOf = signal<number | null>(this.campaignId);
+  /** The creator's Instagram, Facebook and TikTok accounts added with a bio code: Trendors cannot read their posts. */
+  readonly bioPlatforms = signal<string[]>([]);
   readonly terms = signal<OfferTerms | null>(null);
   readonly items = signal<ContentItem[]>([]);
   readonly rewards = signal<RewardsView | null>(null);
@@ -114,6 +121,7 @@ export class CollaborationDetail implements OnInit {
       // A new draft may have replaced the one on screen: show the Watch button again rather than an old file.
       this.draftViews.set({});
       await this.loadWho();
+      if (this.viewer === 'creator') void this.loadBio();
       void this.loadTickets();
     } catch (e: any) {
       this.error.set(errText(e, 'Could not load this collaboration.'));
@@ -133,6 +141,23 @@ export class CollaborationDetail implements OnInit {
       }
     } catch { /* the header just stays generic */ }
   }
+
+  private async loadBio() {
+    try {
+      const mine = await this.socials.mine();
+      this.bioPlatforms.set(mine.filter((a) => a.via === 'bio' && BIO_READ_BY_HAND.includes(a.platform.toLowerCase())).map((a) => a.platform.toLowerCase()));
+    } catch { /* no nudge, nothing else changes */ }
+  }
+
+  /** The platforms this post may go on that were added with a bio code, by name ("TikTok"), for the sign-in nudge. */
+  bioNames(i: ContentItem): string[] {
+    const bio = this.bioPlatforms();
+    if (!bio.length) return [];
+    const anyOf = this.terms()?.platforms;
+    const could = i.state === 'awaiting_publication' || i.state === 'awaiting_submission' ? (anyOf?.length ? anyOf : [i.platform]) : [i.platform];
+    return [...new Set(could.map((p) => String(p).toLowerCase()).filter((p) => bio.includes(p)))].map((p) => platformName(p));
+  }
+  namesText(names: string[]) { return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? ''; }
 
   /** The creator edited their caption: read the post again for the brand's handle and hashtags. */
   async recheckCaption(itemId: number) {

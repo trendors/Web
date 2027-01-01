@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { provideTestSettings } from '../../../core/testing/settings';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { ToastService } from '../../../components/toast/toast.service';
+import { SocialAccountsService } from '../../../core/services/creator/social-accounts.service';
 import { CollaborationDetail } from './collaboration-detail';
 
 const brief = { description: 'Show the sneakers', handles: { instagram: '@kicksco' }, hashtags: ['#ad', '#SneakerDrop'], link: null, promo_code: null, dos: null, donts: null, notes: null };
@@ -11,21 +12,24 @@ const terms = { lines: [], brief, base_fee_total: 5000, reward_allocation: 5000,
 const item = { id: 11, content_type: 'post', platform: 'instagram', unit: 1, base_fee: 5000, state: 'verified', fee_state: 'earned', revision_count: 0, due_at: null, draft_url: null, draft_note: null, post_url: 'https://instagram.com/p/x', approved_at: null, verified_at: null, window_ends_at: null, paid_at: null, caption_missing: ['#SneakerDrop'] };
 
 describe('CollaborationDetail: the brief and the caption check', () => {
-  const setup = async (as: 'creator' | 'brand') => {
+  const setup = async (as: 'creator' | 'brand', accounts: { platform: string; via?: 'bio' | 'login' }[] = [], over: Record<string, unknown> = {}, active = false) => {
     const toast = { show: vi.fn() };
     const api = {
-      terms: vi.fn(async () => [{ terms }]), content: vi.fn(async () => [item]), rewards: vi.fn(async () => null), disputes: vi.fn(async () => []),
-      mine: vi.fn(async () => []), roster: vi.fn(async () => []), history: vi.fn(async () => []), readings: vi.fn(async () => []),
+      terms: vi.fn(async () => [{ terms }]), content: vi.fn(async () => [{ ...item, ...over }]), rewards: vi.fn(async () => null), disputes: vi.fn(async () => []),
+      mine: vi.fn(async () => (active ? [{ id: 5, state: 'active', campaign: 'Kicks', campaignId: 3 }] : [])), roster: vi.fn(async () => []), history: vi.fn(async () => []), readings: vi.fn(async () => []),
       recheckCaption: vi.fn(async () => ({ missing: [] })),
     };
     TestBed.configureTestingModule({
       imports: [CollaborationDetail],
       providers: [provideRouter([]), provideTestSettings(), { provide: PackageCampaignService, useValue: api }, { provide: ToastService, useValue: toast },
+        { provide: SocialAccountsService, useValue: { mine: vi.fn(async () => accounts) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '5' }, queryParamMap: { get: (k: string) => (k === 'as' ? as : null) } } } }],
     });
     const f = TestBed.createComponent(CollaborationDetail);
     f.detectChanges();
     await f.componentInstance.reload();
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r));
     f.detectChanges();
     return { el: f.nativeElement as HTMLElement, api, toast };
   };
@@ -65,5 +69,22 @@ describe('CollaborationDetail: the brief and the caption check', () => {
     expect(c.siteOf('https://m.facebook.com/story.php?id=1')).toBe('facebook.com');
     expect(c.siteOf('https://drive.google.com/file/d/1/view')).toBe('drive.google.com');
     expect(c.siteOf('not a link')).toBe('the link');
+  });
+
+  it('tells a creator whose account was added with a bio code that their pay waits for a person, and how to sign in', async () => {
+    const text = (el: HTMLElement) => (el.textContent ?? '').replace(/\s+/g, ' ');
+    const a = await setup('creator', [{ platform: 'instagram', via: 'bio' }], {}, true);
+    expect(text(a.el)).toContain('Your pay waits for our team');
+    expect(text(a.el)).toContain('Your Instagram was added with a bio code');
+    expect(a.el.querySelector('a[href*="/home/profile"]')?.getAttribute('href')).toContain('tab=socials');
+    TestBed.resetTestingModule();
+    const pre = await setup('creator', [{ platform: 'instagram', via: 'bio' }], { state: 'awaiting_publication', post_url: null, caption_missing: [] }, true);
+    expect(text(pre.el)).toContain('Get paid faster: sign in before you post');
+    TestBed.resetTestingModule();
+    const b = await setup('creator', [{ platform: 'instagram', via: 'login' }, { platform: 'tiktok', via: 'bio' }], {}, true);
+    expect(text(b.el)).not.toContain('bio code');
+    TestBed.resetTestingModule();
+    const c = await setup('brand', [{ platform: 'instagram', via: 'bio' }], {}, true);
+    expect(text(c.el)).not.toContain('bio code');
   });
 });

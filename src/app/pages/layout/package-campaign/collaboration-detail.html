@@ -175,6 +175,16 @@
                   @if (terms()?.platforms; as anyOf) { @if (anyOf.length > 1) { <p>Post it once, on whichever of {{ anyOfText(anyOf) }} you prefer. Use an account you have connected under Profile → Socials.</p> } }
                   <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
                 </div>
+                @if (bioNames(i); as names) { @if (names.length) {
+                <div class="callout callout--bio" role="note">
+                  <i class="ti ti-bolt" aria-hidden="true"></i>
+                  <div>
+                    <strong>Get paid faster: sign in before you post</strong>
+                    <p>Your {{ namesText(names) }} {{ names.length > 1 ? 'were' : 'was' }} added with a bio code, so Trendors cannot read {{ names.length > 1 ? 'those posts' : 'that post' }} itself. Our team reads the numbers by hand, and your pay waits until they do. Sign in with {{ namesText(names) }} instead and you're paid automatically as soon as the results are in, and you can watch your views grow.</p>
+                    <a class="btn btn--sm" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Sign in under Socials</a>
+                  </div>
+                </div>
+              } }
                 <div class="row">
                   <label class="f">Live post link<input [(ngModel)]="fv(i.id).url" placeholder="https://" /></label>
                   <label class="f">Screenshot link (optional)<input [(ngModel)]="fv(i.id).screenshot" /></label>
@@ -191,6 +201,18 @@
                   <p>Trendors checks the post again when the measurement window ends ({{ windowLeft(i) }}). Rewards and the base fee are decided then, so keep the post up until it closes. Nothing to send.</p>
                   @if (reading(i)?.inReview) { <p><strong>A reading is being reviewed</strong> by Trendors before it counts. That is routine for unusually high numbers.</p> }
                 </div>
+              }
+              @if (i.state === 'published' || (i.state === 'verified' && !reading(i)?.automatic)) {
+                @if (bioNames(i); as names) { @if (names.length) {
+                <div class="callout callout--bio" role="note">
+                  <i class="ti ti-bolt" aria-hidden="true"></i>
+                  <div>
+                    <strong>Your pay waits for our team</strong>
+                    <p>Your {{ namesText(names) }} {{ names.length > 1 ? 'were' : 'was' }} added with a bio code, so Trendors cannot read {{ names.length > 1 ? 'those posts' : 'that post' }} itself. Our team reads the numbers by hand, and your pay waits until they do. Sign in with {{ namesText(names) }} instead and you're paid automatically as soon as the results are in, and you can watch your views grow.</p>
+                    <a class="btn btn--sm" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Sign in under Socials</a>
+                  </div>
+                </div>
+              } }
               }
               @if (i.state === 'verified' && !reading(i)?.automatic) {
                 <details>

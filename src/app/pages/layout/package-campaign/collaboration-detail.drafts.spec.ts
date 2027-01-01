@@ -5,6 +5,7 @@ import { provideTestSettings } from '../../../core/testing/settings';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { ToastService } from '../../../components/toast/toast.service';
 import { CollaborationDetail } from './collaboration-detail';
+import { SocialAccountsService } from '../../../core/services/creator/social-accounts.service';
 
 const terms = { lines: [], brief: null, base_fee_total: 5000, reward_allocation: 5000, measurement_days: 3, revision_rounds: 2, cancellation_terms_version: 'v1', usage_rights: null, due_date: null, milestones: [], bonus_rule: null, brand_review_days: 3, auto_approval_days: 0, cure_period_days: 2, dispute_window_days: 14, cancel_earned_fee_policy: 'pay_earned' };
 const base = { id: 11, content_type: 'post', platform: 'instagram', unit: 1, base_fee: 5000, fee_state: 'reserved', revision_count: 0, due_at: null, draft_url: null, draft_note: null, post_url: null, approved_at: null, verified_at: null, window_ends_at: null, paid_at: null };
@@ -20,6 +21,7 @@ async function setup(as: 'creator' | 'brand', item: Record<string, unknown>, tk:
   TestBed.configureTestingModule({
     imports: [CollaborationDetail],
     providers: [provideRouter([]), provideTestSettings(), { provide: PackageCampaignService, useValue: api }, { provide: ToastService, useValue: { show: vi.fn() } },
+      { provide: SocialAccountsService, useValue: { mine: vi.fn(async () => []) } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '5' }, queryParamMap: { get: (k: string) => (k === 'as' ? as : k === 'c' ? '9' : null) } } } }],
   });
   const f = TestBed.createComponent(CollaborationDetail);
