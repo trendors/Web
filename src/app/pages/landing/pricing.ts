@@ -84,7 +84,9 @@ export function priceCards(packages: PackageInfo[], feePct: number): PriceCard[]
         perCreator: pool ? `Up to ${naira(max)} per post, from one shared pool` : max > base ? `${naira(base)} – ${naira(max)} per creator` : `${naira(base)} per creator`,
         followers: followersOf(p),
         bonus: bonusOf(p),
-        features: p.features ?? [],
+        // The follower range and the number of creators are already shown above from the real limits.
+        // A shared pool's card already says who joins, the rate, the cap and the 7 days; a first come package already says so.
+        features: pool ? [] : (p.features ?? []).filter((f) => !/^[\d,\s–+-]+followers$/i.test(f.trim()) && !/^\d+ creators$/i.test(f.trim()) && !(p.open_join && /first \d+ creators/i.test(f))),
       };
     });
 }

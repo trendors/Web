@@ -49,5 +49,11 @@ describe('home page pricing', () => {
     expect(c.creatorsLine).toBe('Anyone eligible can join, one post each');
     expect(c.perCreator).toBe('Up to ₦20,000 per post, from one shared pool');
     expect(c.bonus).toBe('₦1,500 per 1,000 views for 7 days after each post, no minimum: a post nobody watches costs nothing');
+    expect(c.features).toEqual([]);
+  });
+
+  it('leaves out features that repeat the follower range or the number of creators', () => {
+    const [c] = priceCards([pkg({ features: ['100+ followers', '3,000 - 14,999 followers', '5 creators', 'Paid 48 hours after posting'] })], 10);
+    expect(c.features).toEqual(['Paid 48 hours after posting']);
   });
 });
