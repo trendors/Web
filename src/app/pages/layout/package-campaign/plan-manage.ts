@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
@@ -21,7 +22,7 @@ type Tab = 'creators' | 'find' | 'terms' | 'history' | 'report';
 @Component({
   selector: 'app-plan-manage',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, CreatorSummaryPanel, CampaignPulsePanel, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './plan-manage.html',
   styleUrl: './package.shared.scss',
 })
@@ -40,6 +41,8 @@ export class PlanManage implements OnInit {
   readonly checkMark = checkMark;
   readonly tone = tone;
   readonly naira = naira;
+  /** Share of the pool, for the bar (0 to 100). */
+  pct(part: number, total: number) { return total > 0 ? Math.min(100, (part / total) * 100) : 0; }
 
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
   readonly s = signal<PlanSummary | null>(null);

@@ -19,11 +19,13 @@ import { platformName } from '../package-format';
           <div>
             <a class="brief__chip" [href]="s.url" target="_blank" rel="noopener noreferrer"><i class="ti ti-music" aria-hidden="true"></i> Open the sound <i class="ti ti-external-link" aria-hidden="true"></i></a>
             @if (s.example) { <a class="brief__chip" [href]="s.example" target="_blank" rel="noopener noreferrer"><i class="ti ti-player-play" aria-hidden="true"></i> See the example <i class="ti ti-external-link" aria-hidden="true"></i></a> }
+            @if (s.vibe) { <p class="brief__hint"><strong>Vibe:</strong> {{ s.vibe }}</p> }
             <p class="brief__hint">@if (s.part) { Use {{ s.part }}. } @if (s.example) { Make your own version of the example. } Use this exact sound in your video (tap "Use this sound" on it), not a re-upload, so it counts for the artist.</p>
           </div>
         </div>
       }
-      @if (b.dos) { <div class="brief__row"><span class="brief__label brief__label--ok">Say or show</span><p>{{ b.dos }}</p></div> }
+      @if (b.dos) { <div class="brief__row"><span class="brief__label brief__label--ok">{{ b.type === 'product' ? 'Talking points' : 'Say or show' }}</span><p>{{ b.dos }}</p></div> }
+      @if (b.requirements) { <div class="brief__row"><span class="brief__label brief__label--ok">Must-haves</span><p>{{ b.requirements }}</p></div> }
       @if (b.donts) { <div class="brief__row"><span class="brief__label brief__label--no">Avoid</span><p>{{ b.donts }}</p></div> }
       @if (handleList().length) {
         <div class="brief__row"><span class="brief__label">Tag the brand</span>
@@ -49,6 +51,11 @@ import { platformName } from '../package-format';
           </div>
         </div>
       }
+      @if (b.caption) {
+        <div class="brief__row"><span class="brief__label">Suggested caption</span>
+          <div><p>{{ b.caption }}</p><button type="button" class="brief__chip brief__copy" (click)="copy(b.caption)" aria-label="Copy the suggested caption">Copy caption <i class="ti ti-copy" aria-hidden="true"></i></button></div>
+        </div>
+      }
       @if (b.notes) { <div class="brief__row"><span class="brief__label">Notes</span><p>{{ b.notes }}</p></div> }
       <p class="brief__ad">Label the post as paid: use #ad or the platform's paid-partnership label.</p>
     </div>
@@ -67,6 +74,7 @@ import { platformName } from '../package-format';
       font: inherit; font-size: var(--fs-secondary); cursor: pointer; text-decoration: none; i { color: var(--muted); } &:hover { border-color: var(--border-strong); } }
     .brief__ad { font-size: var(--fs-caption) !important; color: var(--muted) !important; }
     .brief__hint { margin-top: 6px !important; font-size: var(--fs-caption); }
+    .brief__copy { margin-top: 6px; }
   `],
 })
 export class CampaignBriefView {
@@ -88,4 +96,4 @@ export class CampaignBriefView {
 
 /** Whether a brief has anything to show beyond the always-present #ad reminder. */
 export const hasBrief = (b: CampaignBrief | null | undefined): b is CampaignBrief =>
-  !!b && !!(b.description || b.dos || b.donts || b.notes || b.link || b.promo_code || b.hashtags?.length || Object.keys(b.handles ?? {}).length);
+  !!b && !!(b.description || b.dos || b.donts || b.notes || b.caption || b.requirements || b.sound || b.link || b.promo_code || b.hashtags?.length || Object.keys(b.handles ?? {}).length);

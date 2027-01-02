@@ -54,6 +54,13 @@
 
     <div class="nav-group">
       <div class="group-label">Account</div>
+      <a routerLink="/home/help" routerLinkActive="active" class="nav-item">
+        <span class="icon">💬</span>
+        <span class="nav-label">Help &amp; messages</span>
+        @if (supportUnread() > 0) {
+          <span class="badge" [attr.aria-label]="supportUnread() + ' unread replies from Trendors'">{{ supportUnread() }}</span>
+        }
+      </a>
       <a routerLink="/home/notifications" routerLinkActive="active" class="nav-item">
         <span class="icon">🔔</span>
         <span class="nav-label">Notifications</span>

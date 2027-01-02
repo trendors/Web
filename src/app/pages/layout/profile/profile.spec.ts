@@ -337,7 +337,7 @@ describe('Profile: the wallet tab', () => {
       expect(button(/Withdraw/)).toBeUndefined();
       expect(text()).not.toContain('Withdrawal account');
       expect(text()).toContain('Your balance can be spent on campaigns.');
-      expect(text()).toContain('info@trendors.app');
+      expect(text()).toContain('For a refund to your card or bank, message Trendors');
     });
   });
 });

@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { CommonModule, Location } from '@angular/common';
 import { MAX_CAMPAIGN_NICHES, NICHE_SUGGESTIONS } from '../../../core/utils/niches';
@@ -7,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import {
   BONUS_METRICS, CAMPAIGN_PLATFORMS, CONTENT_TYPES, DELIVERABLE_PLATFORMS, MILESTONE_METRICS, PACKAGE_PLATFORMS,
-  Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
+  CampaignType, Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
 } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
@@ -77,9 +78,9 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, caption: '', requirements: '', vibe: '', materials_after_accept: false },
   platforms: [], niches: [], audience_countries: [],
-  follower_min: null, follower_max: null, package_key: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
+  follower_min: null, follower_max: null, package_key: '', campaign_type: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
   start_date: inDays(3), end_date: inDays(31),
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
@@ -106,7 +107,7 @@ const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) 
 @Component({
   selector: 'app-plan-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, CampaignMaterialsView],
   templateUrl: './plan-wizard.html',
   styleUrl: './package.shared.scss',
 })
@@ -178,25 +179,66 @@ export class PlanWizard implements OnInit {
   /** Text typed into a chip box but not yet added; added when the brand moves on so nothing typed is lost. */
   draft = { niches: '', audience_countries: '', hash_tags: '' };
   showUsage = false;
-  /** Folded-away parts of the brief: opened by the brand, or already when they hold something. */
+  /**
+   * An older campaign that has a sound but not the "Push a song" goal: its sound stays on screen so it is not
+   * dropped unseen, with a button to remove it. New campaigns only get the sound with the song goal.
+   */
   showSound = false;
+  /** Folded-away parts of the brief: opened by the brand, or already when they hold something. */
   showMore = false;
   bonusOn = false;
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
+  /** The song box shows only for a song push (or an older campaign that already has a sound). */
+  soundShown() { return this.form.campaign_type === 'sound' || (this.form.campaign_type !== 'product' && (this.hasObjective('Push a song') || this.showSound)); }
+
+  /* ----------------------------------------------------------- campaign type */
+
+  readonly campaignTypes: { key: CampaignType; title: string; text: string; icon: string }[] = [
+    { key: 'product', title: 'Promote a product or brand', text: 'Creators show your product. Each sends you a draft to approve before posting.', icon: 'ti-shopping-bag' },
+    { key: 'sound', title: 'Push a TikTok sound', text: 'Creators use your song or sound in their TikToks and post straight away, while it trends.', icon: 'ti-music' },
+  ];
+  /** The type decides the platform (a sound is TikTok only), draft review, and which parts of the brief show. */
+  pickType(t: CampaignType) {
+    this.form.campaign_type = t;
+    const { chips, rest } = this.goalParts();
+    if (t === 'sound') {
+      if (!chips.includes('Push a song')) this.setGoals(['Push a song', ...chips], rest);
+      this.form.platforms = ['tiktok'];
+    } else {
+      if (chips.includes('Push a song')) this.setGoals(chips.filter((c) => c !== 'Push a song'), rest);
+      this.form.platforms = this.form.platforms.filter((p) => this.connectable().includes(p));
+    }
+  }
+  /** Goals the brand may still pick: a sound campaign's goal is the sound; a product campaign does not push one. */
+  goalChoices() {
+    if (this.form.campaign_type === 'sound') return [] as string[];
+    return this.objectiveChoices.filter((o) => this.form.campaign_type !== 'product' || o !== 'Push a song');
+  }
+  /** Fixed-price packages: the number of creators is the package's, not the brand's. */
+  fixedPlaces(p: PackageInfo | null = this.chosenPackage()) { const r = this.places(p); return !!p && isResults(p) && !p.shared_pool && r.min === r.max; }
+  /** "7 days": how long each post earns on a pool campaign. */
+  earnText(p: PackageInfo | null = this.chosenPackage()) { return hoursText(p?.payout_hours ?? 168); }
   removeSound() {
     Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
   }
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
   /** The package sets creator fees and the milestone, so the brand only picks platforms and a creator count. */
-  priced() { return Number(this.chosenPackage()?.base_fee) > 0; }
+  priced() { return Number(this.chosenPackage()?.base_fee) > 0 || this.pool(); }
+  /** Open Viral: one shared pool, no places, no minimum. */
+  pool(p: PackageInfo | null = this.chosenPackage()) { return !!p?.shared_pool; }
   /** Who decides draft review for a package: the brand ('choose'), or the package ('always' / 'never'). */
   reviewMode(p: PackageInfo | null = this.chosenPackage()): 'choose' | 'always' | 'never' {
     return p?.draft_review_mode ?? (p?.draft_review === false ? 'never' : 'choose');
   }
   /** Whether creators will send drafts for approval, as chosen so far. */
-  reviewOn() { const m = this.reviewMode(); return m === 'always' || (m === 'choose' && this.form.draft_review); }
+  reviewOn() {
+    if (this.form.campaign_type === 'product') return true;
+    if (this.form.campaign_type === 'sound') return false;
+    const m = this.reviewMode();
+    return m === 'always' || (m === 'choose' && this.form.draft_review);
+  }
 
   async ngOnInit() {
     try {
@@ -227,9 +269,11 @@ export class PlanWizard implements OnInit {
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
         sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '',
         sound_example_url: s.briefDetails?.sound?.example ?? '', sound_rights: !!s.soundRights,
+        caption: s.briefDetails?.caption ?? '', requirements: s.briefDetails?.requirements ?? '', vibe: s.briefDetails?.sound?.vibe ?? '',
+        materials_after_accept: !!s.materialsAfterAccept,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
-      follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
+      follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '', campaign_type: s.campaignType ?? '',
       creators_count: s.creators, draft_review: !!s.draftReview?.on, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
       base_fee_budget: s.compensation.baseFee, reward_pool_budget: s.compensation.rewardPool, bonus_pool_budget: s.compensation.campaignBonusPool,
       start_date: day(s.deadlines.start), end_date: day(s.deadlines.end),
@@ -238,7 +282,7 @@ export class PlanWizard implements OnInit {
     };
     this.showUsage = !!this.form.usage_rights && this.form.usage_rights !== DEFAULT_USAGE_RIGHTS;
     const bd = this.form.brief_details;
-    this.showSound = !!bd.sound_url;
+    this.showSound = !!bd.sound_url && !this.hasObjective('Push a song');
     this.showMore = !!(bd.dos || bd.donts || bd.notes);
     this.bonusOn = !!this.form.bonus_rule;
   }
@@ -254,11 +298,13 @@ export class PlanWizard implements OnInit {
   stepProblems(step: number): string[] {
     const f = this.form;
     const out: string[] = [];
+    if (step === 0 && !f.campaign_type) out.push('Say what the campaign is for: a product or a TikTok sound.');
     if (step === 0 && !f.package_key) out.push('Choose a package to continue.');
     if (step === 1) {
       if (!f.name.trim()) out.push('Give the campaign a name.');
       if (!f.product.trim()) out.push(`Fill in "${this.copy().productLabel}".`);
-      if (f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
+      if (f.campaign_type === 'sound' && !f.brief_details.sound_url.trim()) out.push('Add the link to the TikTok sound creators should use.');
+      if (this.soundShown() && f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
       if (!f.start_date || !f.end_date) out.push('Set the campaign start and end dates.');
       else if (f.end_date <= f.start_date) out.push('The end date must be after the start date.');
       else if (f.end_date <= isoDay(new Date())) out.push('Choose an end date after today.');
@@ -266,6 +312,8 @@ export class PlanWizard implements OnInit {
     }
     if (step === 2 && this.priced()) {
       if (!f.platforms.length) out.push('Choose at least one platform.');
+      if (f.campaign_type === 'sound' && f.platforms.some((p) => p !== 'tiktok')) out.push('A TikTok sound campaign runs on TikTok only.');
+      if (this.pool() && f.platforms.includes('twitter')) out.push('Open Viral runs on TikTok, Instagram and Facebook. Remove X.');
       const locked = this.unavailableChosen();
       if (locked.length) out.push(`Creators cannot connect ${locked.map((p) => this.platformName(p)).join(', ')} yet. Remove it to continue.`);
     }
@@ -324,9 +372,11 @@ export class PlanWizard implements OnInit {
       creators_count: f.creators_count === null || (f.creators_count as any) === '' ? null : Number(f.creators_count),
       platform_priority: [...f.platforms],
       // The brand's choice counts only where the package lets them choose.
-      ...(this.reviewMode() === 'choose' ? { draft_review: !!f.draft_review } : {}),
+      ...(this.reviewMode() === 'choose' && !f.campaign_type ? { draft_review: !!f.draft_review } : {}),
+      campaign_type: f.campaign_type || null as any,
       // Only the handles for platforms still chosen, and only filled ones.
-      brief_details: { ...f.brief_details, handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
+      // No song goal, no sound: what was typed stays in the form in case the goal is picked again, but is not saved.
+      brief_details: { ...f.brief_details, ...(this.soundShown() ? {} : { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, vibe: '' }), ...(f.campaign_type === 'sound' ? { caption: '', requirements: '' } : {}), handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
       start_date: f.start_date || (null as any),
       end_date: f.end_date || (null as any),
       ...manual,
@@ -428,8 +478,7 @@ export class PlanWizard implements OnInit {
     const { chips, rest } = this.goalParts();
     this.setGoals([...chips, text], rest);
     // Some goals need a part of the brief: open it.
-    if (text === 'Push a song') this.showSound = true;
-    else if (text === 'Launch something new') {
+    if (text === 'Launch something new') {
       // Launches work as a short burst. Only change dates the brand has not set themselves.
       const untouched = !this.form.end_date || (this.form.start_date === inDays(3) && this.form.end_date === inDays(31));
       if (untouched) this.setDuration(2);
@@ -445,6 +494,7 @@ export class PlanWizard implements OnInit {
   priceLine(): string {
     if (!this.priced()) return '';
     const f = this.fee();
+    if (this.pool()) return `${naira(this.escrowMax())} pool · ${this.ratesText(this.chosenPackage()!)}, up to ${naira(this.fee().max)} a post · anything not earned comes back`;
     if (this.results()) return `${this.creators()} creator${this.creators() === 1 ? '' : 's'} · up to ${naira(this.escrowMax())} held · creators are paid for their results and anything not earned comes back`;
     if (this.creators() > 0 && f.posts > 0) {
       return f.extra > 0
@@ -460,6 +510,8 @@ export class PlanWizard implements OnInit {
     this.creatorsNote.set('');
     this.form.package_key = p.key;
     // Base fee packages decide how many creators the campaign pays for; pay-for-results packages let the brand choose.
+    // Open Viral reads views for free only on TikTok, Instagram and Facebook.
+    if (p.shared_pool) { this.form.creators_count = null; this.form.platforms = this.form.platforms.filter((x) => x !== 'twitter'); return; }
     if (isResults(p)) this.form.creators_count = clampCreators(p, this.form.creators_count);
     else if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
   }
@@ -504,7 +556,7 @@ export class PlanWizard implements OnInit {
   }
 
   /** The creator money a priced package holds: every place it pays for at the most a creator can earn. */
-  packageCreatorTotal(p: PackageInfo) { return this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
+  packageCreatorTotal(p: PackageInfo) { return p.shared_pool ? Number(p.min_budget) || 0 : this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
   /** The service fee on top, worked out as the server does (creator money × fee %, to the kobo). */
   /** The service fee rate as shown to brands (e.g. 12.4). */
   feePct() { return Number(this.platform.platformFeePct()) || 0; }
@@ -524,7 +576,8 @@ export class PlanWizard implements OnInit {
 
   /** A package's selling points. Its follower range is shown above from the real limits, so a written copy is left out. */
   perks(p: PackageInfo): string[] | null {
-    const list = (p.features ?? []).filter((f) => !(this.followers(p) && /^[\d,\s–+-]+followers$/i.test(f.trim())));
+    // The follower range and the number of creators are shown above from the real limits, so written copies are left out.
+    const list = (p.features ?? []).filter((f) => !(this.followers(p) && /^[\d,\s–+-]+followers$/i.test(f.trim())) && !/^\d+ creators$/i.test(f.trim()));
     return list.length ? list : null;
   }
   reviewReasons(flags: string[]): string { return flags.map((f) => REVIEW_REASONS[f] ?? f.replace(/_/g, ' ')).join(' and '); }
@@ -569,7 +622,7 @@ export class PlanWizard implements OnInit {
     return { base, max, extra: Math.max(0, max - base), posts: 1, baseTotal: base, maxTotal: max, extraTotal: Math.max(0, max - base) };
   }
   creators() { return this.priced() ? this.creatorsFor() : Math.max(0, Math.floor(Number(this.form.creators_count) || 0)); }
-  escrowMax() { return this.fee().maxTotal * this.creators(); }
+  escrowMax() { return this.pool() ? Number(this.chosenPackage()?.min_budget) || 0 : this.fee().maxTotal * this.creators(); }
   baseBudget() { return this.fee().baseTotal * this.creators(); }
   extraBudget() { return this.fee().extraTotal * this.creators(); }
   /** The package's tiers, or its single milestone as one tier worth all of the extra. */

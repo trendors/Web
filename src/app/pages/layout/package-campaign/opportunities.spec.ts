@@ -26,6 +26,7 @@ describe('Opportunities: Find campaigns and My work', () => {
     const api = {
       discover: async () => opts.discover ?? ({ eligible: [], ineligibleCount: 0 }),
       apply: vi.fn(async () => ({})),
+      join: vi.fn(async () => ({ id: 77, state: 'active' })),
       mine: async () => opts.mine ?? [],
       myWork: async () => opts.work ?? { needsYou: [] },
     };
@@ -43,7 +44,7 @@ describe('Opportunities: Find campaigns and My work', () => {
     TestBed.overrideComponent(Opportunities, { remove: { imports: [ApplicationsInvites] }, add: { imports: [LegacyStub] } });
     const f = TestBed.createComponent(Opportunities);
     f.detectChanges();
-    return { c: f.componentInstance, params, f };
+    return { c: f.componentInstance, params, f, api };
   };
   const settle = () => new Promise((r) => setTimeout(r, 0));
   const text = (f: any) => (f.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
@@ -357,6 +358,64 @@ describe('Opportunities: Find campaigns and My work', () => {
       const btn = Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => /See the offer in Requests/.test(b.textContent ?? '')) as HTMLButtonElement;
       btn.click();
       expect(c.tab()).toBe('requests');
+    });
+  });
+
+  describe('first come, first served campaigns', () => {
+    const row = (placesLeft: number) => ({
+      campaignId: 9, name: 'Spark drop', product: 'Drink', platforms: ['tiktok'], baseFeeBudget: 10000, endsAt: null,
+      evaluation: { eligible: true, score: 80, checks: [], failed: [] }, blockedBy: null,
+      brief: { description: 'x', handles: {}, hashtags: [], link: null, promo_code: null, dos: null, donts: null, notes: null, type: 'product' },
+      join: { places: 10, placesLeft, postWithinDays: 3 },
+    });
+
+    it('shows the places left and joins at once, going straight to the work', async () => {
+      const { f, api } = setup('discover', { discover: { eligible: [row(4)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('First come, first served 4 of 10 places left');
+      expect(text(f)).toContain('Send your draft within 3 days of joining');
+      expect(text(f)).not.toContain('Why you?');
+      const router = TestBed.inject((await import('@angular/router')).Router);
+      const go = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      (Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent?.includes('Join now')) as HTMLButtonElement).click();
+      await settle();
+      expect(api.join).toHaveBeenCalledWith(9);
+      expect(api.apply).not.toHaveBeenCalled();
+      expect(go).toHaveBeenCalledWith(['/home/collaboration', 77]);
+    });
+
+    it('says when every place is taken, with no button', async () => {
+      const { f } = setup('discover', { discover: { eligible: [row(0)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('All places taken');
+      expect(text(f)).not.toContain('Join now');
+    });
+  });
+
+  describe('Open Viral', () => {
+    const row = (left: number) => ({
+      campaignId: 12, name: 'Hook challenge', product: 'My Dear', platforms: ['tiktok'], baseFeeBudget: 0, endsAt: null,
+      evaluation: { eligible: true, score: 90, checks: [], failed: [] }, blockedBy: null,
+      brief: { description: 'x', handles: {}, hashtags: [], link: null, promo_code: null, dos: null, donts: null, notes: null, type: 'sound' },
+      join: { places: null, placesLeft: null, postWithinDays: null, pool: { total: 100000, left, perThousand: 1500, capPerPost: 20000, earnDays: 7 } },
+    });
+
+    it('shows what is left in the pool and how a post earns, then joins', async () => {
+      const { f, api } = setup('discover', { discover: { eligible: [row(64000)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('Open Viral ₦64,000 of ₦100,000 left in the pool');
+      expect(text(f)).toContain('earns ₦1,500 per 1,000 views for 7 days');
+      expect(text(f)).toContain('up to ₦20,000');
+      (Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent?.includes('Join now')) as HTMLButtonElement).click();
+      await settle();
+      expect(api.join).toHaveBeenCalledWith(12);
+    });
+
+    it('says when the pool is used up, with no button', async () => {
+      const { f } = setup('discover', { discover: { eligible: [row(0)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('Pool used up');
+      expect(text(f)).not.toContain('Join now');
     });
   });
 });

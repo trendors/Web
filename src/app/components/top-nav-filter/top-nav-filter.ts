@@ -1,4 +1,5 @@
 import { PlatformSettingsService } from '../../core/services/settings/platform-settings.service';
+import { SupportService } from '../../core/services/support/support.service';
 import { shortAmount } from '../../core/utils/short-amount';
 import { PrivateAmountPipe } from '../../core/pipes/private-amount.pipe';
 import { HideAmountsButton } from '../../components/hide-amounts-button/hide-amounts-button';
@@ -29,6 +30,7 @@ export class TopNavFilter {
   /** Number badge shown on the menu button and next to "Invites and applications". 0 hides both. */
   pendingCount = inject(PendingInvitesService).count;
   legacyOn = inject(PlatformSettingsService).legacyOn;
+  supportUnread = inject(SupportService).unread;
 
   private renderer = inject(Renderer2);
   private store = inject(Store);

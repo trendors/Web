@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { CommonModule } from '@angular/common';
@@ -7,8 +8,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { ContentItem, Dispute, DraftUploadTicket, MetricInput, OfferTerms, RewardsView, WorkflowEvent } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
+import { SocialAccountsService } from '../../../core/services/creator/social-accounts.service';
 import { DraftKind, draftProblem, kindOf, sendDraft, videoSeconds } from './draft-upload';
 import { anyOfText, errText, label, naira, platformName, timeLeft, tone } from './package-format';
+
+/** Posts on these, from an account added with a bio code, are read by a person (no sign-in to read them with). */
+const BIO_READ_BY_HAND = ['instagram', 'facebook', 'tiktok'];
 
 interface ItemForm { url: string; screenshot: string; note: string; reason: string }
 /** One item's draft upload: the server's permission, then the file's progress and stored id. */
@@ -28,7 +33,7 @@ const emptyMetrics = (): MetricInput => ({ views: 0, likes: 0, comments: 0, shar
 @Component({
   selector: 'app-collaboration-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, CampaignBriefView, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './collaboration-detail.html',
   styleUrl: './package.shared.scss',
 })
@@ -38,6 +43,7 @@ export class CollaborationDetail implements OnInit {
   private readonly api = inject(PackageCampaignService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly socials = inject(SocialAccountsService);
 
   readonly label = label;
   readonly tone = tone;
@@ -68,6 +74,17 @@ export class CollaborationDetail implements OnInit {
   readonly error = signal('');
   readonly busy = signal<string | null>(null);
   readonly who = signal<{ name?: string; campaign?: string; state?: string }>({});
+  /** The campaign, for its brief photos and videos: from the address for the brand, from their own list for the creator. */
+  readonly campaignOf = signal<number | null>(this.campaignId);
+  /** The creator's Instagram, Facebook and TikTok accounts added with a bio code: Trendors cannot read their posts. */
+  readonly bioPlatforms = signal<string[]>([]);
+  /** When the creator accepted (or joined): a first come place's clock starts here. */
+  readonly acceptedAt = signal<string | null>(null);
+  /** First come places: when the creator's turn runs out, or null when it is not known. */
+  placeDue(i: ContentItem, days: number): Date | null {
+    const from = i.state === 'awaiting_submission' ? this.acceptedAt() : i.state === 'awaiting_publication' ? i.approved_at : null;
+    return from ? new Date(new Date(from).getTime() + days * 86_400_000) : null;
+  }
   readonly terms = signal<OfferTerms | null>(null);
   readonly items = signal<ContentItem[]>([]);
   readonly rewards = signal<RewardsView | null>(null);
@@ -111,6 +128,7 @@ export class CollaborationDetail implements OnInit {
       // A new draft may have replaced the one on screen: show the Watch button again rather than an old file.
       this.draftViews.set({});
       await this.loadWho();
+      if (this.viewer === 'creator') void this.loadBio();
       void this.loadTickets();
     } catch (e: any) {
       this.error.set(errText(e, 'Could not load this collaboration.'));
@@ -123,13 +141,30 @@ export class CollaborationDetail implements OnInit {
     try {
       if (this.viewer === 'creator') {
         const row = (await this.api.mine()).find((c) => c.id === this.id);
-        if (row) this.who.set({ campaign: row.campaign, state: row.state });
+        if (row) { this.who.set({ campaign: row.campaign, state: row.state }); this.campaignOf.set(row.campaignId); this.acceptedAt.set(row.acceptedAt ?? null); }
       } else if (this.campaignId) {
         const row = (await this.api.roster(this.campaignId)).find((c) => c.id === this.id);
         if (row) this.who.set({ name: row.name, state: row.state });
       }
     } catch { /* the header just stays generic */ }
   }
+
+  private async loadBio() {
+    try {
+      const mine = await this.socials.mine();
+      this.bioPlatforms.set(mine.filter((a) => a.via === 'bio' && BIO_READ_BY_HAND.includes(a.platform.toLowerCase())).map((a) => a.platform.toLowerCase()));
+    } catch { /* no nudge, nothing else changes */ }
+  }
+
+  /** The platforms this post may go on that were added with a bio code, by name ("TikTok"), for the sign-in nudge. */
+  bioNames(i: ContentItem): string[] {
+    const bio = this.bioPlatforms();
+    if (!bio.length) return [];
+    const anyOf = this.terms()?.platforms;
+    const could = i.state === 'awaiting_publication' || i.state === 'awaiting_submission' ? (anyOf?.length ? anyOf : [i.platform]) : [i.platform];
+    return [...new Set(could.map((p) => String(p).toLowerCase()).filter((p) => bio.includes(p)))].map((p) => platformName(p));
+  }
+  namesText(names: string[]) { return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? ''; }
 
   /** The creator edited their caption: read the post again for the brand's handle and hashtags. */
   async recheckCaption(itemId: number) {
@@ -236,6 +271,19 @@ export class CollaborationDetail implements OnInit {
   publish(i: ContentItem) {
     const f = this.fv(i.id);
     return this.act(`p${i.id}`, () => this.api.publish(i.id, f.url.trim(), f.screenshot.trim() || undefined, f.note.trim() || undefined), 'Proof sent. Trendors will verify that the post is live.');
+  }
+  /** Open Viral: how many days each post earns for. */
+  earnDays() { return Math.round((Number(this.terms()?.measurement_hours) || 168) / 24); }
+  /** Open Viral: the brand may take a post out within a day of it being checked. */
+  removeBy(i: ContentItem): Date | null { return i.verified_at ? new Date(new Date(i.verified_at).getTime() + 24 * 3_600_000) : null; }
+  canRemoveFromPool(i: ContentItem) {
+    const by = this.removeBy(i);
+    return !!this.terms()?.results?.pool && i.state === 'verified' && i.fee_state !== 'released' && !!by && by.getTime() > Date.now();
+  }
+  removeFromPool(i: ContentItem) {
+    const why = this.fv(i.id).reason.trim();
+    if (!why) { this.toast.show('Say why, so the creator understands.', 'error'); return; }
+    return this.act(`rp${i.id}`, () => this.api.removeFromPool(i.id, why), 'Post removed. It earns nothing, and your reason is in its history.');
   }
   approve(i: ContentItem) { return this.act(`a${i.id}`, () => this.api.approve(i.id), 'Content approved. The base fee is paid once the post is verified and still live at the end of the results window.'); }
   revise(i: ContentItem) {

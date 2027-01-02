@@ -1,3 +1,4 @@
+import { CampaignMaterialsView } from './campaign-materials/campaign-materials';
 import { CampaignBriefView, hasBrief } from './campaign-brief/campaign-brief';
 import { PrivateAmountPipe } from '../../../core/pipes/private-amount.pipe';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
@@ -5,7 +6,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import { Check, Discover, DiscoverRow, MyCollab, MyWork, OfferTerms } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
@@ -30,7 +31,7 @@ const PAGE = 10;
 @Component({
   selector: 'app-opportunities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView, PrivateAmountPipe],
+  imports: [CommonModule, FormsModule, RouterLink, ApplicationsInvites, CampaignTermsPanel, CampaignBriefView, CampaignMaterialsView, PrivateAmountPipe],
   templateUrl: './opportunities.html',
   styleUrl: './package.shared.scss',
 })
@@ -95,6 +96,7 @@ export class Opportunities implements OnInit {
   private readonly resetLegacy = effect(() => { this.tab(); this.legacyItems.set(null); });
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit() {
@@ -135,6 +137,23 @@ export class Opportunities implements OnInit {
     catch (e: any) { this.toast.show(errText(e), 'error', 5000); }
     finally { this.busy.set(null); }
   }
+
+  /** First come, first served: take a place now and go straight to the work. */
+  async join(r: DiscoverRow) {
+    this.busy.set(`jn${r.campaignId}`);
+    try {
+      const c = await this.api.join(r.campaignId);
+      const days = r.join?.postWithinDays;
+      this.toast.show(days ? `You're in. Send your ${this.postWord(r)} within ${days} day${days === 1 ? '' : 's'} to keep your place.` : "You're in.", 'success', 6000);
+      this.pendingInvites.refresh();
+      await this.router.navigate(['/home/collaboration', c.id]);
+    } catch (e: any) {
+      this.toast.show(errText(e), 'error', 5000);
+      await this.reload();
+    } finally { this.busy.set(null); }
+  }
+  /** What the creator sends first: a draft when the brand reviews drafts (product campaigns), otherwise the post. */
+  postWord(r: DiscoverRow) { return r.brief?.type === 'sound' ? 'post' : 'draft'; }
 
   apply(r: DiscoverRow) {
     const outside = !r.evaluation.eligible;
@@ -198,6 +217,9 @@ export class Opportunities implements OnInit {
 
   /** Offers whose full terms are unfolded. */
   readonly expanded = signal<ReadonlySet<number>>(new Set());
+  /** Briefs opened so far: their photos and videos load then, not for every card on the list. */
+  readonly briefsOpen = signal<ReadonlySet<number>>(new Set());
+  briefOpened(campaignId: number) { if (!this.briefsOpen().has(campaignId)) this.briefsOpen.update((s) => new Set(s).add(campaignId)); }
   toggleTerms(id: number) {
     const next = new Set(this.expanded());
     next.has(id) ? next.delete(id) : next.add(id);

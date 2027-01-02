@@ -109,7 +109,7 @@ describe('SocialVerify', () => {
       const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
       const signIn = buttons.filter((b) => b.textContent?.trim() === 'Sign in instead');
       expect(signIn.length).toBe(1); // Facebook only: Instagram is already signed in
-      expect(fixture.nativeElement.textContent).toContain('Added with a bio code, so our team checks your posts by hand.');
+      expect(fixture.nativeElement.textContent).toContain('Added with a bio code, so our team checks your posts and reads their numbers by hand, and your pay waits until they do.');
       signIn[0].click();
       fixture.detectChanges();
       expect(component.metaGuide()).toEqual({ platform: 'facebook', mode: 'checklist' });

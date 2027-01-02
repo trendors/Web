@@ -4,7 +4,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CampaignCheckoutService } from '../payment/campaign-checkout.service';
 import {
-  BrandHome, CampaignPulse, CheckoutResult, CreatorHome, DraftUploadTicket, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
+  BrandHome, CampaignMaterial, CampaignMaterials, CampaignPulse, MaterialTicket, MaterialUse, CheckoutResult, CreatorHome, DraftUploadTicket, CollabState, ContentItem, CreatorSearch, CreatorSummary, Discover, Dispute, Matches, MetricInput,
   MyCollab, MyWork, OfferTerms, PackageInfo, PlanForm, PlanSummary, RewardsView, RosterRow, Transition, WorkflowEvent,
 } from '../../models/package/package.model';
 
@@ -56,6 +56,16 @@ export class PackageCampaignService {
   /** What happens to bonus money creators do not earn; can be changed while the campaign runs. */
   setUnclaimedBonus(id: number, mode: 'return' | 'reopen') { return this.patch<PlanSummary>(`/campaign-plan/${id}/unclaimed-bonus`, { mode }); }
   history(id: number) { return this.get<Transition[]>(`/campaign-plan/${id}/history`); }
+
+  /* ------------------------------------------ brief photos and videos */
+
+  materials(campaignId: number) { return this.get<CampaignMaterials>(`/campaign-plan/${campaignId}/materials`); }
+  materialTicket(campaignId: number) { return this.post<MaterialTicket>(`/campaign-plan/${campaignId}/materials/upload-ticket`); }
+  addMaterial(campaignId: number, body: { file_id: string; note?: string; use?: MaterialUse }) { return this.post<CampaignMaterial>(`/campaign-plan/${campaignId}/materials`, body); }
+  updateMaterial(campaignId: number, id: number, body: { note?: string; use?: MaterialUse }) { return this.patch<CampaignMaterial>(`/campaign-plan/${campaignId}/materials/${id}`, body); }
+  removeMaterial(campaignId: number, id: number) {
+    return firstValueFrom(this.http.delete<{ data: { removed: number } }>(`${this.api}/campaign-plan/${campaignId}/materials/${id}`).pipe(map((r) => r?.data)));
+  }
   close(id: number) { return this.post<unknown>(`/campaign-plan/${id}/close`); }
   report(id: number) { return this.get<Record<string, any> | null>(`/campaign-plan/${id}/report`); }
 
@@ -114,6 +124,10 @@ export class PackageCampaignService {
   creatorCounts() { return this.get<{ campaignId: number; total: number; active: number; done: number }[]>('/collaboration/brand-creator-counts'); }
   creatorHome() { return this.get<CreatorHome>('/collaboration/creator-home'); }
   apply(campaignId: number, pitch?: string) { return this.post<unknown>('/collaboration/apply', { campaignId, pitch }); }
+  /** First come, first served: take a place now. */
+  /** Brand: take an Open Viral post out within a day of it being checked; it earns nothing. */
+  removeFromPool(itemId: number, reason: string) { return this.post<{ removed: boolean }>(`/content/${itemId}/remove-from-pool`, { reason }); }
+  join(campaignId: number) { return this.post<{ id: number; state: string }>('/collaboration/join', { campaignId }); }
   accept(id: number) { return this.post<unknown>(`/collaboration/${id}/accept`); }
   decline(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/decline`, { reason }); }
   withdraw(id: number) { return this.post<unknown>(`/collaboration/${id}/withdraw`); }

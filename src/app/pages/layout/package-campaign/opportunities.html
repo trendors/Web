@@ -37,9 +37,16 @@
                 @else { <span class="pill" [ngClass]="r.blockedBy ? 'pill--red' : 'pill--amber'">{{ r.blockedBy ? 'Not open to you yet' : 'Close match' }}</span> }
               </div>
               <p class="note">{{ r.product }} · {{ platformsText(r.platforms) }}@if (r.endsAt) { · ends {{ r.endsAt | date: 'mediumDate' }} }</p>
+              @if (r.join; as j) {
+                @if (j.pool; as pl) {
+                  <p class="join-line">@if (pl.left > 0) { <span class="pill pill--green">Open Viral</span> {{ naira(pl.left) }} of {{ naira(pl.total) }} left in the pool } @else { <span class="pill pill--amber">Pool used up</span> }</p>
+                } @else {
+                  <p class="join-line">@if ((j.placesLeft ?? 0) > 0) { <span class="pill pill--green">First come, first served</span> {{ j.placesLeft }} of {{ j.places }} places left } @else { <span class="pill pill--amber">All places taken</span> }</p>
+                }
+              }
               @if (r.terms) { <app-campaign-terms [terms]="r.terms" /> }
               @if (hasBrief(r.brief)) {
-                <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" /></details>
+                <details class="brief-box" (toggle)="briefOpened(r.campaignId)"><summary>See the brief</summary><app-campaign-brief [brief]="r.brief!" />@if (briefsOpen().has(r.campaignId)) { <app-campaign-materials [campaignId]="r.campaignId" /> }</details>
               }
               @if (r.evaluation.eligible) {
                 <p class="hint">Why you fit:</p>
@@ -50,10 +57,25 @@
                 }</div>
                 @if (atLimit(); as lim) {
                   <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
+                } @else { @if (r.join; as j) {
+                  @if (j.pool; as pl) {
+                    @if (pl.left > 0) {
+                      <p class="note">No application, no places: anyone eligible joins and posts once. Your post earns {{ naira(pl.perThousand) }} per 1,000 views for {{ pl.earnDays }} days after it's checked, up to {{ naira(pl.capPerPost) }}, and is paid then from what's left in the pool. Needs an account you signed in with.</p>
+                      <button class="btn btn--primary" type="button" (click)="join(r)" [disabled]="busy() !== null">{{ busy() === 'jn' + r.campaignId ? 'Joining…' : 'Join now' }}</button>
+                    } @else {
+                      <p class="note">The posts already in this campaign have earned the whole pool.</p>
+                    }
+                  } @else if ((j.placesLeft ?? 0) > 0) {
+                    <p class="note">No application: the first {{ j.places }} creators to join get the places.@if (j.postWithinDays) { Send your {{ postWord(r) }} within {{ j.postWithinDays }} day{{ j.postWithinDays === 1 ? '' : 's' }} of joining, or the place goes to the next creator. }</p>
+                    <button class="btn btn--primary" type="button" (click)="join(r)" [disabled]="busy() !== null">{{ busy() === 'jn' + r.campaignId ? 'Joining…' : 'Join now' }}</button>
+                  } @else {
+                    <p class="note">All places are taken. One opens again if someone doesn't use theirs, so check back.</p>
+                  }
                 } @else {
                   <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" /></label>
                   <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply' }}</button>
                   <p class="hint">Applying does not reserve anything. You will see the full terms before you accept.</p>
+                }
                 }
               } @else {
                 <p class="hint">How you match:</p>
@@ -67,10 +89,25 @@
                   @if (blockedByPlatform(r)) { <a class="btn btn--sm" routerLink="/home/profile" [queryParams]="{ tab: 'socials' }">Connect an account</a> }
                 } @else if (atLimit(); as lim) {
                   <p class="note note--warn">Finish one of your {{ lim.active }} campaigns in progress to apply.</p>
+                } @else { @if (r.join; as j) {
+                  @if (j.pool; as pl) {
+                    @if (pl.left > 0) {
+                      <p class="note">No application, no places: anyone eligible joins and posts once. Your post earns {{ naira(pl.perThousand) }} per 1,000 views for {{ pl.earnDays }} days after it's checked, up to {{ naira(pl.capPerPost) }}, and is paid then from what's left in the pool. Needs an account you signed in with.</p>
+                      <button class="btn btn--primary" type="button" (click)="join(r)" [disabled]="busy() !== null">{{ busy() === 'jn' + r.campaignId ? 'Joining…' : 'Join now' }}</button>
+                    } @else {
+                      <p class="note">The posts already in this campaign have earned the whole pool.</p>
+                    }
+                  } @else if ((j.placesLeft ?? 0) > 0) {
+                    <p class="note">No application: the first {{ j.places }} creators to join get the places.@if (j.postWithinDays) { Send your {{ postWord(r) }} within {{ j.postWithinDays }} day{{ j.postWithinDays === 1 ? '' : 's' }} of joining, or the place goes to the next creator. }</p>
+                    <button class="btn btn--primary" type="button" (click)="join(r)" [disabled]="busy() !== null">{{ busy() === 'jn' + r.campaignId ? 'Joining…' : 'Join now' }}</button>
+                  } @else {
+                    <p class="note">All places are taken. One opens again if someone doesn't use theirs, so check back.</p>
+                  }
                 } @else {
                   <p class="note">You can still apply. The brand will see which of their preferences you don't meet, and decides.</p>
                   <label class="f">Why you? (optional)<input [(ngModel)]="pitches[r.campaignId]" maxlength="500" placeholder="Tell the brand why you are a good fit anyway" /></label>
                   <button class="btn btn--primary" type="button" (click)="apply(r)" [disabled]="busy() !== null">{{ busy() === 'ap' + r.campaignId ? 'Sending…' : 'Apply anyway' }}</button>
+                }
                 }
               }
             </div>
@@ -99,7 +136,7 @@
                 @if (c.offer; as o) {
                   <p class="offer__line">{{ offerLine(o) }}@if (o.due_date) { · due {{ o.due_date | date: 'MMM d' }} }</p>
                   @if (hasBrief(o.brief)) {
-                    <details class="brief-box"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" /></details>
+                    <details class="brief-box" (toggle)="briefOpened(c.campaignId)"><summary>See the brief</summary><app-campaign-brief [brief]="o.brief!" />@if (briefsOpen().has(c.campaignId)) { <app-campaign-materials [campaignId]="c.campaignId" /> }</details>
                   }
                   @if (expanded().has(c.id)) {
                     <dl class="kv">
