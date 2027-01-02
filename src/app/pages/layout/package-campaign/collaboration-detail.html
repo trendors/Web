@@ -181,7 +181,11 @@
                     <p>Your draft is approved. Publish it exactly as agreed, then send the live link below.</p>
                   }
                   @if (terms()?.platforms; as anyOf) { @if (anyOf.length > 1) { <p>Post it once, on whichever of {{ anyOfText(anyOf) }} you prefer. Use an account you have connected under Profile → Socials.</p> } }
-                  <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
+                  @if (terms()?.results?.pool) {
+                    <p>Open Viral: your post earns {{ naira(terms()!.results!.per_1k_views) }} per 1,000 views for {{ earnDays() }} days after it's checked, up to {{ naira(terms()!.results!.results_cap) }}. It's paid then, from what's left in the pool, so post soon. Keep it up until then.</p>
+                  } @else {
+                    <p>Your base fee is held until the measurement window ends, and paid if the post is still live then. Keep it up until then.</p>
+                  }
                 </div>
                 @if (bioNames(i); as names) { @if (names.length) {
                 <div class="callout callout--bio" role="note">
@@ -254,6 +258,15 @@
               @if (i.revision_count >= rounds()) { <p class="hint">The included revision rounds are used up. Approve the work, or reject it with a reason.</p> }
             }
 
+            @if (viewer === 'brand' && isActive() && canRemoveFromPool(i)) {
+              <div class="stack pool-remove">
+                <p class="hint">Off brand? You can take this post out until {{ removeBy(i) | date: 'EEE d MMM, h:mm a' }}. It then earns nothing.</p>
+                <div class="row">
+                  <label class="f">Why<input [(ngModel)]="fv(i.id).reason" placeholder="e.g. Uses another song, or breaks the brief" /></label>
+                  <button class="btn btn--danger btn--sm" type="button" (click)="removeFromPool(i)" [disabled]="busy() !== null || !fv(i.id).reason.trim()">Remove from the campaign</button>
+                </div>
+              </div>
+            }
             <div class="row row--tight">
               @if (canDispute(i)) { <button class="link" type="button" (click)="startDispute({ itemId: i.id })">Dispute this fee</button> }
               <button class="link" type="button" (click)="toggle(i.id)">{{ openItem() === i.id ? 'Hide history' : 'History' }}</button>

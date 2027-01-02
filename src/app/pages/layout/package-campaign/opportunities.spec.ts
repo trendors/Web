@@ -391,4 +391,31 @@ describe('Opportunities: Find campaigns and My work', () => {
       expect(text(f)).not.toContain('Join now');
     });
   });
+
+  describe('Open Viral', () => {
+    const row = (left: number) => ({
+      campaignId: 12, name: 'Hook challenge', product: 'My Dear', platforms: ['tiktok'], baseFeeBudget: 0, endsAt: null,
+      evaluation: { eligible: true, score: 90, checks: [], failed: [] }, blockedBy: null,
+      brief: { description: 'x', handles: {}, hashtags: [], link: null, promo_code: null, dos: null, donts: null, notes: null, type: 'sound' },
+      join: { places: null, placesLeft: null, postWithinDays: null, pool: { total: 100000, left, perThousand: 1500, capPerPost: 20000, earnDays: 7 } },
+    });
+
+    it('shows what is left in the pool and how a post earns, then joins', async () => {
+      const { f, api } = setup('discover', { discover: { eligible: [row(64000)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('Open Viral ₦64,000 of ₦100,000 left in the pool');
+      expect(text(f)).toContain('earns ₦1,500 per 1,000 views for 7 days');
+      expect(text(f)).toContain('up to ₦20,000');
+      (Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent?.includes('Join now')) as HTMLButtonElement).click();
+      await settle();
+      expect(api.join).toHaveBeenCalledWith(12);
+    });
+
+    it('says when the pool is used up, with no button', async () => {
+      const { f } = setup('discover', { discover: { eligible: [row(0)], ineligibleCount: 0 } });
+      await settle(); f.detectChanges();
+      expect(text(f)).toContain('Pool used up');
+      expect(text(f)).not.toContain('Join now');
+    });
+  });
 });

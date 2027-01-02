@@ -46,11 +46,15 @@
           @for (p of packages(); track p.id) {
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
-              <span class="rng">{{ results(p) && !fixedPlaces(p) ? 'From ' : '' }}{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
-              @if (perCreator(p) && packageFee(p) > 0) {
+              <span class="rng">{{ results(p) && !fixedPlaces(p) && !pool(p) ? 'From ' : '' }}{{ perCreator(p) || pool(p) ? packagePrice(p) : range(p) }}</span>
+              @if ((perCreator(p) || pool(p)) && packageFee(p) > 0) {
                 <small class="fee breakdown">{{ naira(packageCreatorTotal(p)) }} for creators + {{ naira(packageFee(p)) }} service fee ({{ feePct() }}%)</small>
               }
-              @if (results(p)) {
+              @if (pool(p)) {
+                <small class="fee">One shared pool · anyone eligible joins · each post earns up to {{ naira(p.max_fee) }} · unused money comes back</small>
+                <span class="pill pill--green">Pay only for views</span>
+                <small class="results-line">{{ ratesText(p) }}, counted for {{ earnText(p) }} after each post. No minimum: a post nobody watches costs nothing.</small>
+              } @else if (results(p)) {
                 <small class="fee">{{ places(p).min }}{{ fixedPlaces(p) ? '' : '+' }} creators · each earns {{ naira(p.base_fee) }} – {{ naira(p.max_fee) }} · unused money comes back</small>
                 @if (p.open_join) { <span class="pill pill--green">First come, first served</span> }
                 <small class="results-line">{{ minimumText(p) }}, plus {{ ratesText(p) }}</small>
@@ -236,7 +240,7 @@
           }
           <div class="chips">
             @for (p of packagePlatforms; track p) {
-              <button type="button" class="chip" [class.on]="form.platforms.includes(p)" [attr.aria-pressed]="form.platforms.includes(p)" [disabled]="platformLocked(p) || (form.campaign_type === 'sound' && p !== 'tiktok')" [attr.title]="platformLocked(p) ? 'Creators cannot connect ' + platformName(p) + ' yet' : null" (click)="togglePlatform(p)">{{ platformName(p) }}@if (platformLocked(p)) { <small> · coming soon</small> }</button>
+              <button type="button" class="chip" [class.on]="form.platforms.includes(p)" [attr.aria-pressed]="form.platforms.includes(p)" [disabled]="platformLocked(p) || (form.campaign_type === 'sound' && p !== 'tiktok') || (pool() && p === 'twitter')" [attr.title]="platformLocked(p) ? 'Creators cannot connect ' + platformName(p) + ' yet' : null" (click)="togglePlatform(p)">{{ platformName(p) }}@if (platformLocked(p)) { <small> · coming soon</small> }</button>
             }
           </div>
           @if (form.platforms.length) {
@@ -263,7 +267,18 @@
           }
         </section>
 
-        @if (results()) {
+        @if (pool()) {
+          <section class="card">
+            <h2>How creators are paid</h2>
+            <dl class="kv">
+              <div><dt>Per post</dt><dd>{{ ratesText(chosenPackage()!) }}, no minimum</dd></div>
+              <div><dt>Most one post can earn</dt><dd>{{ naira(fee().max) }}</dd></div>
+              <div><dt>Counted for</dt><dd>{{ earnText() }} after the post is checked, then paid</dd></div>
+              <div><dt>The pool</dt><dd>{{ naira(escrowMax()) }}. The last posts get what is left; anything not earned comes back to you.</dd></div>
+            </dl>
+            <p class="note">Views are read from the platform, never typed in. You can take an off-brand post out within 24 hours of it being checked, and it earns nothing.</p>
+          </section>
+        } @else if (results()) {
           <section class="card">
             <h2>How creators are paid</h2>
             <dl class="kv">
@@ -315,7 +330,9 @@
         <section class="card">
           <h2>Creators and budget</h2>
           <p class="note">Trendors' service fee is added on top and shown before you pay. It is never taken out of creator pay.</p>
-          @if (results() && fixedPlaces()) {
+          @if (pool()) {
+            <p class="note">Open Viral has no fixed number of creators. Anyone eligible (100+ followers, an account they signed in with) can join, one post each. Each post earns {{ ratesText(chosenPackage()!) }} for {{ earnText() }}, up to {{ naira(fee().max) }}, and is paid then from what is left. When the pool runs out, the campaign closes.</p>
+          } @else if (results() && fixedPlaces()) {
             <p class="note">The {{ chosenPackage()?.name }} package is for {{ creators() }} creators.@if (chosenPackage()?.open_join) { The first {{ creators() }} eligible creators to join get the places, and a place not used within {{ chosenPackage()?.post_within_days ?? 3 }} days goes to the next creator. }</p>
           } @else if (results()) {
             <label class="f">How many creators?

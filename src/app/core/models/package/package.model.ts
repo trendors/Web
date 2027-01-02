@@ -59,7 +59,12 @@ export interface PackageInfo {
   open_join?: boolean;
   /** First come places: days a creator has to send their draft or post before the place goes to the next creator. */
   post_within_days?: number | null;
+  /** Open Viral: one shared pool instead of places; no minimum; each post paid at the end of its window from what is left. */
+  shared_pool?: boolean;
 }
+
+/** A shared pool's balance: what the brand put in, paid so far, being earned by posts still counting, and left. */
+export interface PoolState { total: number; paid: number; earning: number; left: number; posts: number }
 
 /** 'product': promote a product or brand (drafts reviewed); 'sound': push a TikTok sound (TikTok only, no review). */
 export type CampaignType = 'product' | 'sound';
@@ -68,6 +73,8 @@ export type CampaignType = 'product' | 'sound';
 export interface ResultsTerms {
   reach_line_views: number; per_1k_views: number; per_comment: number; per_share: number; share_cap_pct: number;
   results_cap: number; holdback_pct: number; holdback_days: number;
+  /** Open Viral: paid at the end of each post's window from what is left in the shared pool. */
+  pool?: boolean;
 }
 
 export interface Milestone { id: string; metric: string; threshold: number; amount: number }
@@ -160,6 +167,8 @@ export interface PlanSummary {
   lifecycle: Lifecycle;
   package: { key: string; name: string; managed: boolean; openJoin?: boolean; postWithinDays?: number | null } | null;
   campaignType?: CampaignType | null;
+  /** Open Viral: the shared pool's balance. */
+  pool?: PoolState | null;
   creators: number | null;
   unclaimedBonus?: UnclaimedBonus;
   /** Extra full places that unearned bonuses (kept for more creators) have opened so far. */
@@ -260,7 +269,9 @@ export interface TermsSummary {
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
 export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null;
   /** First come, first served: join now for a place. null when places are given by offer. */
-  join?: { places: number; placesLeft: number; postWithinDays: number | null } | null }
+  join?: { places: number | null; placesLeft: number | null; postWithinDays: number | null;
+    /** Open Viral: no places, one pool. */
+    pool?: { total: number; left: number; perThousand: number; capPerPost: number; earnDays: number } } | null }
 export interface Discover {
   eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number;
   /** Set when the creator already has the most campaigns in progress at once: applying is refused until one finishes. */

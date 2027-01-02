@@ -62,6 +62,11 @@ textarea.tall { min-height: 140px; }
 .steps button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
 .steps button.done { color: var(--text); }
 
+.pool__bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--surface2, var(--border)); margin: 4px 0 12px; gap: 2px;
+  span { display: block; height: 100%; } }
+.pool__paid, .dot--paid { background: var(--accent); }
+.pool__earning, .dot--earning { background: var(--info); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; background: var(--surface2, var(--border)); vertical-align: middle; }
 .join-line { margin: 0; display: flex; gap: 8px; align-items: center; font-size: var(--fs-secondary); color: var(--text2); }
 .types { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .type { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px; cursor: pointer; font: inherit; color: var(--text);

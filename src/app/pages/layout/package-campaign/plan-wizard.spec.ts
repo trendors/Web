@@ -465,4 +465,26 @@ describe('PlanWizard', () => {
       expect(w.creators()).toBe(10);
     });
   });
+
+  describe('Open Viral', () => {
+    const ov = { key: 'open_viral', name: 'Open Viral', pay_model: 'results', shared_pool: true, open_join: true, base_fee: 0, max_fee: 20000, min_budget: 100000, max_budget: 100000, rate_per_1k_views: 1500, rate_per_comment: 0, rate_per_share: 0, payout_hours: 168 } as any;
+
+    it('is priced as one pool with no places, drops X, and says how posts are paid', () => {
+      const w = setup();
+      w.packages.set([ov]);
+      w.form.platforms = ['twitter', 'tiktok'];
+      w.pickPackage(ov);
+      expect(w.priced()).toBe(true);
+      expect(w.pool()).toBe(true);
+      expect(w.fixedPlaces()).toBe(false);
+      expect(w.form.creators_count).toBeNull();
+      expect(w.form.platforms).toEqual(['tiktok']);
+      expect(w.escrowMax()).toBe(100000);
+      expect(w.packageCreatorTotal(ov)).toBe(100000);
+      expect(w.priceLine()).toContain('pool');
+      expect(w.earnText()).toBe('7 days');
+      w.form.platforms.push('twitter');
+      expect(w.stepProblems(2)).toContain('Open Viral runs on TikTok, Instagram and Facebook. Remove X.');
+    });
+  });
 });

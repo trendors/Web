@@ -216,14 +216,18 @@ export class PlanWizard implements OnInit {
     return this.objectiveChoices.filter((o) => this.form.campaign_type !== 'product' || o !== 'Push a song');
   }
   /** Fixed-price packages: the number of creators is the package's, not the brand's. */
-  fixedPlaces(p: PackageInfo | null = this.chosenPackage()) { const r = this.places(p); return !!p && isResults(p) && r.min === r.max; }
+  fixedPlaces(p: PackageInfo | null = this.chosenPackage()) { const r = this.places(p); return !!p && isResults(p) && !p.shared_pool && r.min === r.max; }
+  /** "7 days": how long each post earns on a pool campaign. */
+  earnText(p: PackageInfo | null = this.chosenPackage()) { return hoursText(p?.payout_hours ?? 168); }
   removeSound() {
     Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
   }
   chosenPackage() { return this.packages().find((p) => p.key === this.form.package_key) ?? null; }
   /** The package sets creator fees and the milestone, so the brand only picks platforms and a creator count. */
-  priced() { return Number(this.chosenPackage()?.base_fee) > 0; }
+  priced() { return Number(this.chosenPackage()?.base_fee) > 0 || this.pool(); }
+  /** Open Viral: one shared pool, no places, no minimum. */
+  pool(p: PackageInfo | null = this.chosenPackage()) { return !!p?.shared_pool; }
   /** Who decides draft review for a package: the brand ('choose'), or the package ('always' / 'never'). */
   reviewMode(p: PackageInfo | null = this.chosenPackage()): 'choose' | 'always' | 'never' {
     return p?.draft_review_mode ?? (p?.draft_review === false ? 'never' : 'choose');
@@ -309,6 +313,7 @@ export class PlanWizard implements OnInit {
     if (step === 2 && this.priced()) {
       if (!f.platforms.length) out.push('Choose at least one platform.');
       if (f.campaign_type === 'sound' && f.platforms.some((p) => p !== 'tiktok')) out.push('A TikTok sound campaign runs on TikTok only.');
+      if (this.pool() && f.platforms.includes('twitter')) out.push('Open Viral runs on TikTok, Instagram and Facebook. Remove X.');
       const locked = this.unavailableChosen();
       if (locked.length) out.push(`Creators cannot connect ${locked.map((p) => this.platformName(p)).join(', ')} yet. Remove it to continue.`);
     }
@@ -489,6 +494,7 @@ export class PlanWizard implements OnInit {
   priceLine(): string {
     if (!this.priced()) return '';
     const f = this.fee();
+    if (this.pool()) return `${naira(this.escrowMax())} pool · ${this.ratesText(this.chosenPackage()!)}, up to ${naira(this.fee().max)} a post · anything not earned comes back`;
     if (this.results()) return `${this.creators()} creator${this.creators() === 1 ? '' : 's'} · up to ${naira(this.escrowMax())} held · creators are paid for their results and anything not earned comes back`;
     if (this.creators() > 0 && f.posts > 0) {
       return f.extra > 0
@@ -504,6 +510,8 @@ export class PlanWizard implements OnInit {
     this.creatorsNote.set('');
     this.form.package_key = p.key;
     // Base fee packages decide how many creators the campaign pays for; pay-for-results packages let the brand choose.
+    // Open Viral reads views for free only on TikTok, Instagram and Facebook.
+    if (p.shared_pool) { this.form.creators_count = null; this.form.platforms = this.form.platforms.filter((x) => x !== 'twitter'); return; }
     if (isResults(p)) this.form.creators_count = clampCreators(p, this.form.creators_count);
     else if (Number(p.base_fee) > 0) this.form.creators_count = this.creatorsFor(p);
   }
@@ -548,7 +556,7 @@ export class PlanWizard implements OnInit {
   }
 
   /** The creator money a priced package holds: every place it pays for at the most a creator can earn. */
-  packageCreatorTotal(p: PackageInfo) { return this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
+  packageCreatorTotal(p: PackageInfo) { return p.shared_pool ? Number(p.min_budget) || 0 : this.creatorsFor(p) * (Number(p.max_fee ?? p.base_fee) || 0); }
   /** The service fee on top, worked out as the server does (creator money × fee %, to the kobo). */
   /** The service fee rate as shown to brands (e.g. 12.4). */
   feePct() { return Number(this.platform.platformFeePct()) || 0; }
@@ -614,7 +622,7 @@ export class PlanWizard implements OnInit {
     return { base, max, extra: Math.max(0, max - base), posts: 1, baseTotal: base, maxTotal: max, extraTotal: Math.max(0, max - base) };
   }
   creators() { return this.priced() ? this.creatorsFor() : Math.max(0, Math.floor(Number(this.form.creators_count) || 0)); }
-  escrowMax() { return this.fee().maxTotal * this.creators(); }
+  escrowMax() { return this.pool() ? Number(this.chosenPackage()?.min_budget) || 0 : this.fee().maxTotal * this.creators(); }
   baseBudget() { return this.fee().baseTotal * this.creators(); }
   extraBudget() { return this.fee().extraTotal * this.creators(); }
   /** The package's tiers, or its single milestone as one tier worth all of the extra. */

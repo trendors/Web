@@ -272,6 +272,19 @@ export class CollaborationDetail implements OnInit {
     const f = this.fv(i.id);
     return this.act(`p${i.id}`, () => this.api.publish(i.id, f.url.trim(), f.screenshot.trim() || undefined, f.note.trim() || undefined), 'Proof sent. Trendors will verify that the post is live.');
   }
+  /** Open Viral: how many days each post earns for. */
+  earnDays() { return Math.round((Number(this.terms()?.measurement_hours) || 168) / 24); }
+  /** Open Viral: the brand may take a post out within a day of it being checked. */
+  removeBy(i: ContentItem): Date | null { return i.verified_at ? new Date(new Date(i.verified_at).getTime() + 24 * 3_600_000) : null; }
+  canRemoveFromPool(i: ContentItem) {
+    const by = this.removeBy(i);
+    return !!this.terms()?.results?.pool && i.state === 'verified' && i.fee_state !== 'released' && !!by && by.getTime() > Date.now();
+  }
+  removeFromPool(i: ContentItem) {
+    const why = this.fv(i.id).reason.trim();
+    if (!why) { this.toast.show('Say why, so the creator understands.', 'error'); return; }
+    return this.act(`rp${i.id}`, () => this.api.removeFromPool(i.id, why), 'Post removed. It earns nothing, and your reason is in its history.');
+  }
   approve(i: ContentItem) { return this.act(`a${i.id}`, () => this.api.approve(i.id), 'Content approved. The base fee is paid once the post is verified and still live at the end of the results window.'); }
   revise(i: ContentItem) {
     const note = this.fv(i.id).note.trim();

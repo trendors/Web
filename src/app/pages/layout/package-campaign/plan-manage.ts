@@ -41,6 +41,8 @@ export class PlanManage implements OnInit {
   readonly checkMark = checkMark;
   readonly tone = tone;
   readonly naira = naira;
+  /** Share of the pool, for the bar (0 to 100). */
+  pct(part: number, total: number) { return total > 0 ? Math.min(100, (part / total) * 100) : 0; }
 
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
   readonly s = signal<PlanSummary | null>(null);

@@ -125,6 +125,8 @@ export class PackageCampaignService {
   creatorHome() { return this.get<CreatorHome>('/collaboration/creator-home'); }
   apply(campaignId: number, pitch?: string) { return this.post<unknown>('/collaboration/apply', { campaignId, pitch }); }
   /** First come, first served: take a place now. */
+  /** Brand: take an Open Viral post out within a day of it being checked; it earns nothing. */
+  removeFromPool(itemId: number, reason: string) { return this.post<{ removed: boolean }>(`/content/${itemId}/remove-from-pool`, { reason }); }
   join(campaignId: number) { return this.post<{ id: number; state: string }>('/collaboration/join', { campaignId }); }
   accept(id: number) { return this.post<unknown>(`/collaboration/${id}/accept`); }
   decline(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/decline`, { reason }); }

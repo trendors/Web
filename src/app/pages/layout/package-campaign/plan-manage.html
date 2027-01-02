@@ -69,6 +69,23 @@
       </dl>
     </section>
 
+    <!-- Open Viral: where the shared pool stands. -->
+    @if (c.pool; as pl) {
+      <section class="card pool">
+        <h2>The pool</h2>
+        <div class="pool__bar" role="img" [attr.aria-label]="naira(pl.paid) + ' paid, ' + naira(pl.earning) + ' being earned, ' + naira(pl.left) + ' left, of ' + naira(pl.total)">
+          <span class="pool__paid" [style.width.%]="pct(pl.paid, pl.total)"></span><span class="pool__earning" [style.width.%]="pct(pl.earning, pl.total)"></span>
+        </div>
+        <dl class="kv">
+          <div><dt><span class="dot dot--paid"></span>Paid to creators</dt><dd>{{ naira(pl.paid) }}</dd></div>
+          <div><dt><span class="dot dot--earning"></span>Being earned</dt><dd>{{ naira(pl.earning) }}</dd></div>
+          <div><dt><span class="dot"></span>Left for new posts</dt><dd>{{ naira(pl.left) }} of {{ naira(pl.total) }}</dd></div>
+          <div><dt>Posts</dt><dd>{{ pl.posts }}</dd></div>
+        </dl>
+        <p class="note">"Being earned" is what posts still counting have earned so far; each is paid at the end of its 7 days. When nothing is left, the campaign closes, and anything not paid out comes back to you.</p>
+      </section>
+    }
+
     <!-- The brief's photos and videos: added while editing the draft, and still changeable while the campaign runs. -->
     @if (c.lifecycle !== 'draft') { <app-campaign-materials class="card" [campaignId]="c.campaignId" /> }
 
