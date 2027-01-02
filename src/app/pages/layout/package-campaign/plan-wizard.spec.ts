@@ -43,7 +43,7 @@ describe('PlanWizard', () => {
   it('asks for a package before leaving step 1', async () => {
     const wizard = setup();
     await wizard.next();
-    expect(wizard.problems()).toEqual(['Choose a package to continue.']);
+    expect(wizard.problems()).toEqual(['Say what the campaign is for: a product or a TikTok sound.', 'Choose a package to continue.']);
     expect(wizard.step()).toBe(0);
   });
 
@@ -52,6 +52,7 @@ describe('PlanWizard', () => {
       const w = setup();
       w.packages.set([{ key: 'basic', name: 'Basic', base_fee: 3000 } as any]);
       w.form.package_key = 'basic';
+      w.form.campaign_type = 'product';
       vi.spyOn(w, 'save').mockResolvedValue(true);
       w.step.set(1);
       return w;
@@ -254,12 +255,12 @@ describe('PlanWizard', () => {
     expect(wizard.form.hash_tags).toEqual(['#ad']); // paid posts are labelled from the start
     wizard.form.platforms = ['instagram'];
     wizard.form.link = 'kicksco.ng';
-    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, materials_after_accept: true };
+    wizard.form.brief_details = { handles: { instagram: ' @kicksco ', twitter: '@old' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, caption: '', requirements: '', vibe: '', materials_after_accept: true };
     wizard.addChip('hash_tags', 'Sneaker Drop');
     const body: any = (wizard as any).payload();
     expect(body.hash_tags).toEqual(['#ad', '#SneakerDrop']);
     expect(body.link).toBe('kicksco.ng');
-    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, materials_after_accept: true });
+    expect(body.brief_details).toEqual({ handles: { instagram: '@kicksco' }, dos: 'Show the sole', donts: '', promo_code: 'KICKS10', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, caption: '', requirements: '', vibe: '', materials_after_accept: true });
   });
 
   it('sends the sound only with the "Push a song" goal; without it the sound is kept in the form but not saved', () => {
@@ -416,5 +417,52 @@ describe('PlanWizard', () => {
     (Array.from(el.querySelectorAll('button.chip')).find((b) => b.textContent?.includes('Push a song')) as HTMLButtonElement).click();
     fx.detectChanges();
     expect(text()).not.toContain('Song or sound to use');
+  });
+
+  describe('campaign types', () => {
+    it('a TikTok sound campaign: TikTok only, the sound is required, no draft review, and the product fields are not sent', () => {
+      const w = setup();
+      w.form.platforms = ['instagram'];
+      w.form.brief_details.caption = 'typed earlier';
+      w.pickType('sound');
+      expect(w.form.platforms).toEqual(['tiktok']);
+      expect(w.soundShown()).toBe(true);
+      expect(w.reviewOn()).toBe(false);
+      expect(w.goalChoices()).toEqual([]);
+      expect(w.stepProblems(1)).toContain('Add the link to the TikTok sound creators should use.');
+      w.form.platforms = ['tiktok', 'instagram'];
+      w.form.package_key = 'basic';
+      w.packages.set([{ key: 'basic', name: 'Basic', base_fee: 3000 } as any]);
+      expect(w.stepProblems(2)).toContain('A TikTok sound campaign runs on TikTok only.');
+      const body: any = (w as any).payload();
+      expect(body.campaign_type).toBe('sound');
+      expect(body.draft_review).toBeUndefined();
+      expect(body.brief_details).toMatchObject({ caption: '', requirements: '' });
+    });
+
+    it('a product campaign: drafts are reviewed, no song box, and "Push a song" is not a goal', () => {
+      const w = setup();
+      w.pickType('sound');
+      w.pickType('product');
+      expect(w.hasObjective('Push a song')).toBe(false);
+      expect(w.soundShown()).toBe(false);
+      expect(w.reviewOn()).toBe(true);
+      expect(w.goalChoices()).not.toContain('Push a song');
+      w.form.brief_details.requirements = 'Show the label';
+      w.form.brief_details.vibe = 'dance';
+      const body: any = (w as any).payload();
+      expect(body.brief_details).toMatchObject({ requirements: 'Show the label', vibe: '', sound_url: '' });
+    });
+
+    it('a fixed-price package shows its number of creators instead of asking', () => {
+      const w = setup();
+      const spark = { key: 'spark', name: 'Spark', pay_model: 'results', base_fee: 1000, max_fee: 2000, min_budget: 20000, max_budget: 20000, open_join: true, post_within_days: 3 } as any;
+      const flexible = { key: 'old', name: 'Old', pay_model: 'results', base_fee: 1000, max_fee: 2000, min_budget: 20000, max_budget: null } as any;
+      w.packages.set([spark, flexible]);
+      expect(w.fixedPlaces(spark)).toBe(true);
+      expect(w.fixedPlaces(flexible)).toBe(false);
+      w.pickPackage(spark);
+      expect(w.creators()).toBe(10);
+    });
   });
 });

@@ -55,7 +55,14 @@ export interface PackageInfo {
   holdback_days?: number | null;
   /** Typical numbers for one post in this package. */
   typical?: { views: number; comments: number; shares: number } | null;
+  /** First come, first served: creators join by themselves and the first to join fill the places. */
+  open_join?: boolean;
+  /** First come places: days a creator has to send their draft or post before the place goes to the next creator. */
+  post_within_days?: number | null;
 }
+
+/** 'product': promote a product or brand (drafts reviewed); 'sound': push a TikTok sound (TikTok only, no review). */
+export type CampaignType = 'product' | 'sound';
 
 /** Pay-for-results terms every creator in a campaign gets. */
 export interface ResultsTerms {
@@ -79,14 +86,20 @@ export interface CampaignBrief {
   dos: string | null;
   donts: string | null;
   notes: string | null;
-  /** A song or sound creators must use, which part, and an optional video showing the format. */
-  sound?: { url: string; part: string | null; example?: string | null } | null;
+  /** The campaign's type (absent or null on campaigns made before types). */
+  type?: CampaignType | null;
+  /** Product campaigns: a caption creators can use or adapt, and the post's must-haves. */
+  caption?: string | null;
+  requirements?: string | null;
+  /** A song or sound creators must use, which part, the mood wanted, and an optional video showing the format. */
+  sound?: { url: string; part: string | null; example?: string | null; vibe?: string | null } | null;
 }
 
 /** What the brand types for the brief beyond the description (sent as brief_details). */
 export interface BriefDetailsForm {
   handles: Record<string, string>; dos: string; donts: string; promo_code: string; notes: string;
   sound_url: string; sound_part: string; sound_example_url: string; sound_rights: boolean;
+  caption: string; requirements: string; vibe: string;
   /** Keep the brief's photos and videos until a creator accepts (unreleased products). */
   materials_after_accept: boolean;
 }
@@ -124,6 +137,7 @@ export interface PlanForm {
   follower_min: number | null;
   follower_max: number | null;
   package_key: string;
+  campaign_type: CampaignType | '';
   creators_count: number | null;
   /** Review each draft before creators post. Off by default; only sent when the package lets the brand choose. */
   draft_review: boolean;
@@ -144,7 +158,8 @@ export interface PlanSummary {
   campaignId: number;
   name: string;
   lifecycle: Lifecycle;
-  package: { key: string; name: string; managed: boolean } | null;
+  package: { key: string; name: string; managed: boolean; openJoin?: boolean; postWithinDays?: number | null } | null;
+  campaignType?: CampaignType | null;
   creators: number | null;
   unclaimedBonus?: UnclaimedBonus;
   /** Extra full places that unearned bonuses (kept for more creators) have opened so far. */
@@ -211,6 +226,8 @@ export interface OfferTerms {
   cancel_earned_fee_policy: string;
   /** False: no draft review, the creator posts straight away. Absent means drafts are reviewed. */
   draft_review?: boolean;
+  /** First come places: send the draft (or post) within this many days of joining, and post within this many days of approval. */
+  post_within_days?: number;
 }
 
 export type CollabState = 'applied' | 'invited' | 'selected' | 'active' | 'completed' | 'declined' | 'not_selected' | 'expired' | 'withdrawn' | 'cancelled';
@@ -241,7 +258,9 @@ export interface TermsSummary {
 }
 /** What a campaign asks of creators; the package's follower floor is already included. */
 export interface CampaignRequirements { niches: string[]; creatorCountries?: string[]; audienceCountries: string[]; followerMin: number | null; followerMax: number | null; platforms: string[] }
-export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null }
+export interface DiscoverRow { terms?: TermsSummary; brief?: CampaignBrief; requirements?: CampaignRequirements; campaignId: number; name: string; product: string | null; platforms: string[]; baseFeeBudget: number; endsAt: string | null; evaluation: Evaluation; /** Why the creator cannot apply at all; null means they may apply, even outside the brand's preferences. */ blockedBy?: string | null;
+  /** First come, first served: join now for a place. null when places are given by offer. */
+  join?: { places: number; placesLeft: number; postWithinDays: number | null } | null }
 export interface Discover {
   eligible: DiscoverRow[]; ineligible?: DiscoverRow[]; ineligibleCount: number;
   /** Set when the creator already has the most campaigns in progress at once: applying is refused until one finishes. */

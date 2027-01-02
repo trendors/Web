@@ -26,6 +26,17 @@
     <!-- 1. Package -->
     @if (step() === 0) {
       <section class="card">
+        <h2>What is this campaign for?</h2>
+        <div class="types" role="radiogroup" aria-label="Campaign type">
+          @for (t of campaignTypes; track t.key) {
+            <button type="button" class="type" role="radio" [attr.aria-checked]="form.campaign_type === t.key" [class.on]="form.campaign_type === t.key" (click)="pickType(t.key)">
+              <i class="ti {{ t.icon }}" aria-hidden="true"></i>
+              <span><strong>{{ t.title }}</strong><small>{{ t.text }}</small></span>
+            </button>
+          }
+        </div>
+      </section>
+      <section class="card">
         <h2>Choose a package</h2>
         <ul class="promise">
           <li><i class="ti ti-shield-check" aria-hidden="true"></i> Your money is held safely, and anything unused comes back to you.</li>
@@ -35,20 +46,23 @@
           @for (p of packages(); track p.id) {
             <button type="button" class="pkg" [class.on]="form.package_key === p.key" (click)="pickPackage(p)">
               <strong>{{ p.name }}</strong>
-              <span class="rng">{{ results(p) ? 'From ' : '' }}{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
+              <span class="rng">{{ results(p) && !fixedPlaces(p) ? 'From ' : '' }}{{ perCreator(p) ? packagePrice(p) : range(p) }}</span>
               @if (perCreator(p) && packageFee(p) > 0) {
                 <small class="fee breakdown">{{ naira(packageCreatorTotal(p)) }} for creators + {{ naira(packageFee(p)) }} service fee ({{ feePct() }}%)</small>
               }
               @if (results(p)) {
-                <small class="fee">{{ places(p).min }}+ creators · each earns {{ naira(p.base_fee) }} – {{ naira(p.max_fee) }} · unused money comes back</small>
+                <small class="fee">{{ places(p).min }}{{ fixedPlaces(p) ? '' : '+' }} creators · each earns {{ naira(p.base_fee) }} – {{ naira(p.max_fee) }} · unused money comes back</small>
+                @if (p.open_join) { <span class="pill pill--green">First come, first served</span> }
                 <small class="results-line">{{ minimumText(p) }}, plus {{ ratesText(p) }}</small>
                 @if (typicalPay(p); as t) { <small class="results-line">A typical video earns about {{ naira(t) }} (about {{ naira(typicalCostPer1k(p)) }} per 1,000 views)</small> }
               } @else if (perCreator(p)) { <small class="fee">Up to {{ creatorsFor(p) }} creators · {{ perCreator(p) }} · unused money comes back</small> }
               @if (followers(p)) { <small>{{ followers(p) }}</small> }
               @if (p.description) { <small>{{ p.description }}</small> }
               @if (perks(p); as perks) { <ul>@for (f of perks; track f) { <li>{{ f }}</li> }</ul> }
-              @if (reviewMode(p) === 'never') { <span class="pill pill--blue">No draft review · creators post straight away</span> }
-              @else if (reviewMode(p) === 'always') { <span class="pill pill--blue">Draft review included</span> }
+              @if (!form.campaign_type) {
+                @if (reviewMode(p) === 'never') { <span class="pill pill--blue">No draft review · creators post straight away</span> }
+                @else if (reviewMode(p) === 'always') { <span class="pill pill--blue">Draft review included</span> }
+              }
               @if (p.managed) { <span class="pill pill--amber">Managed · reviewed by Trendors</span> }
             </button>
           } @empty {
@@ -62,18 +76,28 @@
     @if (step() === 1) {
       <section class="card">
         <!-- First: what it's for. The questions below are worded for it (a song is not a "product"). -->
-        <div class="f goals"><span>What's this campaign for?</span>
+        @if (goalChoices().length) {
+        <div class="f goals"><span>{{ form.campaign_type === 'product' ? 'What do you want from it?' : "What's this campaign for?" }}</span>
           <div class="chips">
-            @for (o of objectiveChoices; track o) {
+            @for (o of goalChoices(); track o) {
               <button type="button" class="chip" [class.on]="hasObjective(o)" [attr.aria-pressed]="hasObjective(o)" (click)="toggleObjective(o)">{{ o }}</button>
             }
           </div>
         </div>
+        }
         <label class="f">Campaign name<input [(ngModel)]="form.name" maxlength="200" [placeholder]="copy().namePlaceholder" /></label>
         <label class="f">{{ copy().productLabel }}<input [(ngModel)]="form.product" maxlength="200" [placeholder]="copy().productPlaceholder" /></label>
         <label class="f">{{ copy().aboutLabel }}<small>{{ copy().aboutHint }}</small>
           <textarea class="tall" [(ngModel)]="form.description" maxlength="10000" [placeholder]="copy().aboutPlaceholder"></textarea></label>
         @if (soundShown()) { <ng-container [ngTemplateOutlet]="soundBlock" /> }
+        @if (form.campaign_type === 'product') {
+          <label class="f">Talking points<small>What creators should say or show: key messages, features, shots you want.</small>
+            <textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="e.g. It's light enough to run in; show the sole; mention free delivery in Lagos"></textarea></label>
+          <label class="f"><span class="f__title">Must-haves <small>(optional)</small></span><small>Things every post needs, or it won't be approved.</small>
+            <textarea [(ngModel)]="form.brief_details.requirements" maxlength="3000" placeholder="e.g. Show the logo clearly, film in daylight, at least 15 seconds"></textarea></label>
+          <label class="f"><span class="f__title">Suggested caption <small>(optional)</small></span><small>Creators can use it as it is or in their own words.</small>
+            <textarea [(ngModel)]="form.brief_details.caption" maxlength="2200" placeholder="e.g. Finally found sneakers that keep up with Lagos 👟 #ad"></textarea></label>
+        }
         <div class="f"><span>Hashtags</span>
           <small>Keep #ad so the post is labelled as paid.</small>
           <div class="chips chips--field">
@@ -93,7 +117,9 @@
           <fieldset class="extra">
             <legend>More details</legend>
             <div class="row">
-              <label class="f">What to say or show<textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
+              @if (form.campaign_type !== 'product') {
+                <label class="f">What to say or show<textarea [(ngModel)]="form.brief_details.dos" maxlength="3000" placeholder="Key messages, features to mention, shots you want"></textarea></label>
+              }
               <label class="f">What to avoid<textarea [(ngModel)]="form.brief_details.donts" maxlength="3000" placeholder="e.g. No other brands in shot, no price claims"></textarea></label>
             </div>
             <label class="f">Anything else<textarea [(ngModel)]="form.brief_details.notes" maxlength="3000" placeholder="Timing, tone, a post you liked, anything creators should know"></textarea></label>
@@ -125,7 +151,9 @@
         } @else {
           <p class="note">Content rights: {{ form.usage_rights }} <button type="button" class="link" (click)="showUsage = true">Change</button></p>
         }
-        @if (reviewMode() === 'choose') {
+        @if (form.campaign_type) {
+          <p class="note">@if (form.campaign_type === 'product') { Creators send you a draft to approve before posting. } @else { Creators post straight away, so the sound is used while it trends. }</p>
+        } @else if (reviewMode() === 'choose') {
           <fieldset class="f unclaimed">
             <legend>How should creators post?</legend>
             <label class="unclaimed__opt">
@@ -153,16 +181,20 @@
         <ng-template #soundBlock>
           <fieldset class="extra">
             <legend>Song or sound to use</legend>
-            <label class="f">Sound link<small>The TikTok or Instagram sound creators must use.</small>
+            <label class="f">Sound link<small>{{ form.campaign_type === 'sound' ? 'The TikTok sound creators must use.' : 'The TikTok or Instagram sound creators must use.' }}</small>
               <input [(ngModel)]="form.brief_details.sound_url" maxlength="500" placeholder="https://www.tiktok.com/music/…" inputmode="url" /></label>
             <label class="f"><span class="f__title">The hook <small>(optional)</small></span><small>The part you want everyone to use.</small>
               <input [(ngModel)]="form.brief_details.sound_part" maxlength="120" placeholder="e.g. from 0:42, the chorus" /></label>
+            @if (form.campaign_type === 'sound') {
+              <label class="f"><span class="f__title">Vibe <small>(optional)</small></span><small>The kind of video you want: the mood or style.</small>
+                <input [(ngModel)]="form.brief_details.vibe" maxlength="300" placeholder="e.g. funny skits, dance, storytime, glow-up" /></label>
+            }
             <label class="f"><span class="f__title">Example video <small>(optional)</small></span><small>A video showing the dance, trend or idea to copy.</small>
               <input [(ngModel)]="form.brief_details.sound_example_url" maxlength="500" placeholder="https://www.tiktok.com/@you/video/…" inputmode="url" /></label>
             @if (form.brief_details.sound_url.trim()) {
               <label class="check"><input type="checkbox" [(ngModel)]="form.brief_details.sound_rights" /> <span>I own this song or sound, or have permission to promote it.</span></label>
             }
-            @if (!hasObjective('Push a song')) { <button type="button" class="link" (click)="removeSound()">Remove the sound</button> }
+            @if (!form.campaign_type && !hasObjective('Push a song')) { <button type="button" class="link" (click)="removeSound()">Remove the sound</button> }
           </fieldset>
         </ng-template>
       </section>
@@ -194,13 +226,17 @@
       @if (priced()) {
         <section class="card">
           <h2>Platforms</h2>
-          <p class="note">One post per creator, on any platform you pick. More platforms means more creators, at no extra cost.</p>
+          @if (form.campaign_type === 'sound') {
+            <p class="note">A sound campaign runs on TikTok, where the sound lives. One post per creator.</p>
+          } @else {
+            <p class="note">One post per creator, on any platform you pick. More platforms means more creators, at no extra cost.</p>
+          }
           @if (unavailableChosen().length) {
             <p class="note note--warn" role="alert">Creators cannot connect {{ unavailableChosen().map(platformName).join(', ') }} yet, so this campaign cannot be submitted. Remove it and choose {{ connectable().map(platformName).join(' or ') }}.</p>
           }
           <div class="chips">
             @for (p of packagePlatforms; track p) {
-              <button type="button" class="chip" [class.on]="form.platforms.includes(p)" [attr.aria-pressed]="form.platforms.includes(p)" [disabled]="platformLocked(p)" [attr.title]="platformLocked(p) ? 'Creators cannot connect ' + platformName(p) + ' yet' : null" (click)="togglePlatform(p)">{{ platformName(p) }}@if (platformLocked(p)) { <small> · coming soon</small> }</button>
+              <button type="button" class="chip" [class.on]="form.platforms.includes(p)" [attr.aria-pressed]="form.platforms.includes(p)" [disabled]="platformLocked(p) || (form.campaign_type === 'sound' && p !== 'tiktok')" [attr.title]="platformLocked(p) ? 'Creators cannot connect ' + platformName(p) + ' yet' : null" (click)="togglePlatform(p)">{{ platformName(p) }}@if (platformLocked(p)) { <small> · coming soon</small> }</button>
             }
           </div>
           @if (form.platforms.length) {
@@ -279,7 +315,9 @@
         <section class="card">
           <h2>Creators and budget</h2>
           <p class="note">Trendors' service fee is added on top and shown before you pay. It is never taken out of creator pay.</p>
-          @if (results()) {
+          @if (results() && fixedPlaces()) {
+            <p class="note">The {{ chosenPackage()?.name }} package is for {{ creators() }} creators.@if (chosenPackage()?.open_join) { The first {{ creators() }} eligible creators to join get the places, and a place not used within {{ chosenPackage()?.post_within_days ?? 3 }} days goes to the next creator. }</p>
+          } @else if (results()) {
             <label class="f">How many creators?
               <input type="number" name="creators" [min]="places().min" [max]="places().max" step="1" [ngModel]="creators()" (ngModelChange)="setCreators($event)" />
               @if (creatorsNote()) { <small class="note--warn" role="status">{{ creatorsNote() }}</small> }

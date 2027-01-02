@@ -113,6 +113,14 @@
               @if (i.state === 'revision_requested') {
                 <p class="note note--warn"><strong>The brand asked for changes:</strong> {{ lastFeedback(i) ?? 'No details were given. Check History or message the brand.' }}</p>
               }
+              @if (terms()?.post_within_days; as d) {
+                @if (i.state === 'awaiting_submission' || i.state === 'awaiting_publication') {
+                  <p class="note note--warn" role="note"><i class="ti ti-hourglass" aria-hidden="true"></i>
+                    @if (i.state === 'awaiting_submission') { Send your {{ draftReview() ? 'draft' : 'post' }} within {{ d }} day{{ d === 1 ? '' : 's' }} of joining@if (placeDue(i, d); as due) { (by {{ due | date: 'EEE d MMM, h:mm a' }}) }, or your place goes to the next creator. }
+                    @else { Post within {{ d }} day{{ d === 1 ? '' : 's' }} of your draft's approval@if (placeDue(i, d); as due) { (by {{ due | date: 'EEE d MMM, h:mm a' }}) }, or your place goes to the next creator. }
+                  </p>
+                }
+              }
               @if ((i.state === 'awaiting_submission' && draftReview()) || i.state === 'revision_requested') {
                 <div class="draft-form">
                   @if (up(i.id).ticket; as t) {

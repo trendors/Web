@@ -62,6 +62,15 @@ textarea.tall { min-height: 140px; }
 .steps button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
 .steps button.done { color: var(--text); }
 
+.join-line { margin: 0; display: flex; gap: 8px; align-items: center; font-size: var(--fs-secondary); color: var(--text2); }
+.types { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.type { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px; cursor: pointer; font: inherit; color: var(--text);
+  > i { font-size: 22px; color: var(--accent); margin-top: 2px; }
+  span { display: grid; gap: 4px; }
+  strong { font-size: var(--fs-card-title); }
+  small { color: var(--muted); font-size: var(--fs-secondary); line-height: 1.45; }
+  &.on { border-color: var(--accent); box-shadow: var(--focus-ring); }
+}
 .pkgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .pkg { text-align: left; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font: inherit; color: var(--text);
   &.on { border-color: var(--accent); box-shadow: var(--focus-ring); }

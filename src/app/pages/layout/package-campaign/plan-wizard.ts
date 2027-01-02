@@ -8,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../components/toast/toast.service';
 import {
   BONUS_METRICS, CAMPAIGN_PLATFORMS, CONTENT_TYPES, DELIVERABLE_PLATFORMS, MILESTONE_METRICS, PACKAGE_PLATFORMS,
-  Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
+  CampaignType, Deliverable, Milestone, PackageInfo, PlanForm, PlanSummary,
 } from '../../../core/models/package/package.model';
 import { PackageCampaignService } from '../../../core/services/package/package-campaign.service';
 import { PlatformSettingsService } from '../../../core/services/settings/platform-settings.service';
@@ -78,9 +78,9 @@ const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n)
 const blank = (): PlanForm => ({
   name: '', product: '', description: '', objectives: '', usage_rights: DEFAULT_USAGE_RIGHTS,
   // #ad from the start: paid posts must be labelled.
-  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, materials_after_accept: false },
+  hash_tags: ['#ad'], link: '', brief_details: { handles: {}, dos: '', donts: '', promo_code: '', notes: '', sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, caption: '', requirements: '', vibe: '', materials_after_accept: false },
   platforms: [], niches: [], audience_countries: [],
-  follower_min: null, follower_max: null, package_key: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
+  follower_min: null, follower_max: null, package_key: '', campaign_type: '', creators_count: null, draft_review: false, unclaimed_bonus: 'return', platform_priority: [],
   base_fee_budget: 0, reward_pool_budget: 0, bonus_pool_budget: 0,
   start_date: inDays(3), end_date: inDays(31),
   deliverables: [{ content_type: 'post', platform: 'instagram', quantity: 1, rate_per_post: 0 }],
@@ -190,7 +190,33 @@ export class PlanWizard implements OnInit {
 
   // Plain methods, not computed(): `form` is a plain object, so a computed would never notice the package changing.
   /** The song box shows only for a song push (or an older campaign that already has a sound). */
-  soundShown() { return this.hasObjective('Push a song') || this.showSound; }
+  soundShown() { return this.form.campaign_type === 'sound' || (this.form.campaign_type !== 'product' && (this.hasObjective('Push a song') || this.showSound)); }
+
+  /* ----------------------------------------------------------- campaign type */
+
+  readonly campaignTypes: { key: CampaignType; title: string; text: string; icon: string }[] = [
+    { key: 'product', title: 'Promote a product or brand', text: 'Creators show your product. Each sends you a draft to approve before posting.', icon: 'ti-shopping-bag' },
+    { key: 'sound', title: 'Push a TikTok sound', text: 'Creators use your song or sound in their TikToks and post straight away, while it trends.', icon: 'ti-music' },
+  ];
+  /** The type decides the platform (a sound is TikTok only), draft review, and which parts of the brief show. */
+  pickType(t: CampaignType) {
+    this.form.campaign_type = t;
+    const { chips, rest } = this.goalParts();
+    if (t === 'sound') {
+      if (!chips.includes('Push a song')) this.setGoals(['Push a song', ...chips], rest);
+      this.form.platforms = ['tiktok'];
+    } else {
+      if (chips.includes('Push a song')) this.setGoals(chips.filter((c) => c !== 'Push a song'), rest);
+      this.form.platforms = this.form.platforms.filter((p) => this.connectable().includes(p));
+    }
+  }
+  /** Goals the brand may still pick: a sound campaign's goal is the sound; a product campaign does not push one. */
+  goalChoices() {
+    if (this.form.campaign_type === 'sound') return [] as string[];
+    return this.objectiveChoices.filter((o) => this.form.campaign_type !== 'product' || o !== 'Push a song');
+  }
+  /** Fixed-price packages: the number of creators is the package's, not the brand's. */
+  fixedPlaces(p: PackageInfo | null = this.chosenPackage()) { const r = this.places(p); return !!p && isResults(p) && r.min === r.max; }
   removeSound() {
     Object.assign(this.form.brief_details, { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false });
     this.showSound = false;
@@ -203,7 +229,12 @@ export class PlanWizard implements OnInit {
     return p?.draft_review_mode ?? (p?.draft_review === false ? 'never' : 'choose');
   }
   /** Whether creators will send drafts for approval, as chosen so far. */
-  reviewOn() { const m = this.reviewMode(); return m === 'always' || (m === 'choose' && this.form.draft_review); }
+  reviewOn() {
+    if (this.form.campaign_type === 'product') return true;
+    if (this.form.campaign_type === 'sound') return false;
+    const m = this.reviewMode();
+    return m === 'always' || (m === 'choose' && this.form.draft_review);
+  }
 
   async ngOnInit() {
     try {
@@ -234,10 +265,11 @@ export class PlanWizard implements OnInit {
         promo_code: s.briefDetails?.promo_code ?? '', notes: s.briefDetails?.notes ?? '',
         sound_url: s.briefDetails?.sound?.url ?? '', sound_part: s.briefDetails?.sound?.part ?? '',
         sound_example_url: s.briefDetails?.sound?.example ?? '', sound_rights: !!s.soundRights,
+        caption: s.briefDetails?.caption ?? '', requirements: s.briefDetails?.requirements ?? '', vibe: s.briefDetails?.sound?.vibe ?? '',
         materials_after_accept: !!s.materialsAfterAccept,
       },
       platforms: [...s.platformPriority.filter((p) => s.filters.platforms.includes(p)), ...s.filters.platforms.filter((p) => !s.platformPriority.includes(p))], niches: s.filters.niches.filter((n) => NICHE_SUGGESTIONS.includes(n)), audience_countries: [...s.filters.audienceCountries],
-      follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '',
+      follower_min: s.filters.followerMin, follower_max: s.filters.followerMax, package_key: s.package?.key ?? '', campaign_type: s.campaignType ?? '',
       creators_count: s.creators, draft_review: !!s.draftReview?.on, unclaimed_bonus: s.unclaimedBonus ?? 'return', platform_priority: [...s.platformPriority],
       base_fee_budget: s.compensation.baseFee, reward_pool_budget: s.compensation.rewardPool, bonus_pool_budget: s.compensation.campaignBonusPool,
       start_date: day(s.deadlines.start), end_date: day(s.deadlines.end),
@@ -262,10 +294,12 @@ export class PlanWizard implements OnInit {
   stepProblems(step: number): string[] {
     const f = this.form;
     const out: string[] = [];
+    if (step === 0 && !f.campaign_type) out.push('Say what the campaign is for: a product or a TikTok sound.');
     if (step === 0 && !f.package_key) out.push('Choose a package to continue.');
     if (step === 1) {
       if (!f.name.trim()) out.push('Give the campaign a name.');
       if (!f.product.trim()) out.push(`Fill in "${this.copy().productLabel}".`);
+      if (f.campaign_type === 'sound' && !f.brief_details.sound_url.trim()) out.push('Add the link to the TikTok sound creators should use.');
       if (this.soundShown() && f.brief_details.sound_url.trim() && !f.brief_details.sound_rights) out.push('Confirm you own the song or sound, or have permission to promote it.');
       if (!f.start_date || !f.end_date) out.push('Set the campaign start and end dates.');
       else if (f.end_date <= f.start_date) out.push('The end date must be after the start date.');
@@ -274,6 +308,7 @@ export class PlanWizard implements OnInit {
     }
     if (step === 2 && this.priced()) {
       if (!f.platforms.length) out.push('Choose at least one platform.');
+      if (f.campaign_type === 'sound' && f.platforms.some((p) => p !== 'tiktok')) out.push('A TikTok sound campaign runs on TikTok only.');
       const locked = this.unavailableChosen();
       if (locked.length) out.push(`Creators cannot connect ${locked.map((p) => this.platformName(p)).join(', ')} yet. Remove it to continue.`);
     }
@@ -332,10 +367,11 @@ export class PlanWizard implements OnInit {
       creators_count: f.creators_count === null || (f.creators_count as any) === '' ? null : Number(f.creators_count),
       platform_priority: [...f.platforms],
       // The brand's choice counts only where the package lets them choose.
-      ...(this.reviewMode() === 'choose' ? { draft_review: !!f.draft_review } : {}),
+      ...(this.reviewMode() === 'choose' && !f.campaign_type ? { draft_review: !!f.draft_review } : {}),
+      campaign_type: f.campaign_type || null as any,
       // Only the handles for platforms still chosen, and only filled ones.
       // No song goal, no sound: what was typed stays in the form in case the goal is picked again, but is not saved.
-      brief_details: { ...f.brief_details, ...(this.soundShown() ? {} : { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false }), handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
+      brief_details: { ...f.brief_details, ...(this.soundShown() ? {} : { sound_url: '', sound_part: '', sound_example_url: '', sound_rights: false, vibe: '' }), ...(f.campaign_type === 'sound' ? { caption: '', requirements: '' } : {}), handles: Object.fromEntries(f.platforms.map((p) => [p, (f.brief_details.handles[p] ?? '').trim()]).filter(([, h]) => h)) },
       start_date: f.start_date || (null as any),
       end_date: f.end_date || (null as any),
       ...manual,
@@ -532,7 +568,8 @@ export class PlanWizard implements OnInit {
 
   /** A package's selling points. Its follower range is shown above from the real limits, so a written copy is left out. */
   perks(p: PackageInfo): string[] | null {
-    const list = (p.features ?? []).filter((f) => !(this.followers(p) && /^[\d,\s–+-]+followers$/i.test(f.trim())));
+    // The follower range and the number of creators are shown above from the real limits, so written copies are left out.
+    const list = (p.features ?? []).filter((f) => !(this.followers(p) && /^[\d,\s–+-]+followers$/i.test(f.trim())) && !/^\d+ creators$/i.test(f.trim()));
     return list.length ? list : null;
   }
   reviewReasons(flags: string[]): string { return flags.map((f) => REVIEW_REASONS[f] ?? f.replace(/_/g, ' ')).join(' and '); }

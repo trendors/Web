@@ -174,6 +174,8 @@ export class NotificationsPage implements OnInit {
       CAMPAIGN_RESUMED: 'ti-player-play',
       CAMPAIGN_DATES_CHANGED: 'ti-calendar-event',
       CAMPAIGN_MATERIALS: 'ti-photo',
+      PLACE_EXPIRING: 'ti-hourglass',
+      PLACE_RELEASED: 'ti-user-minus',
       'POST LIKED': 'ti-heart',
       'POST COMMENTED': 'ti-message-circle',
       'INVITATION RECEIVED': 'ti-user-plus',

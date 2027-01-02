@@ -124,6 +124,8 @@ export class PackageCampaignService {
   creatorCounts() { return this.get<{ campaignId: number; total: number; active: number; done: number }[]>('/collaboration/brand-creator-counts'); }
   creatorHome() { return this.get<CreatorHome>('/collaboration/creator-home'); }
   apply(campaignId: number, pitch?: string) { return this.post<unknown>('/collaboration/apply', { campaignId, pitch }); }
+  /** First come, first served: take a place now. */
+  join(campaignId: number) { return this.post<{ id: number; state: string }>('/collaboration/join', { campaignId }); }
   accept(id: number) { return this.post<unknown>(`/collaboration/${id}/accept`); }
   decline(id: number, reason?: string) { return this.post<unknown>(`/collaboration/${id}/decline`, { reason }); }
   withdraw(id: number) { return this.post<unknown>(`/collaboration/${id}/withdraw`); }

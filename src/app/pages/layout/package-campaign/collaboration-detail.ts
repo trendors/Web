@@ -78,6 +78,13 @@ export class CollaborationDetail implements OnInit {
   readonly campaignOf = signal<number | null>(this.campaignId);
   /** The creator's Instagram, Facebook and TikTok accounts added with a bio code: Trendors cannot read their posts. */
   readonly bioPlatforms = signal<string[]>([]);
+  /** When the creator accepted (or joined): a first come place's clock starts here. */
+  readonly acceptedAt = signal<string | null>(null);
+  /** First come places: when the creator's turn runs out, or null when it is not known. */
+  placeDue(i: ContentItem, days: number): Date | null {
+    const from = i.state === 'awaiting_submission' ? this.acceptedAt() : i.state === 'awaiting_publication' ? i.approved_at : null;
+    return from ? new Date(new Date(from).getTime() + days * 86_400_000) : null;
+  }
   readonly terms = signal<OfferTerms | null>(null);
   readonly items = signal<ContentItem[]>([]);
   readonly rewards = signal<RewardsView | null>(null);
@@ -134,7 +141,7 @@ export class CollaborationDetail implements OnInit {
     try {
       if (this.viewer === 'creator') {
         const row = (await this.api.mine()).find((c) => c.id === this.id);
-        if (row) { this.who.set({ campaign: row.campaign, state: row.state }); this.campaignOf.set(row.campaignId); }
+        if (row) { this.who.set({ campaign: row.campaign, state: row.state }); this.campaignOf.set(row.campaignId); this.acceptedAt.set(row.acceptedAt ?? null); }
       } else if (this.campaignId) {
         const row = (await this.api.roster(this.campaignId)).find((c) => c.id === this.id);
         if (row) this.who.set({ name: row.name, state: row.state });
