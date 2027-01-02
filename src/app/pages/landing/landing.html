@@ -109,7 +109,7 @@
               <p class="plan__price">{{ c.price }}<small> per campaign</small></p>
               <p class="plan__split">{{ c.creatorMoney }} for creators + {{ c.serviceFee }} service fee</p>
               <ul class="plan__list">
-                <li><i class="ti ti-users" aria-hidden="true"></i> Up to {{ c.creators }} creators</li>
+                <li><i class="ti ti-users" aria-hidden="true"></i> {{ c.creatorsLine }}</li>
                 <li><i class="ti ti-coin" aria-hidden="true"></i> {{ c.perCreator }}</li>
                 @if (c.followers) { <li><i class="ti ti-chart-line" aria-hidden="true"></i> {{ c.followers }}</li> }
                 @if (c.bonus) { <li><i class="ti ti-trophy" aria-hidden="true"></i> {{ c.bonus }}</li> }
