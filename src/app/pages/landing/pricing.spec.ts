@@ -33,4 +33,27 @@ describe('home page pricing', () => {
     expect(c.price).toBe('From ₦220,000');
     expect(c.bonus).toBe('₦20,000 guaranteed once the video reaches 900 views, plus ₦2,000 per 1,000 views, ₦30 per comment, ₦60 per share · a typical video earns about ₦48,800');
   });
+
+  it('fixed-price packages: one price and a set number of creators', () => {
+    const [c] = priceCards([pkg({ key: 'spark', name: 'Spark', min_budget: 20000, max_budget: 20000, base_fee: 1000, max_fee: 2000, milestone_metric: null, open_join: true,
+      pay_model: 'results', reach_line_views: 200, rate_per_1k_views: 500, rate_per_comment: 0, rate_per_share: 0 })], 10);
+    expect(c.price).toBe('₦22,000');
+    expect(c.creatorsLine).toBe('10 creators, first come first served');
+  });
+
+  it('Open Viral: one shared pool, no minimum, shown with its price', () => {
+    const [c] = priceCards([pkg({ key: 'open_viral', name: 'Open Viral', shared_pool: true, open_join: true, min_budget: 100000, max_budget: 100000, min_followers: 100, max_followers: null,
+      base_fee: 0, max_fee: 20000, milestone_metric: null, pay_model: 'results', reach_line_views: 0, rate_per_1k_views: 1500, rate_per_comment: 0, rate_per_share: 0, payout_hours: 168 })], 10);
+    expect(c.price).toBe('₦110,000');
+    expect(c.creatorMoney).toBe('₦100,000');
+    expect(c.creatorsLine).toBe('Anyone eligible can join, one post each');
+    expect(c.perCreator).toBe('Up to ₦20,000 per post, from one shared pool');
+    expect(c.bonus).toBe('₦1,500 per 1,000 views for 7 days after each post, no minimum: a post nobody watches costs nothing');
+    expect(c.features).toEqual([]);
+  });
+
+  it('leaves out features that repeat the follower range or the number of creators', () => {
+    const [c] = priceCards([pkg({ features: ['100+ followers', '3,000 - 14,999 followers', '5 creators', 'Paid 48 hours after posting'] })], 10);
+    expect(c.features).toEqual(['Paid 48 hours after posting']);
+  });
 });
